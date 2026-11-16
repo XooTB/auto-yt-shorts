@@ -10,10 +10,15 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 | Path | What it is |
 |---|---|
 | `SKILL.md` | The skill: the full pipeline, every rule, every fix, and the final look values |
-| `templates/bridge/` | The full source of the bridge short: world, characters, ink, lens blur, grade, story/camera |
+| `bin/new_short.sh` | Makes a new short's project: its own copy of the engine plus a small example story to replace |
+| `templates/engine/` | The engine (the look): world, characters, ink, lens blur, grade, lights, stage helpers, timeline machinery |
+| `templates/story/` | A small working example story (3 shots, 1 set, 2 characters): story.ts, sets.ts, scenes.ts, roles.ts |
+| `templates/audio/` | The sound engine (sampled band, SFX helpers, the mix with voice compression, ducking and loudness) plus example score.py / fx.py |
 | `templates/voice/` | The narration script: one take per line, a speech check against the script, `voice.wav` and word timings |
-| `templates/audio/` | The sound: synthesized SFX, the march score played by sampled instruments, the mix with voice compression, ducking and loudness |
-| `templates/scripts/` | Stills, side-by-side sheets, shot merge and frame-by-frame QA helpers |
+| `templates/project/` | package.json, Root.tsx, `short.json` and `build.sh` (voice, mix, 2K render, mux and QA in one command) |
+| `templates/scripts/` | Stills, shots.json for QA, side-by-side sheets and frame-by-frame QA helpers |
+| `examples/cake/` | The full story files of "Let Them Eat Brioche" (61 s) on this engine |
+| `examples/bridge/` | The original source of "The Bridge That Fell for a Song", before the engine split |
 | `references/STYLE_BIBLE.md` | The script and visual formula measured from 20 reference shorts |
 | `references/reports/` | Seven measured reports: motion, depth, textures, characters, lighting, outlines, grade |
 | `references/frames/` | 38 full-size reference frames (540x960) to compare your frames against |

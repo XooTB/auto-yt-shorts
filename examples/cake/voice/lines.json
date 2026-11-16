@@ -1,0 +1,118 @@
+[
+ {
+  "id": "l01",
+  "text": "This little girl will be blamed for a line written while she still played with dolls.",
+  "speed": 1.2
+ },
+ {
+  "id": "l02",
+  "text": "Around 1765, the writer Rousseau tells of a great princess who said of the starving poor: \"Let them eat brioche.\"",
+  "say": "Around seventeen sixty-five, the writer Roo-so tells of a great princess, who said of the starving poor: Let them eat brioche.",
+  "asr": "Around 1765 the writer Rousseau tells of a great princess who said of the starving poor, let them eat brioche.",
+  "speed": 1.36
+ },
+ {
+  "id": "l03",
+  "text": "Far away in Vienna, the girl is just nine.",
+  "gap": 0.24,
+  "speed": 1.36
+ },
+ {
+  "id": "l04",
+  "text": "France, 1788. A giant hailstorm flattens the harvest.",
+  "say": "France, seventeen eighty-eight. A giant hailstorm flattens the harvest.",
+  "asr": "France 1788. A giant hailstorm flattens the harvest.",
+  "speed": 1.36
+ },
+ {
+  "id": "l05",
+  "text": "Bread prices climb.",
+  "speed": 1.24
+ },
+ {
+  "id": "l06",
+  "text": "A worker earns twenty sous a day. One loaf costs fourteen.",
+  "say": "A worker earns twenty soo a day. One loaf costs fourteen.",
+  "asr": "A worker earns 20 SU a day, one loaf costs 14.",
+  "speed": 1.2
+ },
+ {
+  "id": "l07",
+  "text": "Families spend almost every coin on bread.",
+  "speed": 1.24
+ },
+ {
+  "id": "l08",
+  "text": "Then a rumour spreads: the queen said, \"Let them eat cake!\"",
+  "asr": "Then a rumor spreads. The Queen said, let them eat cake.",
+  "speed": 1.24
+ },
+ {
+  "id": "l09",
+  "text": "Paris boils.",
+  "gap": 0.24,
+  "speed": 1.24
+ },
+ {
+  "id": "l10",
+  "text": "On July 14th, 1789, bread hits its highest price of the century.",
+  "say": "On July fourteenth, seventeen eighty-nine, bread hits its highest price of the century.",
+  "asr": "On July 14, 1789, bread hits its highest price of the century.",
+  "speed": 1.36
+ },
+ {
+  "id": "l11",
+  "text": "That same day, a crowd storms the Bastille.",
+  "say": "That same day, a crowd storms the Bastille.",
+  "gap": 0.24,
+  "speed": 1.24
+ },
+ {
+  "id": "l12",
+  "text": "Luckily, it held only seven prisoners.",
+  "gap": 0.24,
+  "speed": 1.36
+ },
+ {
+  "id": "l13",
+  "text": "Unluckily for the king, it also held two hundred and fifty barrels of gunpowder.",
+  "gap": 0.24,
+  "speed": 1.24
+ },
+ {
+  "id": "l14",
+  "text": "And the queen? She was that little girl from Vienna. Marie Antoinette.",
+  "say": "And the queen? She was that little girl from Vienna. Marie Antwanette.",
+  "asr": "And the Queen, she was that little girl from Vienna, Marie Antoinette.",
+  "speed": 1.36
+ },
+ {
+  "id": "l15",
+  "text": "She never said it. And it was brioche, not cake.",
+  "speed": 1.36
+ },
+ {
+  "id": "l16",
+  "text": "Like a quote online that gets pinned on whoever is most hated this week.",
+  "speed": 1.36
+ },
+ {
+  "id": "l17",
+  "text": "But hungry people believed it.",
+  "gap": 0.24,
+  "speed": 1.36
+ },
+ {
+  "id": "l18",
+  "text": "In October, thousands of market women march to Versailles for bread,",
+  "say": "In October, thousands of market women march to Ver-sigh, for bread,",
+  "asr": "In October, thousands of market women marched to Versailles for bread.",
+  "speed": 1.24
+ },
+ {
+  "id": "l19",
+  "text": "and drag the royal family back to Paris, cheering that they'd brought home the baker, the baker's wife, and the baker's little boy.",
+  "asr": "And dragged the royal family back to Paris, cheering that they'd brought home the baker, the baker's wife, and the baker's little boy.",
+  "speed": 1.36
+ }
+]
