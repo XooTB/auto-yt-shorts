@@ -16,6 +16,10 @@
 #   between neighbours, which would swallow ghost notes and after-beats.
 # - Notes land on the beat. A recorded tuba or flute speaks 30-70 ms after its first sample. Each note carries that
 #   time as `.lead`, and Band.add in the score places it that much early, so the attack stays whole.
+#
+# MATCH_SYNTH = True (set it from the score) also gives every note the level instruments.py would have given it. Use it
+# when the score balances the band with a fixed gain per note instead of measuring each track's loudness (music.py
+# measures, so it doesn't need it). It renders every synthesized note as well, so the score takes about twice as long.
 import os
 import sys
 import numpy as np
@@ -28,8 +32,12 @@ USED = []                          # sampler instrument names played so far (for
 
 # instruments.py name -> sampler instrument
 TUBA, TUBA_LONG, HORN, STAB_LO, STAB_HI = "tuba_stac", "tuba", "horn_stac", "trombone_stac", "trumpet_stac"
+HORN_LONG, STAB_LO_LONG, STAB_HI_LONG = "horn", "trombone", "trumpet"      # held notes: the staccato takes die after 0.3-0.5 s
 FIFE, GLOCK, VIBES, TIMP, TRI, SNARE, CLASH = "flute", "glockenspiel", "vibraphone", "timpani", "triangle", "snare", "clash"
-PIZZ_BASS, PIZZ = "contrabass_pizz", "violas_pizz"
+PIZZ_BASS, PIZZ, HAND_DRUM = "contrabass_pizz", "violas_pizz", "frame_drum"
+ALL = [TUBA, TUBA_LONG, HORN, STAB_LO, STAB_HI, HORN_LONG, STAB_LO_LONG, STAB_HI_LONG, FIFE, GLOCK, VIBES, TIMP, TRI, SNARE, CLASH,
+       PIZZ_BASS, PIZZ, HAND_DRUM]
+MATCH_SYNTH = False
 
 m2f = SY.m2f
 whistle, musicbox, pad, brush, snare_roll = SY.whistle, SY.musicbox, SY.pad, SY.brush, SY.snare_roll
@@ -45,7 +53,7 @@ def _load():
         sys.path.append(LIB)                     # appended, and imported as a package: its own sfx.py must not shadow ours
     try:
         from core.audio import sampler
-        sampler.ensure([TUBA, TUBA_LONG, HORN, STAB_LO, STAB_HI, FIFE, GLOCK, VIBES, TIMP, TRI, SNARE, CLASH, PIZZ_BASS, PIZZ], fetch=False)
+        sampler.ensure(ALL, fetch=False)
     except Exception as e:  # noqa: a missing package (soundfile, soxr) or a missing sample pack
         return None, str(e)
     return sampler, ""
@@ -82,11 +90,15 @@ def _level(y):
     return float(np.sqrt((y ** 2).mean() + 1e-20))
 
 
-def _shape(y, key, vel, ref, tight):
-    """scale to the score's dynamics (amp = vel ** 1.2 around the recording's own level at 0.8) and mark the beat"""
-    if key not in _REF:
-        _REF[key] = _level(ref())
-    y = y * (_REF[key] * (vel / 0.8) ** 1.2 / _level(y))
+def _shape(y, key, vel, ref, tight, like=None):
+    """scale to the score's dynamics (amp = vel ** 1.2 around the recording's own level at 0.8, or the level of the
+    synthesized note `like()` with MATCH_SYNTH) and mark the beat"""
+    if MATCH_SYNTH and like is not None:
+        y = y * (_level(np.asarray(like(), float)) / _level(y))
+    else:
+        if key not in _REF:
+            _REF[key] = _level(ref())
+        y = y * (_REF[key] * (vel / 0.8) ** 1.2 / _level(y))
     out = y.view(Lead)
     if tight:
         k = int(0.005 * SR)
@@ -95,21 +107,36 @@ def _shape(y, key, vel, ref, tight):
     return out
 
 
-def _note(inst, f, dur, vel, tight=True, **kw):
+def _note(inst, f, dur, vel, tight=True, like=None, **kw):
     if inst not in USED:
         USED.append(inst)
     m = _m(f)
     vel = float(np.clip(vel, 0.02, 1.0))
     y = S.note(inst, m, dur, vel, **kw).astype(float)
-    return _shape(y, (inst, round(m, 2), round(dur, 2)), vel, lambda: S.note(inst, m, dur, 0.8, **kw).astype(float), tight)
+    return _shape(y, (inst, round(m, 2), round(dur, 2)), vel, lambda: S.note(inst, m, dur, 0.8, **kw).astype(float), tight, like)
 
 
-def _hit(inst, var, vel, dur=None, tight=True):
+def _hit(inst, var, vel, dur=None, tight=True, like=None):
     if inst not in USED:
         USED.append(inst)
     vel = float(np.clip(vel, 0.02, 1.0))
     y = S.hit(inst, var, vel, dur).astype(float)
-    return _shape(y, (inst, var, dur), vel, lambda: S.hit(inst, var, 0.8, dur).astype(float), tight)
+    return _shape(y, (inst, var, dur), vel, lambda: S.hit(inst, var, 0.8, dur).astype(float), tight, like)
+
+
+def _fall(y, dur, fall, rel=0.07):
+    """the pitch drops by `fall` semitones (negative = down) over the note's second half, like instruments.brass:
+    the recording is read at a changing speed, so a falling note also slows down"""
+    lead = getattr(y, "lead", 0.0)
+    t = np.arange(len(y)) / SR - lead
+    cents = fall * 100 * np.clip((t - dur * 0.55) / (dur * 0.45 + rel), 0, 1) ** 2
+    pos = np.cumsum(2 ** (cents / 1200)) - 1
+    out = np.interp(pos, np.arange(len(y)), np.asarray(y, float), right=0.0)
+    k = min(len(out), int(0.01 * SR))
+    out[-k:] *= np.linspace(1, 0, k)
+    out = out.view(Lead)
+    out.lead = lead
+    return out
 
 
 def credits():
@@ -119,24 +146,30 @@ def credits():
 
 # ---------------------------------------------------------------- brass
 def brass(f, dur, vel=0.8, r=None, kind="tuba", scoop=-22.0, rel=0.07, fall=0.0):
-    """tuba = staccato tuba, soft = sustained tuba with a slow start, horn = staccato French horns,
-    stab = trombone below Bb3 and trumpet from there up. scoop / fall belong to the synthesized brass only."""
+    """tuba = tuba, soft = sustained tuba with a slow start, horn = French horns, stab = trombone below Bb3 and
+    trumpet from there up. Short notes are staccato takes, held ones sustained takes. fall = semitones the pitch
+    drops over the second half (the band falling off a cliff, a sad trombone). scoop is the synthesized brass's only."""
+    like = lambda: SY.brass(f, dur, vel, r, kind, scoop, rel, 0.0)
     if not ON:
         return SY.brass(f, dur, vel, r, kind, scoop, rel, fall)
     if kind == "soft":
-        return _note(TUBA_LONG, f, dur, vel, tight=False, attack=0.09, release=0.3)
-    if kind == "tuba":
-        return _note(TUBA, f, dur, vel) if dur <= 0.6 else _note(TUBA_LONG, f, dur, vel)
-    if kind == "horn":
-        return _note(HORN, f, dur, vel)
-    return _note(STAB_LO if _m(f) < 58 else STAB_HI, f, dur, vel)
+        y = _note(TUBA_LONG, f, dur, vel, tight=False, like=like, attack=0.09, release=0.3)
+    elif kind == "tuba":
+        y = _note(TUBA if dur <= 0.6 else TUBA_LONG, f, dur, vel, like=like)
+    elif kind == "horn":
+        y = _note(HORN if dur <= 0.35 else HORN_LONG, f, dur, vel, like=like)
+    elif _m(f) < 58:
+        y = _note(STAB_LO if dur <= 0.3 else STAB_LO_LONG, f, dur, vel, like=like)
+    else:
+        y = _note(STAB_HI if dur <= 0.3 else STAB_HI_LONG, f, dur, vel, like=like)
+    return _fall(y, dur, fall, rel) if fall else y
 
 
 # ---------------------------------------------------------------- mallets / bells
 def glock(f, vel=0.7, r=None, dur=1.8):
     if not ON:
         return SY.glock(f, vel, r, dur)
-    return _note(GLOCK, f, dur, vel, release=0.3)
+    return _note(GLOCK, f, dur, vel, like=lambda: SY.glock(f, vel, r, dur), release=0.3)
 
 
 def vibes(f, vel=0.6, r=None, dur=1.6, damp=None, trem=5.2, trem_depth=0.25):
@@ -144,7 +177,7 @@ def vibes(f, vel=0.6, r=None, dur=1.6, damp=None, trem=5.2, trem_depth=0.25):
     if not ON:
         return SY.vibes(f, vel, r, dur, damp, trem, trem_depth)
     held = damp if damp is not None and damp < dur else dur
-    y = _note(VIBES, f, held, vel, release=0.12 if held < dur else 0.5)
+    y = _note(VIBES, f, held, vel, like=lambda: SY.vibes(f, vel, r, dur, damp, trem, 0.0), release=0.12 if held < dur else 0.5)
     t = np.arange(len(y)) / SR
     ph = r.uniform(0, TAU) if r is not None else 0.0
     return y * (1 - trem_depth * (0.5 + 0.5 * np.sin(TAU * trem * t + ph)))
@@ -153,7 +186,7 @@ def vibes(f, vel=0.6, r=None, dur=1.6, damp=None, trem=5.2, trem_depth=0.25):
 def triangle(vel=0.5, r=None, dur=1.6, f=1320.0):
     if not ON:
         return SY.triangle(vel, r, dur, f)
-    return _hit(TRI, "open", vel, dur)
+    return _hit(TRI, "open", vel, dur, like=lambda: SY.triangle(vel, r, dur, f))
 
 
 # ---------------------------------------------------------------- winds
@@ -161,7 +194,7 @@ def fife(f, dur, vel=0.7, r=None, rel=0.05):
     """a flute plays the fife line: it covers the whole tune (Bb4-F6), the piccolo's samples start at G5"""
     if not ON:
         return SY.fife(f, dur, vel, r, rel)
-    return _note(FIFE, f, dur, vel, release=max(rel, 0.08))
+    return _note(FIFE, f, dur, vel, like=lambda: SY.fife(f, dur, vel, r, rel), release=max(rel, 0.08))
 
 
 # ---------------------------------------------------------------- drums
@@ -169,19 +202,28 @@ def snare(vel=0.8, r=None, dur=0.34, tune=1.0, snappy=1.0, buzz=False):
     """orchestral snare, one stroke; buzz = the short strokes a roll is made of"""
     if not ON:
         return SY.snare(vel, r, dur, tune, snappy, buzz)
-    return _hit(SNARE, "on", vel, dur if (buzz or dur < 0.3) else None)
+    return _hit(SNARE, "on", vel, dur if (buzz or dur < 0.3) else None, like=lambda: SY.snare(vel, r, dur, tune, snappy, buzz))
+
+
+def hand_drum(low, vel=0.6, r=None, dur=0.6):
+    """frame drum: low = the open bass stroke (doum), not low = the high edge stroke (tek).
+    Synthesized stand-in: a low timpani / a small high-tuned snare."""
+    like = (lambda: SY.timpani(78.0, vel, r, dur)) if low else (lambda: SY.snare(vel, r, min(dur, 0.16), 1.7, 0.45))
+    if not ON:
+        return like()
+    return _hit(HAND_DRUM, "large" if low else "small", vel, dur, like=like)
 
 
 def cymbal(vel=0.7, r=None, dur=2.4, bright=1.0):
     if not ON:
         return SY.cymbal(vel, r, dur, bright)
-    return _hit(CLASH, "crash", vel, dur)
+    return _hit(CLASH, "crash", vel, dur, like=lambda: SY.cymbal(vel, r, dur, bright))
 
 
 def timpani(f, vel=0.8, r=None, dur=2.2):
     if not ON:
         return SY.timpani(f, vel, r, dur)
-    return _note(TIMP, f, dur, vel)
+    return _note(TIMP, f, dur, vel, like=lambda: SY.timpani(f, vel, r, dur))
 
 
 # ---------------------------------------------------------------- strings
@@ -189,4 +231,4 @@ def pluck(f, vel=0.7, r=None, dur=0.9, bright=0.5, pos=0.17):
     """pizzicato: double bass below D3, violas from there up"""
     if not ON:
         return SY.pluck(f, vel, r, dur, bright, pos)
-    return _note(PIZZ_BASS if _m(f) < 50 else PIZZ, f, dur, vel)
+    return _note(PIZZ_BASS if _m(f) < 50 else PIZZ, f, dur, vel, like=lambda: SY.pluck(f, vel, r, dur, bright, pos))
