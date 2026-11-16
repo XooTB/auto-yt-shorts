@@ -2,7 +2,7 @@
 # 3 dB under speech) + its fx.py (SFX stem). Standard balance of the style: music about -10 LU and effects about
 # -12 LU under the voice. Master to -15 LUFS, look-ahead limiter <= -1.2 dBTP, exactly the score's length (score.DUR)
 # at 48 kHz / stereo / 24-bit. Writes mix.wav, stem_*.wav and cues.md (title from ../short.json).
-# Run:  ~/lemo-opuscar/.venv/bin/python audio/mixdown.py
+# Run:  scripts/py audio/mixdown.py   (the machine's Python, from the machine config)
 import json, os, sys
 import numpy as np
 from scipy import ndimage, signal

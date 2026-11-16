@@ -10,6 +10,7 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 | Path | What it is |
 |---|---|
 | `SKILL.md` | The skill: the full pipeline, every rule, every fix, and the final look values |
+| `bin/machine.sh` | Writes and checks this machine's settings (`~/.config/cartoon-3d-shorts/machine.env`) |
 | `bin/new_short.sh` | Makes a new short's project: its own copy of the engine plus a small example story to replace |
 | `templates/engine/` | The engine (the look): world, characters, ink, lens blur, grade, lights, stage helpers, timeline machinery |
 | `templates/story/` | A small working example story (3 shots, 1 set, 2 characters): story.ts, sets.ts, scenes.ts, roles.ts |
@@ -27,13 +28,14 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 ## Install
 1. Copy this folder to `~/.claude/skills/cartoon-3d-short/` (clone it there, or download the ZIP).
 2. You need [Remotion](https://www.remotion.dev/) with `@remotion/three`, plus Node, Python 3 and ffmpeg.
-3. For the voice and the sampled band, install the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library with its voice tier and the `vsco2ce` and `vcsl` sample packs (see "Sound tools" in `SKILL.md`). Without it the band is synthesized and you bring your own voice recording.
-4. In Claude Code, say: *"Use the cartoon short skill and make a short about …"*.
+3. Run `sh bin/machine.sh`: it writes this machine's settings and lists anything missing.
+4. For the voice and the sampled band, install the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library with its voice tier and the `vsco2ce` and `vcsl` sample packs (see "Sound tools" in `SKILL.md`). Without it the band is synthesized and you bring your own voice recording.
+5. In Claude Code, say: *"Use the cartoon short skill and make a short about …"*.
 
 Claude then follows `SKILL.md`: topic and facts, then script, then the voice (generated and checked line by line), then the shot plan in `story.ts`, then stills, then renders. Agents check your frames against the reports and the frames, and you get the final 2K render and sound mix.
 
 ## Notes
-- Set `REMOTION_TMP` to a folder on a big drive. Every Remotion bundle copies `public/` (~1.3 GB) into the temp folder.
+- Machine settings (Python, GL backend, temp folder, ...) live in `~/.config/cartoon-3d-shorts/machine.env`, outside this folder: run `sh bin/machine.sh` once on each machine to write and check them.
 - Story, characters and voice should always be your own. Use the references for the look, not the content.
 
 ## License

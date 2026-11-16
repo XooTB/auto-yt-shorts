@@ -2,7 +2,8 @@
 # Start a new short from the skill's templates: each short gets its OWN COPY of the engine (no shared import), so an
 # engine change later can never change how an old short renders.
 #   sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>" [<existing project to hard-link node_modules from>]
-# e.g. sh ~/.claude/skills/cartoon-3d-shorts/bin/new_short.sh ~/Projects/vid-test/great-molasses molasses MolassesShort "The Great Molasses Flood" ~/Projects/vid-test/let-them-eat-cake
+# e.g. sh bin/new_short.sh ../shorts/great-molasses molasses MolassesShort "The Great Molasses Flood"
+# Without the last argument, node_modules come from NODE_MODULES_FROM in the machine config (bin/machine.sh).
 # Layout made:
 #   short.json  package.json  tsconfig.json  build.sh  SCRIPT.md  src/index.ts  src/Root.tsx
 #   src/videos/<slug>/engine/   ENGINE: the look (world, ink, lens, grade, characters, stage helpers, timeline machinery)
@@ -11,8 +12,9 @@
 #   voice/   make_voice.py + lines.json      scripts/  stills, shots, QA, sheets
 set -e
 [ $# -ge 4 ] || { sed -n 2,6p "$0"; exit 1; }
-DIR=$1; SLUG=$2; COMP=$3; TITLE=$4; FROM=${5:-}
 K=$(cd "$(dirname "$0")/.." && pwd); T=$K/templates
+. "$T/scripts/machine.sh"
+DIR=$1; SLUG=$2; COMP=$3; TITLE=$4; FROM=${5:-${NODE_MODULES_FROM:-}}
 [ -e "$DIR/src" ] && { echo "$DIR already has a src/ folder: not overwriting"; exit 1; }
 case $SLUG in *[!a-z0-9_]*|"") echo "slug: lowercase letters, digits, _ only"; exit 1;; esac
 mkdir -p "$DIR/src/videos/$SLUG/engine" "$DIR/audio" "$DIR/voice" "$DIR/scripts" "$DIR/public" "$DIR/out"
@@ -22,7 +24,7 @@ cp "$T"/engine/* "$DIR/src/videos/$SLUG/engine/"
 cp "$T"/story/*.ts "$DIR/src/videos/$SLUG/"
 cp "$T"/audio/*.py "$DIR/audio/"
 cp "$T"/voice/make_voice.py "$DIR/voice/"; cp "$T"/voice/lines_example.json "$DIR/voice/lines.json"
-cp "$T"/scripts/* "$DIR/scripts/"
+cp "$T"/scripts/* "$DIR/scripts/"; chmod +x "$DIR/scripts/py"
 cp "$T"/SCRIPT_example.md "$DIR/SCRIPT.md"
 esc() { printf '%s' "$1" | sed 's/[\/&|]/\\&/g'; }
 for f in "$DIR/package.json" "$DIR/short.json" "$DIR/src/Root.tsx"; do

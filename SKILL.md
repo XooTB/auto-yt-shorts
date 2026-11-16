@@ -36,12 +36,17 @@ User rules that apply:
 - Save after every step.
 - "Just do it" once the script is approved.
 
+## Machine setup (once per machine)
+Nothing in this skill names a path, GPU or operating system: each machine keeps its own settings in a config file outside the skill, `~/.config/cartoon-3d-shorts/machine.env` (or `$CARTOON_SHORTS_ENV`).
+- Run `sh bin/machine.sh` before the first short on a machine, and whenever something machine-related fails. It writes the config with detected values if it is missing, then checks node, npx, ffmpeg, the Python and its packages, the voice model, the sample packs, the speech-check model and the temp drive. Every `FIX` line says what to do. After the first project exists, `sh bin/machine.sh --test <project>` renders one still with the configured GL backend and fails on a flat frame.
+- The keys: `LEMO_OPUSCAR_HOME`, `PY` (Python with numpy, scipy, PIL, kokoro-onnx, faster-whisper), `GL` (Chromium GL backend), `WORKERS`, `REMOTION_TMP` (empty = inside the project), `WHISPER_MODEL`, `LEMO_FETCH`, `NODE_MODULES_FROM`. Change a value by editing the file; a variable set in the environment wins for one command (`GL=swangle node scripts/stills.mjs ...`).
+- The project scripts read it themselves: `build.sh`, `scripts/stills.mjs`, `bin/new_short.sh`. **Run every Python helper through `scripts/py`** (`scripts/py audio/mixdown.py`): it uses the configured Python and settings, so never type an interpreter path.
+
 ## Sound tools (voice check and sampled band)
-The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library's tools: Kokoro text-to-speech, a speech check, and a sampler of real instruments.
-- `LIB` = the library (default `~/lemo-opuscar`, or `LEMO_OPUSCAR_HOME`). `PY` = its venv Python: `$LIB/.venv/bin/python` (`$LIB/.venv/Scripts/python.exe` on Windows). Run every voice and audio script with `$PY`.
-- Check before step 3: `$LIB/core/tts/kokoro-v1.0.onnx` exists (voice tier) and `$LIB/core/audio/instruments/` holds `vsco2ce` and `vcsl` (sample packs).
+The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library's tools: Kokoro text-to-speech, a speech check, and a sampler of real instruments (`LEMO_OPUSCAR_HOME` in the machine config).
+- `bin/machine.sh` reports whether the voice tier and the `vsco2ce` and `vcsl` sample packs are installed.
 - Missing pieces, from the library root: `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice` (about 0.55 GB) and `sh tools/fetch.sh instruments vsco2ce` / `vcsl` (395 MB / 271 MB). Ask the user before any download.
-- Nothing downloads by itself from the skill's scripts. Calling the sampler directly with an instrument from another pack does start a download of that pack: set `LEMO_FETCH=0` when exploring instruments.
+- Nothing downloads by itself from the skill's scripts. Calling the sampler directly with an instrument from another pack does start a download of that pack: the machine config sets `LEMO_FETCH=0`; keep it when exploring instruments.
 - Without the library: the band falls back to the synthesized `instruments.py` (it says so once), and the voice has to be recorded or generated another way, with `words.json` as `[{w, s, e}]` in seconds.
 
 ## Pipeline
@@ -60,11 +65,11 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
    - Never describe on screen what the viewer already sees.
 3. **Voice** (`voice/make_voice.py` in the project, from `templates/voice/`).
    - Write the script as `voice/lines.json`, one entry per line (`lines_example.json` shows the format). `say` holds the spoken spelling when it differs from the script (years and numbers in words, a name respelled).
-   - Run `$PY voice/make_voice.py`. It generates one take per line (Kokoro, offline), then transcribes every take and compares it with the script.
+   - Run `scripts/py voice/make_voice.py`. It generates one take per line (Kokoro, offline), then transcribes every take and compares it with the script.
    - A line marked `DIFF` stops the run and nothing is assembled. Listen to `voice/raw/<id>.wav` first: the checker mishears too (on the bridge script it heard "four across" as "for a cross"). A real slip: fix the line with `say`, a comma or another `speed`. A good take: put what the checker hears in `asr`, then run with `--keep`. Run again until every line passes.
-   - You cannot listen. Ask the user to judge each `DIFF` take, or check again with `WHISPER_MODEL=small.en` (a 480 MB download: ask first) and use `asr` only for a line the larger model hears as written.
+   - You cannot listen. Ask the user to judge each `DIFF` take, or, if the machine config has `WHISPER_MODEL=base.en`, check again with `WHISPER_MODEL=small.en scripts/py voice/make_voice.py` (a 480 MB download unless `bin/machine.sh` reports it cached: ask first) and use `asr` only for a line the larger model hears as written.
    - Output: `voice.wav` (48 kHz mono, unprocessed) and `words.json` (`[{w, s, e, line}]`, seconds). It also prints the pace and the total of silences: the style wants 3.5-4.1 words per second and almost no pauses. The default `SPEED` 1.2 gives about 3.3; a faster voice swallows more consonants, so raise it only with the user listening.
-   - Own recording instead: `$PY voice/make_voice.py --recorded take.wav` writes the same two files and lists where the take differs from the script.
+   - Own recording instead: `scripts/py voice/make_voice.py --recorded take.wav` writes the same two files and lists where the take differs from the script.
    - Hand-fix the word timings. Everything is timed to words.json.
 4. **Shot plan** in `src/videos/<slug>/story.ts` (the project comes from step 0; replace the example story, keep the exports the engine reads).
    - `SHOTS`: id, a/b frames, light day/golden/storm, place (a set from sets.ts), optional sunAz/sunEl.
@@ -90,27 +95,27 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
 7. **Post** (`engine/Short.tsx` + `ink.ts` + `lensblur.ts` + `grade.ts`).
    - Composer order: ink → lens pre → lens main → bloom → NEUTRAL tone map → grade (MSAA 4).
    - Every pixel parameter scales with output height / 1920.
-8. **Sound** (`audio/`: write the story's `score.py` and `fx.py`; the rest is engine). Run `$PY audio/mixdown.py`.
+8. **Sound** (`audio/`: write the story's `score.py` and `fx.py`; the rest is engine). Run `scripts/py audio/mixdown.py`.
    - `fx.py`: synthesized SFX on picture frames and words, with the `foley.py` helpers (beds, crowds, poofs, steps, camera whooshes ...). `score.py`: an original score with the `band.py` helpers (notes, chords, stabs, sparkles), ducked under the voice. Both call `start(seconds, seed)` first.
    - **The band plays real recordings.** The score imports `sampled.py`, which has the same calls as `instruments.py` and plays them from the sample library: tuba, horns, trombone and trumpet stabs, flute (the fife line), glockenspiel, vibraphone, snare, clash cymbals, timpani, triangle, pizzicato strings. The whistlers, music box, pad and brushes have no sample and stay synthesized.
    - Write velocities and beat times as before: `sampled.py` scales every note to the score's dynamics and starts slow-speaking notes early so they land on the beat (`Band.add` reads the note's `.lead`).
    - Held horn and stab notes switch to sustained takes by themselves, `brass(..., fall=-7)` drops the pitch (a band falling off a cliff, a sad trombone), and `hand_drum(low, vel)` is a frame drum for caravan or folk grooves.
    - A score that sets a gain per note instead of measuring each track (unlike `music.py`) sets `sampled.MATCH_SYNTH = True`: every note then keeps the level `instruments.py` would have given it, so the hand-set balance holds.
-   - New instrument for a new story: look it up in `$LIB/core/audio/INSTRUMENTS.md`, add a function to `sampled.py` next to the others, and keep to the `vsco2ce` and `vcsl` packs unless the user agrees to a download.
+   - New instrument for a new story: look it up in `core/audio/INSTRUMENTS.md` of the library, add a function to `sampled.py` next to the others, and keep to the `vsco2ce` and `vcsl` packs unless the user agrees to a download.
    - The voice gets a light compressor in `mixdown.py` (`compress` in dsp.py) and nothing else. Generated speech has tall peaks, and without it quiet word endings sink under the band.
    - Output: mix.wav (48 kHz, exact length), stems and cues.md. cues.md lists the recordings' credit lines: copy any CC BY line into the video description (the two default packs are CC0, so none is required).
    - Lock the picture's time constants before the sound is made. Any later timing change means re-running the sound.
-   - `BAND=synth $PY audio/mixdown.py` renders the old all-synthesized band for comparison (delete `audio/_cache/` between the two).
+   - `BAND=synth scripts/py audio/mixdown.py` renders the old all-synthesized band for comparison (delete `audio/_cache/` between the two).
 9. **Look checks.** Run `node scripts/stills.mjs out/<slug>/x_ 100,400 0.5`.
    - Set `ENTRY=src/sandboxes/<n>/index.tsx` to render a sandbox copy.
-   - Make side-by-sides against reference frames with `python scripts/sbs_sheet.py out.jpg --ours ... --ref ...`.
+   - Make side-by-sides against reference frames with `scripts/py scripts/sbs_sheet.py out.jpg --ours ... --ref ...`.
    - Send them to an Opus max verifier: 1-3 images, a ≤200-word verdict.
 10. **Final render.** `sh build.sh` (voice if missing → `audio/mixdown.py` → 2K render → mux → `scripts/shots.mjs` → QA). `SCALE=0.5 sh build.sh` for a quick draft.
-    - Render: `npx remotion render src/index.ts <Comp> out/<slug>/video.mp4 --codec h264 --crf 16 --scale 1.3333`.
+    - Render: `npx remotion render src/index.ts <Comp> out/<slug>/video.mp4 --codec h264 --crf 16 --scale 1.3333` plus the machine's `--gl` and `--concurrency` (build.sh adds them).
     - Mux with `-map 0:v:0 -map 1:a:0` (Remotion writes a silent audio track).
-    - QA: `python scripts/short_qa.py final.mp4 out/<slug>/qa out/<slug>/shots.json` checks every frame for black, white, frozen and pop frames, plus loudness and sheets. `node scripts/shots.mjs` writes shots.json from story.ts (shots, crossfades, flash, planned cuts and kicks).
+    - QA: `scripts/py scripts/short_qa.py final.mp4 out/<slug>/qa out/<slug>/shots.json` checks every frame for black, white, frozen and pop frames, plus loudness and sheets. `node scripts/shots.mjs` writes shots.json from story.ts (shots, crossfades, flash, planned cuts and kicks).
     - Fix anything it finds, then run a deep Opus audit.
-11. **Deliver.** SendUserFile the final mp4, update memory, write notes.
+11. **Deliver.** Give the user the final mp4 (its full path, or a file-sending tool if the harness has one), update memory, write notes.
 
 ## Final look values (bridge after 4 verifier rounds; all in `templates/engine/`)
 Every new short gets them through its copy of `templates/engine/`: the look lives in these values, the story lives in
@@ -170,7 +175,7 @@ lighting 5-6, ink 6, textures 5-6, characters 7, depth 6-7, composition 6-7 (fro
    - post: ink.ts, Short.tsx, lensblur.ts (outline pass, composer, lens blur, bloom)
    Agents only edit their own files in their own sandbox and render stills with `ENTRY=src/sandboxes/<n>/index.tsx node scripts/stills.mjs out/<name>/<n>/x_ <frames> 0.5`.
 3. **Merge** with a copy of `examples/bridge/scripts/bridge_merge.py` set to the new file names (it backs main up to `backup/<name>_<time>/` and copies owned files only). A look-match pass changes the look, so port the merged engine files back into `templates/engine/`. Then `npx tsc --noEmit` (filter to the project folder), then **re-sync every sandbox from main** (`cp -rf src/videos/<name>/. src/videos/<name>_<n>/`) before the next round.
-4. **Verify** with a fresh Opus max agent: side-by-side sheets (`python scripts/sbs_sheet.py out.jpg --ours a b --ref r1 r2`), score each area out of 10 (colour day / golden, lighting, ink, textures, characters, depth, composition) plus a numbered fix list with frame numbers. Map each fix to the file owner and resume that owner's agent with SendMessage (keeps its context). Bridge scores: round 1 5/3/4/5/4/7/4/6 → round 2 5/4/5/6/4/7/6/6 → round 3 see notes.
+4. **Verify** with a fresh Opus max agent: side-by-side sheets (`scripts/py scripts/sbs_sheet.py out.jpg --ours a b --ref r1 r2`), score each area out of 10 (colour day / golden, lighting, ink, textures, characters, depth, composition) plus a numbered fix list with frame numbers. Map each fix to the file owner and resume that owner's agent with SendMessage (keeps its context). Bridge scores: round 1 5/3/4/5/4/7/4/6 → round 2 5/4/5/6/4/7/6/6 → round 3 see notes.
 5. Contracts between owners live in exported constants (e.g. `NOINK` layer from ink.ts, `dofAt`/`FOREGROUND` from story.ts, `LIGHTS`/`LOOK` from lights.ts). Changing a contract means telling every owner that reads it.
 
 ## Gotchas
@@ -178,12 +183,11 @@ lighting 5-6, ink 6, textures 5-6, characters 7, depth 6-7, composition 6-7 (fro
 - Cameras end up inside houses: the sight-line culler in build.ts/world.ts removes anything blocking any camera ray.
 - Ink in the same merged effect pass as DOF gets overwritten. Ink must be its own pass before the blur.
 - Pixel-sized post parameters must scale with resolution: stills are at 0.5, the final at 1.333. R3F clamps dpr to ≥ 1, so `--scale 0.5` stills still render a 1080x1920 buffer.
-- **Disk:** every Remotion bundle copies `public/` (~1.3 GB) into `the temp folder\remotion-webpack-bundle-*` and never deletes it. 60+ GB filled the system drive during the bridge passes and a render died with ENOSPC. Always render with `export TEMP='<big drive>/remotion-tmp' TMP='<big drive>/remotion-tmp'` (stills.mjs and build.sh set it themselves) and ask the user before deleting old bundle folders in the shared the temp folder (auto mode blocks the sweep). <big drive>/remotion-tmp fills too (~500 folders / 110 GB after the 4 bridge rounds): when a project is finished and nothing is rendering, delete its `remotion-webpack-bundle-*` and `puppeteer_dev_chrome_profile-*` folders there.
-- In JS strings write `"<big drive>/remotion-tmp"`, never `"<big drive>\remotion-tmp"` (`\r` becomes a carriage return).
+- **Disk:** every Remotion bundle copies `public/` into the temp folder and never deletes it; during the bridge passes 60+ GB filled a system drive and a render died with ENOSPC. `stills.mjs` and `build.sh` therefore point the temp folder at this project only (`out/remotion-tmp`, or `$REMOTION_TMP/<slug>` from the machine config), and `build.sh` deletes it at the end. After a look-match round or many stills, delete that folder when nothing is rendering; never sweep a shared system temp folder without asking the user.
 - Remotion writes a silent audio track: mux with `-map 0:v:0 -map 1:a:0`.
 - Sub-agents can't write report files in this harness: ask them for a ≤150-word final message and save it yourself to `out/<name>/<n>/REPORT.md`.
 - Scratch `.ts` files inside `out/` break `tsc`: name them `.txt`.
-- 2K renders run ~4 fps (≈10 min for 67 s). Stills at 0.5 take 3-8 s each after a ~40 s bundle.
+- Timing on the machines used so far: 2K renders ~4 fps (≈10 min for 67 s); stills at 0.5 take 3-10 s each after a ~40 s bundle.
 - Film grain at 2.5 % made the 2K file 910 MB instead of ~250 MB and will turn to mush on YouTube; the reference has none. Keep it off.
 
 ## Readability traps the verifier caught (check every new prop/shot for these)
