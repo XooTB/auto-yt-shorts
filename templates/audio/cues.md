@@ -1,5 +1,8 @@
 # The Bridge That Fell for a Song - soundtrack cue sheet
 
+> This sheet is from the original bridge mix: all-synthesized band, voice gain only. `mix.py` now plays the band from
+> sampled instruments and compresses the voice lightly, and writes a new sheet (with the recordings' credits) on its next run.
+
 All sound is original: synthesized in numpy/scipy by `sfx_gen.py` / `instruments.py`, placed by `sfx.py` / `music.py`, mixed by `mix.py`.
 Voice = `voice/voice.wav`, gain only (no EQ, no compression, no pitch).
 

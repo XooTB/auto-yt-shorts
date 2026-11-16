@@ -1,12 +1,15 @@
-# Original light comedic military march for the bridge short, composed and synthesized here (Bb major, 120 bpm:
+# Original light comedic military march for the bridge short, composed here (Bb major, 120 bpm:
 # one quarter note = one footfall, the beat grid t = k * 0.5 s is the soldiers' step grid in every marching shot).
+# The band plays real recordings through sampled.py (tuba, horns, trombone/trumpet stabs, flute as the fife,
+# glockenspiel, vibraphone, snare, clash cymbals, timpani, triangle, pizzicato strings); the whistlers, the music
+# box, the pad and the brushes are synthesized (instruments.py). Without the sample library the whole band is.
 # Sections follow the picture: hook tutti + whistlers | story march (band) | whistler solo -> column chorus -> nervous
 # falter | tension climb, dead stop on "Then," | (silence through the snap, the drop and the deadpan joke) |
 # warm sway (84 bpm = the bridge's 0.7 Hz sway) | music-box waltz locked to the swing pushes | golden march + whistlers |
 # rule stabs on the hammer blows | lazy swung tourist version ending on "tourists".
 import numpy as np
 from dsp import SR, ns, rng, pan, place, fades, dbg, make_ir, convolve_st, integrated, lp, hp
-import instruments as I
+import sampled as I
 import timeline as T
 
 N = ns(T.DUR)
@@ -78,6 +81,7 @@ class Band:
 
     def add(self, name, x, t, p=0.0, g=1.0, send=0.15):
         buf = self.track(name, send)
+        t -= getattr(x, "lead", 0.0)             # a recorded note speaks late: start it early so its beat is on t
         place(buf, pan(x, p) if np.ndim(x) == 1 else x, t, g)
 
 
@@ -170,6 +174,7 @@ def chorus(b, name, notes, voices, seed, joins=None, falters=None, spread=0.75, 
 
 
 def build():
+    I.seed(1831)
     b = Band()
     for name, send in [("whistle", 0.0), ("fife", 0.16), ("glock", 0.22), ("tuba", 0.10), ("pah", 0.18), ("snare", 0.13),
                        ("cymbal", 0.16), ("stab", 0.16), ("timpani", 0.18), ("pad", 0.25), ("vibes", 0.26), ("musicbox", 0.26),

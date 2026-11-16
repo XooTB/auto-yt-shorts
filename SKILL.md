@@ -20,11 +20,19 @@ User rules that apply:
 - English only.
 - Voice: one steady tone.
 - Jokes are researched real facts.
-- Standard mix: music +3 dB, SFX -6 dB, voice unchanged.
+- Standard mix: music +3 dB, SFX -6 dB. Voice: light compression only (no EQ, no pitch change).
 - Final export 2K vertical: 1440x2560, `--scale 1.3333`.
 - Opus max verifies every check.
 - Save after every step.
 - "Just do it" once the script is approved.
+
+## Sound tools (voice check and sampled band)
+The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library's tools: Kokoro text-to-speech, a speech check, and a sampler of real instruments.
+- `LIB` = the library (default `~/lemo-opuscar`, or `LEMO_OPUSCAR_HOME`). `PY` = its venv Python: `$LIB/.venv/bin/python` (`$LIB/.venv/Scripts/python.exe` on Windows). Run every voice and audio script with `$PY`.
+- Check before step 3: `$LIB/core/tts/kokoro-v1.0.onnx` exists (voice tier) and `$LIB/core/audio/instruments/` holds `vsco2ce` and `vcsl` (sample packs).
+- Missing pieces, from the library root: `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice` (about 0.55 GB) and `sh tools/fetch.sh instruments vsco2ce` / `vcsl` (395 MB / 271 MB). Ask the user before any download.
+- Nothing downloads by itself from the skill's scripts. Calling the sampler directly with an instrument from another pack does start a download of that pack: set `LEMO_FETCH=0` when exploring instruments.
+- Without the library: the band falls back to the synthesized `instruments.py` (it says so once), and the voice has to be recorded or generated another way, with `words.json` as `[{w, s, e}]` in seconds.
 
 ## Pipeline
 1. **Topic and facts.** Pick one surprising true story with a physical cause and effect (it should be visual), plus a simple everyday analogy that explains it.
@@ -39,8 +47,13 @@ User rules that apply:
    - **Consequence:** the rule it created.
    - **Callback twist:** the ending.
    - Never describe on screen what the viewer already sees.
-3. **Voice.** Record or generate `voice.wav`, then make its word timings `words.json` (any speech-to-text with word times).
-   - Put them in the project folder, e.g. `~/bridge-short/voice/`.
+3. **Voice** (`templates/voice/make_voice.py`, copied to the project's `voice/` folder, e.g. `~/bridge-short/voice/`).
+   - Write the script as `voice/lines.json`, one entry per line (`lines_example.json` shows the format). `say` holds the spoken spelling when it differs from the script (years and numbers in words, a name respelled).
+   - Run `$PY voice/make_voice.py`. It generates one take per line (Kokoro, offline), then transcribes every take and compares it with the script.
+   - A line marked `DIFF` stops the run and nothing is assembled. Listen to `voice/raw/<id>.wav` first: the checker mishears too (on the bridge script it heard "four across" as "for a cross"). A real slip: fix the line with `say`, a comma or another `speed`. A good take: put what the checker hears in `asr`, then run with `--keep`. Run again until every line passes.
+   - You cannot listen. Ask the user to judge each `DIFF` take, or check again with `WHISPER_MODEL=small.en` (a 480 MB download: ask first) and use `asr` only for a line the larger model hears as written.
+   - Output: `voice.wav` (48 kHz mono, unprocessed) and `words.json` (`[{w, s, e, line}]`, seconds). It also prints the pace and the total of silences: the style wants 3.5-4.1 words per second and almost no pauses. The default `SPEED` 1.2 gives about 3.3; a faster voice swallows more consonants, so raise it only with the user listening.
+   - Own recording instead: `$PY voice/make_voice.py --recorded take.wav` writes the same two files and lists where the take differs from the script.
    - Hand-fix the word timings. Everything is timed to words.json.
 4. **Shot plan** in `story.ts`: copy `templates/bridge/` (the final bridge source, same as `src/videos/bridge/` of your Remotion project) to `src/videos/<name>/`, register a new composition next to `BridgeShort` in `src/Root.tsx`, and rename it.
    - `SHOTS`: id, a/b frames, light day/golden, crowd mode, `tau` story time.
@@ -64,10 +77,15 @@ User rules that apply:
 7. **Post** (`Bridge.tsx` + `ink.ts` + `lensblur.ts` + `grade.ts`).
    - Composer order: ink → lens pre → lens main → bloom → NEUTRAL tone map → grade (MSAA 4).
    - Every pixel parameter scales with output height / 1920.
-8. **Sound** (`~/bridge-short/audio/`: timeline.py, sfx_gen.py, sfx.py, music.py, instruments.py, dsp.py, mix.py).
+8. **Sound** (`~/bridge-short/audio/`: timeline.py, sfx_gen.py, sfx.py, music.py, sampled.py, instruments.py, dsp.py, mix.py). Run `$PY audio/mix.py`.
    - Event table → synthesized SFX plus an original score ducked under the voice.
-   - Output: mix.wav (48 kHz, exact length), stems and cues.md.
+   - **The band plays real recordings.** The score imports `sampled.py`, which has the same calls as `instruments.py` and plays them from the sample library: tuba, horns, trombone and trumpet stabs, flute (the fife line), glockenspiel, vibraphone, snare, clash cymbals, timpani, triangle, pizzicato strings. The whistlers, music box, pad and brushes have no sample and stay synthesized.
+   - Write velocities and beat times as before: `sampled.py` scales every note to the score's dynamics and starts slow-speaking notes early so they land on the beat (`Band.add` reads the note's `.lead`).
+   - New instrument for a new story: look it up in `$LIB/core/audio/INSTRUMENTS.md`, add a function to `sampled.py` next to the others, and keep to the `vsco2ce` and `vcsl` packs unless the user agrees to a download.
+   - The voice gets a light compressor in `mix.py` (`VOICE_COMP`) and nothing else. Generated speech has tall peaks, and without it quiet word endings sink under the band.
+   - Output: mix.wav (48 kHz, exact length), stems and cues.md. cues.md lists the recordings' credit lines: copy any CC BY line into the video description (the two default packs are CC0, so none is required).
    - Lock the picture's time constants before the sound is made. Any later timing change means re-running the sound.
+   - `BAND=synth $PY audio/mix.py` renders the old all-synthesized band for comparison (delete `audio/_cache/` between the two).
 9. **Look checks.** Run `node scripts/bridge-stills.mjs out/<name>/x_ 100,400 0.5`.
    - Set `BRIDGE_ENTRY=src/sandboxes/<n>/index.tsx` to render a sandbox copy.
    - Make side-by-sides against reference frames with `python scripts/sbs_sheet.py out.jpg --ours ... --ref ...`.

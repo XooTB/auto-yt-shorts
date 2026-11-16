@@ -1,7 +1,7 @@
 # Own small DSP kit for "The Bridge That Fell for a Song" soundtrack (numpy + scipy only, no third-party audio code):
 # filters, noise colours, envelopes, STFT spectral shaping, modal / additive helpers, stereo placement,
-# synthetic reverb impulse responses, BS.1770-4 loudness (integrated / momentary / short-term / LRA), true peak,
-# 16/24-bit WAV read/write.
+# synthetic reverb impulse responses, a light voice compressor, BS.1770-4 loudness (integrated / momentary /
+# short-term / LRA), true peak, 16/24-bit WAV read/write.
 import wave
 import numpy as np
 from scipy import signal
@@ -312,6 +312,40 @@ def norm_to(x, target_lufs, mode="momentary"):
     if not np.isfinite(cur):
         return x
     return x * dbg(target_lufs - cur)
+
+
+# ---------------------------------------------------------------- dynamics
+def compress(x, thr_rel=-4.0, ratio=2.0, knee=6.0, att=0.005, rel=0.12, ctrl=1000):
+    """light feed-forward compressor for the narration (mono). Generated speech has tall peaks over a quiet body:
+    this evens them out so the voice stays on top of the band. No EQ, no pitch, no make-up gain (the mix sets every
+    level relative to the voice's loudness afterwards).
+    thr_rel = threshold in dB relative to the voice's own loud level (95th percentile of its 10 ms RMS while it
+    speaks), so the result doesn't depend on how hot the file was recorded. Returns (y, stats)."""
+    x = np.asarray(x, float)
+    hop = SR // ctrl
+    nc = len(x) // hop
+    if nc < 4:
+        return x, dict(thr_db=0.0, max_gr=0.0, mean_gr=0.0, crest_in=0.0, crest_out=0.0)
+    lev = 10 * np.log10((x[: nc * hop].reshape(nc, hop) ** 2).mean(1) + 1e-12)
+    active = lev > lev.max() - 45
+    thr = float(np.percentile(lev[active], 95)) + thr_rel
+    over = lev - thr
+    slope = 1.0 - 1.0 / ratio
+    gr = np.where(over <= -knee / 2, 0.0,                                   # soft knee
+                  np.where(over >= knee / 2, slope * over, slope * (over + knee / 2) ** 2 / (2 * knee)))
+    ka, kr = 1 - np.exp(-1 / (att * ctrl)), 1 - np.exp(-1 / (rel * ctrl))
+    sm = np.zeros(nc)
+    g = 0.0
+    for i in range(nc):
+        g += (gr[i] - g) * (ka if gr[i] > g else kr)
+        sm[i] = g
+    curve = np.interp(np.arange(len(x)) / SR, (np.arange(nc) + 0.5) / ctrl, sm)
+    y = x * dbg(-curve)
+
+    def crest(z):
+        k = np.abs(z) > 1e-4
+        return float(20 * np.log10(np.abs(z).max() / (np.sqrt((z[k] ** 2).mean()) + 1e-12))) if k.any() else 0.0
+    return y, dict(thr_db=thr, max_gr=float(sm.max()), mean_gr=float(sm[active].mean()), crest_in=crest(x), crest_out=crest(y))
 
 
 # ---------------------------------------------------------------- wav io

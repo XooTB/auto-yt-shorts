@@ -1,5 +1,6 @@
-# Final mix of "The Bridge That Fell for a Song": the voice (gain only) + original march score (ducked under speech,
-# per-section level automation relative to the voice) + synthesized SFX stem. Master gain to -15 LUFS integrated,
+# Final mix of "The Bridge That Fell for a Song": the voice (light compression, nothing else) + original march score
+# (sampled band, ducked under speech, per-section level automation relative to the voice) + synthesized SFX stem.
+# Run it with the Lemo-Opuscar library's venv Python (the sampled band needs it). Master gain to -15 LUFS integrated,
 # own 4x-oversampled look-ahead limiter for <= -1 dBTP, exactly 67.500 s / 48 kHz / stereo / 24-bit.
 # Writes mix.wav + stem_voice/music/sfx.wav (at mix gain, pre-limiter), cues.md (every SFX event, music map,
 # loudness report). Rendered stems are cached in _cache/ so a crash never costs a full re-render.
@@ -10,7 +11,7 @@ import json
 import subprocess
 import numpy as np
 from scipy import ndimage, signal
-from dsp import (SR, ns, st, dbg, read_wav, write_wav, integrated, momentary, momentary_max, short_term, lra, true_peak, fades)
+from dsp import (SR, ns, st, dbg, read_wav, write_wav, integrated, momentary, momentary_max, short_term, lra, true_peak, fades, compress)
 import timeline as T
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +21,10 @@ N = ns(T.DUR)                    # 3,240,000 samples = 67.500 s
 TARGET_LUFS = -15.0
 CEIL_DBTP = -1.2                 # limiter ceiling (spec: true peak <= -1 dBTP)
 DUCK_DB = -3.0                   # music dip while the voice speaks (key = words.json, not the audio)
+# the only processing on the voice: a light compressor (dsp.compress), so generated speech keeps its quiet word
+# endings above the band. No EQ, no pitch. Set to None for gain only. Measured on a Kokoro take: about 1 dB of
+# reduction on average and 6 dB on the loudest syllables; harder settings did not tame the peaks any further.
+VOICE_COMP = dict(thr_rel=-4.0, ratio=2.0, knee=6.0, att=0.005, rel=0.12)
 
 # music level per section, LU relative to the voice in that section (after ducking); "+3 dB music" standard
 # (user standard: bed -10 instead of the old -13; sway/swing deliberately softer and warmer, rule/tourists leave room
@@ -63,7 +68,10 @@ def load_voice():
     v = x[0] if x.shape[0] == 1 else x.mean(0)
     out = np.zeros(N)
     out[: min(N, len(v))] = v[:N]
-    return st(out)
+    comp = None
+    if VOICE_COMP:
+        out, comp = compress(out, **VOICE_COMP)
+    return st(out), comp
 
 
 def speech_spans(words, merge=0.3):
@@ -207,9 +215,12 @@ def main():
     t_start = time.time()
     words = T.words(os.path.join(ROOT, "voice", "words.json"))
     spans = speech_spans(words)
-    v = load_voice()
+    v, comp = load_voice()
     v_ref = integrated(v)
     log(f"voice: {v_ref:.2f} LUFS (as stereo), TP {true_peak(v):.2f} dBTP")
+    if comp:
+        log(f"voice compressor: threshold {comp['thr_db']:.1f} dBFS, reduction max {comp['max_gr']:.1f} dB / mean {comp['mean_gr']:.1f} dB "
+            f"while speaking, crest factor {comp['crest_in']:.1f} -> {comp['crest_out']:.1f} dB")
 
     # ---------------- music
     import music
@@ -271,8 +282,8 @@ def main():
     rows = section_table(gv, gm, gs, words)
     eb = ffmpeg_ebur(os.path.join(HERE, "mix.wav"))
     stats = dict(I=I, TP=TP, LRA=LRA, Mmax=Mmax, Smax=Smax, G=G, gr=gr_stats, peaks=peaks, v_ref=v_ref,
-                 voice_I=lufs(gv), music_I=lufs(gm), sfx_I=lufs(gs), sec_gains=sec_gains)
-    log(json.dumps({k: (round(v_, 2) if isinstance(v_, float) else v_) for k, v_ in stats.items() if k not in ("gr", "peaks", "sec_gains")}))
+                 voice_I=lufs(gv), music_I=lufs(gm), sfx_I=lufs(gs), sec_gains=sec_gains, comp=comp)
+    log(json.dumps({k: (round(v_, 2) if isinstance(v_, float) else v_) for k, v_ in stats.items() if k not in ("gr", "peaks", "sec_gains", "comp")}))
     log("GR", gr_stats, "stem peaks dBFS", {k: round(p, 2) for k, p in peaks.items()})
     for r in rows:
         log(f"{r[0]:<15} voice {r[3]:6.1f}  music {r[4]:6.1f}  sfx {r[5]:6.1f}  bed {r[6]:6.1f}  margin {r[7]:5.1f}  speech med {r[9]:5.1f} p10 {r[8]:5.1f}")
@@ -287,8 +298,26 @@ def write_cues(C, b, st_, rows, eb, v_ref, G):
     w = L.append
     w("# The Bridge That Fell for a Song - soundtrack cue sheet")
     w("")
-    w("All sound is original: synthesized in numpy/scipy by `sfx_gen.py` / `instruments.py`, placed by `sfx.py` / `music.py`, mixed by `mix.py`.")
-    w("Voice = `voice/voice.wav`, gain only (no EQ, no compression, no pitch).")
+    import sampled
+    w("The score and every effect are original. Effects: synthesized in numpy/scipy by `sfx_gen.py`, placed by `sfx.py`. "
+      "Score: written in `music.py`, mixed by `mix.py`.")
+    if sampled.ON:
+        w("Band: real recordings played by `sampled.py` (" + ", ".join(sampled.USED) + "); the whistlers, music box, pad and "
+          "brushes are synthesized (`instruments.py`).")
+        w("")
+        w("Credits for the recordings (put the CC BY lines, if any, in the video description):")
+        for line in sampled.credits():
+            w(f"- {line}")
+        w("")
+    else:
+        w(f"Band: synthesized (`instruments.py`), because the sampled band was not available: {sampled.WHY}.")
+    cp = st_.get("comp")
+    if cp:
+        w(f"Voice = `voice/voice.wav`, light compression only ({VOICE_COMP['ratio']}:1 above {cp['thr_db']:.1f} dBFS, soft knee; reduction "
+          f"max {cp['max_gr']:.1f} dB, mean {cp['mean_gr']:.1f} dB while speaking; crest factor {cp['crest_in']:.1f} -> {cp['crest_out']:.1f} dB). "
+          f"No EQ, no pitch.")
+    else:
+        w("Voice = `voice/voice.wav`, gain only (no EQ, no compression, no pitch).")
     w("")
     w("## Files")
     w("| file | content |")

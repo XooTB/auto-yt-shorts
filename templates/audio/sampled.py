@@ -1,0 +1,192 @@
+# The band's instruments, played from real recordings where a sample exists.
+# Same calls as instruments.py (brass, glock, vibes, fife, snare, cymbal, timpani, triangle, pluck ...), so a score
+# only changes its import:  import sampled as I
+# The notes come from the Lemo-Opuscar library's sampler (core/audio/sampler.py: VSCO 2 CE and VCSL recordings,
+# both CC0). Sounds with no sample stay synthesized: the human whistle, music box, pad and brushes.
+#
+# Needs the library (default ~/lemo-opuscar, or LEMO_OPUSCAR_HOME) with its `vsco2ce` and `vcsl` sample packs, and
+# its venv Python (soundfile, soxr). Nothing is downloaded from here. If the library or a pack is missing, the whole
+# band falls back to instruments.py and says so once - so the level balance inside a track never mixes the two.
+# Missing a pack? From the library root:  sh tools/fetch.sh instruments vsco2ce   (or vcsl)
+# BAND=synth in the environment forces the synthesized band (to compare the two).
+#
+# Two things keep a score written for the synthesized band valid:
+# - Loudness follows the score, not the recording. The velocity picks the recorded layer (soft = darker), then the
+#   note is scaled so its level follows amp = vel ** 1.2 like instruments.py. Raw sample layers jump by up to 15 dB
+#   between neighbours, which would swallow ghost notes and after-beats.
+# - Notes land on the beat. A recorded tuba or flute speaks 30-70 ms after its first sample. Each note carries that
+#   time as `.lead`, and Band.add in the score places it that much early, so the attack stays whole.
+import os
+import sys
+import numpy as np
+import instruments as SY
+from dsp import SR, TAU
+
+LIB = os.path.expanduser(os.environ.get("LEMO_OPUSCAR_HOME") or "~/lemo-opuscar")
+PACKS = ("vsco2ce", "vcsl")
+USED = []                          # sampler instrument names played so far (for the credits)
+
+# instruments.py name -> sampler instrument
+TUBA, TUBA_LONG, HORN, STAB_LO, STAB_HI = "tuba_stac", "tuba", "horn_stac", "trombone_stac", "trumpet_stac"
+FIFE, GLOCK, VIBES, TIMP, TRI, SNARE, CLASH = "flute", "glockenspiel", "vibraphone", "timpani", "triangle", "snare", "clash"
+PIZZ_BASS, PIZZ = "contrabass_pizz", "violas_pizz"
+
+m2f = SY.m2f
+whistle, musicbox, pad, brush, snare_roll = SY.whistle, SY.musicbox, SY.pad, SY.brush, SY.snare_roll
+
+
+def _load():
+    if os.environ.get("BAND") == "synth":
+        return None, "BAND=synth"
+    if not os.path.isdir(os.path.join(LIB, "core", "audio")):
+        return None, f"the Lemo-Opuscar library is not at {LIB}"
+    os.environ["LEMO_FETCH"] = "0"               # never download from inside a render
+    if LIB not in sys.path:
+        sys.path.append(LIB)                     # appended, and imported as a package: its own sfx.py must not shadow ours
+    try:
+        from core.audio import sampler
+        sampler.ensure([TUBA, TUBA_LONG, HORN, STAB_LO, STAB_HI, FIFE, GLOCK, VIBES, TIMP, TRI, SNARE, CLASH, PIZZ_BASS, PIZZ], fetch=False)
+    except Exception as e:  # noqa: a missing package (soundfile, soxr) or a missing sample pack
+        return None, str(e)
+    return sampler, ""
+
+
+S, WHY = _load()
+ON = S is not None
+if not ON:
+    print(f"sampled.py: playing the synthesized band instead of the sampled one ({WHY}).", file=sys.stderr, flush=True)
+
+
+def seed(n):
+    """same seed + same call order = the same takes (round-robins) every render"""
+    if ON:
+        S.seed(n)
+
+
+def _m(f):
+    return 69.0 + 12.0 * np.log2(f / 440.0)
+
+
+class Lead(np.ndarray):
+    """a note whose beat sits `lead` seconds after its first sample: the score places it that much early"""
+    def __array_finalize__(self, obj):
+        self.lead = getattr(obj, "lead", 0.0)
+
+
+BEAT = 0.015          # where the beat sits in a note: its envelope reaches half its peak this long after the score time
+_REF = {}             # (instrument, note or variant, length) -> level of that note at velocity 0.8
+
+
+def _level(y):
+    y = y[: int(0.3 * SR)]
+    return float(np.sqrt((y ** 2).mean() + 1e-20))
+
+
+def _shape(y, key, vel, ref, tight):
+    """scale to the score's dynamics (amp = vel ** 1.2 around the recording's own level at 0.8) and mark the beat"""
+    if key not in _REF:
+        _REF[key] = _level(ref())
+    y = y * (_REF[key] * (vel / 0.8) ** 1.2 / _level(y))
+    out = y.view(Lead)
+    if tight:
+        k = int(0.005 * SR)
+        e = np.sqrt(np.convolve(y[: int(0.25 * SR)] ** 2, np.ones(k) / k, "same"))
+        out.lead = float(np.clip(np.argmax(e > 0.5 * e.max()) / SR - BEAT, 0.0, 0.09))
+    return out
+
+
+def _note(inst, f, dur, vel, tight=True, **kw):
+    if inst not in USED:
+        USED.append(inst)
+    m = _m(f)
+    vel = float(np.clip(vel, 0.02, 1.0))
+    y = S.note(inst, m, dur, vel, **kw).astype(float)
+    return _shape(y, (inst, round(m, 2), round(dur, 2)), vel, lambda: S.note(inst, m, dur, 0.8, **kw).astype(float), tight)
+
+
+def _hit(inst, var, vel, dur=None, tight=True):
+    if inst not in USED:
+        USED.append(inst)
+    vel = float(np.clip(vel, 0.02, 1.0))
+    y = S.hit(inst, var, vel, dur).astype(float)
+    return _shape(y, (inst, var, dur), vel, lambda: S.hit(inst, var, 0.8, dur).astype(float), tight)
+
+
+def credits():
+    """attribution lines for the recordings used (CC BY ones are required in the description, CC0 ones are thanks)"""
+    return S.credits(USED) if ON and USED else []
+
+
+# ---------------------------------------------------------------- brass
+def brass(f, dur, vel=0.8, r=None, kind="tuba", scoop=-22.0, rel=0.07, fall=0.0):
+    """tuba = staccato tuba, soft = sustained tuba with a slow start, horn = staccato French horns,
+    stab = trombone below Bb3 and trumpet from there up. scoop / fall belong to the synthesized brass only."""
+    if not ON:
+        return SY.brass(f, dur, vel, r, kind, scoop, rel, fall)
+    if kind == "soft":
+        return _note(TUBA_LONG, f, dur, vel, tight=False, attack=0.09, release=0.3)
+    if kind == "tuba":
+        return _note(TUBA, f, dur, vel) if dur <= 0.6 else _note(TUBA_LONG, f, dur, vel)
+    if kind == "horn":
+        return _note(HORN, f, dur, vel)
+    return _note(STAB_LO if _m(f) < 58 else STAB_HI, f, dur, vel)
+
+
+# ---------------------------------------------------------------- mallets / bells
+def glock(f, vel=0.7, r=None, dur=1.8):
+    if not ON:
+        return SY.glock(f, vel, r, dur)
+    return _note(GLOCK, f, dur, vel, release=0.3)
+
+
+def vibes(f, vel=0.6, r=None, dur=1.6, damp=None, trem=5.2, trem_depth=0.25):
+    """the bar rings for dur, or is damped at `damp` s; the motor tremolo is added on top of the recording"""
+    if not ON:
+        return SY.vibes(f, vel, r, dur, damp, trem, trem_depth)
+    held = damp if damp is not None and damp < dur else dur
+    y = _note(VIBES, f, held, vel, release=0.12 if held < dur else 0.5)
+    t = np.arange(len(y)) / SR
+    ph = r.uniform(0, TAU) if r is not None else 0.0
+    return y * (1 - trem_depth * (0.5 + 0.5 * np.sin(TAU * trem * t + ph)))
+
+
+def triangle(vel=0.5, r=None, dur=1.6, f=1320.0):
+    if not ON:
+        return SY.triangle(vel, r, dur, f)
+    return _hit(TRI, "open", vel, dur)
+
+
+# ---------------------------------------------------------------- winds
+def fife(f, dur, vel=0.7, r=None, rel=0.05):
+    """a flute plays the fife line: it covers the whole tune (Bb4-F6), the piccolo's samples start at G5"""
+    if not ON:
+        return SY.fife(f, dur, vel, r, rel)
+    return _note(FIFE, f, dur, vel, release=max(rel, 0.08))
+
+
+# ---------------------------------------------------------------- drums
+def snare(vel=0.8, r=None, dur=0.34, tune=1.0, snappy=1.0, buzz=False):
+    """orchestral snare, one stroke; buzz = the short strokes a roll is made of"""
+    if not ON:
+        return SY.snare(vel, r, dur, tune, snappy, buzz)
+    return _hit(SNARE, "on", vel, dur if (buzz or dur < 0.3) else None)
+
+
+def cymbal(vel=0.7, r=None, dur=2.4, bright=1.0):
+    if not ON:
+        return SY.cymbal(vel, r, dur, bright)
+    return _hit(CLASH, "crash", vel, dur)
+
+
+def timpani(f, vel=0.8, r=None, dur=2.2):
+    if not ON:
+        return SY.timpani(f, vel, r, dur)
+    return _note(TIMP, f, dur, vel)
+
+
+# ---------------------------------------------------------------- strings
+def pluck(f, vel=0.7, r=None, dur=0.9, bright=0.5, pos=0.17):
+    """pizzicato: double bass below D3, violas from there up"""
+    if not ON:
+        return SY.pluck(f, vel, r, dur, bright, pos)
+    return _note(PIZZ_BASS if _m(f) < 50 else PIZZ, f, dur, vel)
