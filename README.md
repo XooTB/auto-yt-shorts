@@ -11,6 +11,10 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 |---|---|
 | `SKILL.md` | The skill: the full pipeline, every rule, every fix, and the final look values |
 | `bin/machine.sh` | Writes and checks this machine's settings (`~/.config/cartoon-3d-shorts/machine.env`) |
+| `bin/style_check.sh` | Style lock: rebuilds the cake example and compares frames and sound with `style-lock/` |
+| `bin/sync.sh` | Pull / push the skill between machines (learnings merge by themselves) |
+| `learnings/` | Lessons from every short, on every machine, one line each |
+| `style-lock/` | Reference frames and sound fingerprints the output must match |
 | `bin/new_short.sh` | Makes a new short's project: its own copy of the engine plus a small example story to replace |
 | `templates/engine/` | The engine (the look): world, characters, ink, lens blur, grade, lights, stage helpers, timeline machinery |
 | `templates/story/` | A small working example story (3 shots, 1 set, 2 characters): story.ts, sets.ts, scenes.ts, roles.ts |

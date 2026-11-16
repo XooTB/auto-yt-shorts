@@ -6,42 +6,6 @@
 # Config: $CARTOON_SHORTS_ENV, else ${XDG_CONFIG_HOME:-~/.config}/cartoon-3d-shorts/machine.env. Edit it by hand to
 # change a value; delete it to detect again. Every project script reads it (scripts/machine.sh, scripts/machine.mjs).
 K=$(cd "$(dirname "$0")/.." && pwd)
-CONF=${CARTOON_SHORTS_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/cartoon-3d-shorts/machine.env}
-
-if [ ! -f "$CONF" ]; then
-  LIB=${LEMO_OPUSCAR_HOME:-$HOME/lemo-opuscar}
-  if [ -x "$LIB/.venv/bin/python" ]; then PYD=$LIB/.venv/bin/python
-  elif [ -x "$LIB/.venv/Scripts/python.exe" ]; then PYD=$LIB/.venv/Scripts/python.exe
-  else PYD=$(command -v python3 || command -v python || echo python3); fi
-  case $(uname -s) in
-    Linux) GLD=angle-egl ;;   # ANGLE on EGL: works on AMD / Intel / NVIDIA under Linux; try "angle" or "swangle" if stills are blank
-    *) GLD=angle ;;
-  esac
-  WM=base.en
-  for d in "${HF_HOME:-$HOME/.cache/huggingface}/hub"; do [ -d "$d/models--Systran--faster-whisper-small.en" ] && WM=small.en; done
-  mkdir -p "$(dirname "$CONF")"
-  cat > "$CONF" <<EOT
-# cartoon-3d-shorts: settings for this machine (written by bin/machine.sh on $(date +%F); edit freely).
-# Lemo-Opuscar library: Kokoro voice, speech check, sampled instruments
-LEMO_OPUSCAR_HOME=$LIB
-# Python with numpy, scipy, PIL, kokoro-onnx, faster-whisper (every voice / audio / QA helper runs with it)
-PY=$PYD
-# Chromium GL backend for Remotion renders: angle-egl | angle | egl | swangle (software, slow) | vulkan
-GL=$GLD
-# parallel render workers (each one holds a full WebGL context; raise only with a strong GPU)
-WORKERS=2
-# where Remotion bundles go (each project gets its own subfolder, deleted after a build).
-# Empty = <project>/out/remotion-tmp. Use a drive with tens of GB free.
-REMOTION_TMP=
-# speech-check model for the voice: base.en (small, mishears more) or small.en (480 MB download, more accurate)
-WHISPER_MODEL=$WM
-# 0 = never download a sample pack from inside a script
-LEMO_FETCH=0
-# an existing project whose node_modules new shorts hard-link (saves a 1.5 GB npm install); empty = npm install
-NODE_MODULES_FROM=
-EOT
-  echo "wrote $CONF (detected values: check them below)"
-fi
 
 . "$K/templates/scripts/machine.sh"
 ok=0; bad=0

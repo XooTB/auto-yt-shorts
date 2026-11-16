@@ -1,0 +1,13 @@
+# Picture: framing, staging, readability
+One learning per line (a single "- " bullet, no wrapped lines), tagged (date, short). Add new lines at the end; git keeps both sides when two machines add lines (union merge), so never reflow or reorder existing lines.
+
+- (bridge) **A swing drawn as one rope that disappears behind the kid reads as a HANGING.** Always two ropes to a wide plank with the kid between them, and a frame whose legs clear the arc (A-frame at each end).
+- (bridge) Props or flotsam closer than ~2 m to a lens become huge cut-off blobs at the frame edge. When a camera moves, re-check every prop near its new position (the river cameras moved into the floating hats).
+- (bridge) A foreground bush cut by the frame edge reads as a "green ball"; a foreground prop must be recognisable or gone.
+- (bridge) Flags: red + yellow star/diamond reads as Vietnam's. Use a period-correct flag (St George's cross for England 1831).
+- (bridge) Painted signs lit by a side sun go grey-blue and unreadable: give the sign face an unlit material.
+- (bridge) Golden rim light done as an offset outer copy turns every hat into a picture frame: inner rim only, head/torso only.
+- (bridge) Balcony/railing rails at chest height through characters: put the lens ~2.5 m up so rails cross legs, not torsos.
+- (bridge) Flat holds read as freezes in QA (frozen span >= 12 f): every hold needs a creeping push-in.
+- (2026-11-16, cake) Vertical 9:16 frames are narrow: at 5 m from the lens (fov 40) the visible half-width is only ~1.1 m, so crowds, icons and two-shots need tight spacing (two people ~0.9 m apart, lens ~5 m back).
+- (2026-11-17, template) With the lens looking down +z, +x is screen-LEFT. A character handing something to a partner on screen-left needs a mirrored card (person(..., flip = true)) so the prop arm points at the partner, and handAt(..., flip = true) for the prop.

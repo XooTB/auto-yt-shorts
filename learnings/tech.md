@@ -1,0 +1,14 @@
+# Engine and tooling
+One learning per line (a single "- " bullet, no wrapped lines), tagged (date, short). Add new lines at the end; git keeps both sides when two machines add lines (union merge), so never reflow or reorder existing lines.
+
+- (bridge) Kenney nature-kit materials are teal: recolour them by material name in build.ts.
+- (bridge) Cameras end up inside houses: the sight-line culler in build.ts/world.ts removes anything blocking any camera ray.
+- (bridge) Ink in the same merged effect pass as DOF gets overwritten. Ink must be its own pass before the blur.
+- (bridge) Pixel-sized post parameters must scale with resolution: stills are at 0.5, the final at 1.333. R3F clamps dpr to >= 1, so --scale 0.5 stills still render a 1080x1920 buffer.
+- (bridge) Disk: every Remotion bundle copies public/ into the temp folder and never deletes it; 60+ GB once filled a system drive and a render died with ENOSPC. stills.mjs and build.sh keep bundles in a folder of the project only (out/remotion-tmp, or REMOTION_TMP/<slug>), build.sh deletes it; after many stills delete it when nothing renders; never sweep a shared system temp folder without asking.
+- (bridge) Remotion writes a silent audio track: mux with -map 0:v:0 -map 1:a:0.
+- (bridge) Scratch .ts files inside out/ break tsc: name them .txt.
+- (bridge) Rough timing: 2K renders ~4 fps (about 10 min for 67 s); stills at 0.5 take 3-10 s each after a ~40 s bundle.
+- (bridge) Film grain at 2.5 % made the 2K file 910 MB instead of ~250 MB and turns to mush on YouTube; the reference has none. Keep it off.
+- (2026-11-15, mansa-musa) @react-three/postprocessing 3 builds its composer one render late, so Remotion captured blank frames: engine/Short.tsx holds each frame with delayRender until the pass list is stable, then calls advance(). Never remove that block; it is also why the package versions are locked.
+- (2026-11-15, mansa-musa) The skill ships no Kenney GLBs: vegetation (prop(b, {}, "tree_oak" | "tree_fat", ...)) and house() work with an empty kit; any other Kenney prop silently vanishes.

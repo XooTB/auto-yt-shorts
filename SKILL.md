@@ -36,9 +36,17 @@ User rules that apply:
 - Save after every step.
 - "Just do it" once the script is approved.
 
+## Across machines: learnings, style lock, sync
+The user makes shorts on more than one machine. Everything that should carry over lives in this skill's git repo, so it travels both ways: the engine and templates, `learnings/`, and `style-lock/`. Local memory on a machine is only for facts about that machine.
+- **Learnings** (`learnings/*.md`, see its README): read them all before starting a short. The moment something is learned (a framing trap, a voice speed, a user preference), add it as one line at the end of the right file, tagged with the date and the short, written so it holds on any machine. Never edit or reorder old lines (two machines' additions merge by themselves).
+- **The look and the sound must never change by accident.** `sh bin/style_check.sh` rebuilds the cake example from the templates and compares 12 frames and the score / effects fingerprints with `style-lock/`. It must pass on a new machine, after every pull that touched the engine, and before committing any change to `templates/engine/`, `templates/audio/` or the package lock. A change that moves the look or the sound needs the user's explicit OK; then `sh bin/style_check.sh --update` re-records the references in the same commit.
+- **Pinned packages**: projects install exactly `templates/project/package-lock.json` (`npm ci`, or a hard link from a project that matches it, checked by `bin/lockcheck.mjs`). Never `npm install` or upgrade a package inside a short; an upgrade is an engine change (style check, user OK).
+- **Sync**: `sh bin/sync.sh pull` before a short (prints the new learnings; runs the style check when needed), commit the learnings and engine improvements as you go, and `sh bin/sync.sh push` when the user agrees to push (it runs the style check first when the engine changed).
+- **A new machine**: clone the skill, the user installs the Lemo-Opuscar library, then `sh bin/machine.sh` (config + checks) and `sh bin/style_check.sh` (proves this machine makes the same output).
+
 ## Machine setup (once per machine)
 Nothing in this skill names a path, GPU or operating system: each machine keeps its own settings in a config file outside the skill, `~/.config/cartoon-3d-shorts/machine.env` (or `$CARTOON_SHORTS_ENV`).
-- Run `sh bin/machine.sh` before the first short on a machine, and whenever something machine-related fails. It writes the config with detected values if it is missing, then checks node, npx, ffmpeg, the Python and its packages, the voice model, the sample packs, the speech-check model and the temp drive. Every `FIX` line says what to do. After the first project exists, `sh bin/machine.sh --test <project>` renders one still with the configured GL backend and fails on a flat frame.
+- Run `sh bin/machine.sh` before the first short on a machine, and whenever something machine-related fails. The config is written with detected values the first time any script needs it; machine.sh then checks node, npx, ffmpeg, the Python and its packages, the voice model, the sample packs, the speech-check model and the temp drive. Every `FIX` line says what to do. After the first project exists, `sh bin/machine.sh --test <project>` renders one still with the configured GL backend and fails on a flat frame.
 - The keys: `LEMO_OPUSCAR_HOME`, `PY` (Python with numpy, scipy, PIL, kokoro-onnx, faster-whisper), `GL` (Chromium GL backend), `WORKERS`, `REMOTION_TMP` (empty = inside the project), `WHISPER_MODEL`, `LEMO_FETCH`, `NODE_MODULES_FROM`. Change a value by editing the file; a variable set in the environment wins for one command (`GL=swangle node scripts/stills.mjs ...`).
 - The project scripts read it themselves: `build.sh`, `scripts/stills.mjs`, `bin/new_short.sh`. **Run every Python helper through `scripts/py`** (`scripts/py audio/mixdown.py`): it uses the configured Python and settings, so never type an interpreter path.
 
@@ -50,7 +58,7 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
 - Without the library: the band falls back to the synthesized `instruments.py` (it says so once), and the voice has to be recorded or generated another way, with `words.json` as `[{w, s, e}]` in seconds.
 
 ## Pipeline
-0. **Project.** `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>" <previous project>` (see Skill layout). Write the story into its files; the engine folder only changes to port an improvement back to the skill.
+0. **Project.** `sh bin/sync.sh pull`, read `learnings/`, then `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"` (see Skill layout; node_modules come from the lock). Write the story into its files; the engine folder only changes to port an improvement back to the skill.
 1. **Topic and facts.** Pick one surprising true story with a physical cause and effect (it should be visual), plus a simple everyday analogy that explains it.
    - Write the facts with their source at the top of `SCRIPT.md`.
 2. **Script** (~3.7 words/s, 55-70 s). Beat formula from the bridge short:
@@ -115,7 +123,7 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
     - Mux with `-map 0:v:0 -map 1:a:0` (Remotion writes a silent audio track).
     - QA: `scripts/py scripts/short_qa.py final.mp4 out/<slug>/qa out/<slug>/shots.json` checks every frame for black, white, frozen and pop frames, plus loudness and sheets. `node scripts/shots.mjs` writes shots.json from story.ts (shots, crossfades, flash, planned cuts and kicks).
     - Fix anything it finds, then run a deep Opus audit.
-11. **Deliver.** Give the user the final mp4 (its full path, or a file-sending tool if the harness has one), update memory, write notes.
+11. **Deliver.** Give the user the final mp4 (its full path, or a file-sending tool if the harness has one). Make sure every learning of this short is in `learnings/`, port reusable engine improvements to `templates/` (style check), commit, and offer `sh bin/sync.sh push`.
 
 ## Final look values (bridge after 4 verifier rounds; all in `templates/engine/`)
 Every new short gets them through its copy of `templates/engine/`: the look lives in these values, the story lives in
@@ -177,27 +185,3 @@ lighting 5-6, ink 6, textures 5-6, characters 7, depth 6-7, composition 6-7 (fro
 3. **Merge** with a copy of `examples/bridge/scripts/bridge_merge.py` set to the new file names (it backs main up to `backup/<name>_<time>/` and copies owned files only). A look-match pass changes the look, so port the merged engine files back into `templates/engine/`. Then `npx tsc --noEmit` (filter to the project folder), then **re-sync every sandbox from main** (`cp -rf src/videos/<name>/. src/videos/<name>_<n>/`) before the next round.
 4. **Verify** with a fresh Opus max agent: side-by-side sheets (`scripts/py scripts/sbs_sheet.py out.jpg --ours a b --ref r1 r2`), score each area out of 10 (colour day / golden, lighting, ink, textures, characters, depth, composition) plus a numbered fix list with frame numbers. Map each fix to the file owner and resume that owner's agent with SendMessage (keeps its context). Bridge scores: round 1 5/3/4/5/4/7/4/6 → round 2 5/4/5/6/4/7/6/6 → round 3 see notes.
 5. Contracts between owners live in exported constants (e.g. `NOINK` layer from ink.ts, `dofAt`/`FOREGROUND` from story.ts, `LIGHTS`/`LOOK` from lights.ts). Changing a contract means telling every owner that reads it.
-
-## Gotchas
-- Kenney nature-kit materials are teal: recolour them by material name in build.ts.
-- Cameras end up inside houses: the sight-line culler in build.ts/world.ts removes anything blocking any camera ray.
-- Ink in the same merged effect pass as DOF gets overwritten. Ink must be its own pass before the blur.
-- Pixel-sized post parameters must scale with resolution: stills are at 0.5, the final at 1.333. R3F clamps dpr to ≥ 1, so `--scale 0.5` stills still render a 1080x1920 buffer.
-- **Disk:** every Remotion bundle copies `public/` into the temp folder and never deletes it; during the bridge passes 60+ GB filled a system drive and a render died with ENOSPC. `stills.mjs` and `build.sh` therefore point the temp folder at this project only (`out/remotion-tmp`, or `$REMOTION_TMP/<slug>` from the machine config), and `build.sh` deletes it at the end. After a look-match round or many stills, delete that folder when nothing is rendering; never sweep a shared system temp folder without asking the user.
-- Remotion writes a silent audio track: mux with `-map 0:v:0 -map 1:a:0`.
-- Sub-agents can't write report files in this harness: ask them for a ≤150-word final message and save it yourself to `out/<name>/<n>/REPORT.md`.
-- Scratch `.ts` files inside `out/` break `tsc`: name them `.txt`.
-- Timing on the machines used so far: 2K renders ~4 fps (≈10 min for 67 s); stills at 0.5 take 3-10 s each after a ~40 s bundle.
-- Film grain at 2.5 % made the 2K file 910 MB instead of ~250 MB and will turn to mush on YouTube; the reference has none. Keep it off.
-
-## Readability traps the verifier caught (check every new prop/shot for these)
-- **A swing drawn as one rope that disappears behind the kid reads as a HANGING.** Always two ropes to a wide plank
-  with the kid between them (`swingKid` in toon.ts), and a frame whose legs clear the arc (A-frame at each end).
-- Props or flotsam closer than ~2 m to a lens become huge cut-off blobs at the frame edge. When a camera moves, re-check
-  every prop near its new position (the river cameras moved into the floating hats).
-- A foreground bush cut by the frame edge reads as a "green ball"; a foreground prop must be recognisable or gone.
-- Flags: red + yellow star/diamond reads as Vietnam's. Use a period-correct flag (St George's cross for England 1831).
-- Painted signs lit by a side sun go grey-blue and unreadable: give the sign face an unlit material.
-- Golden rim light done as an offset outer copy turns every hat into a picture frame: inner rim only, head/torso only.
-- Balcony/railing rails at chest height through characters: put the lens ~2.5 m up so rails cross legs, not torsos.
-- Flat holds read as freezes in QA (frozen span ≥12 f): every hold needs a creeping push-in.
