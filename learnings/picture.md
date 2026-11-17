@@ -15,3 +15,4 @@ One learning per line (a single "- " bullet, no wrapped lines), tagged (date, sh
 - (2026-11-17, geese) Raised bird wings drawn as long strips read as sheets of paper or crystals; draw them as rounded fans with a scalloped outer edge and a darker far wing.
 - (2026-11-17, geese) A character popping up at the side of a vertical frame is lost at the edge (the Gaul over the cliff edge): frame the point between the two actors, not the one who moves first.
 - (2026-11-17, geese) The engine has new Roman pieces: hat "galea" (bronze helmet, crest colour in Outfit.cap) and held items "sword", "shield" (a scutum, use ["hold","shield"] then ["give","shield",k] for a shield bash), "spear", "cup".
+- (2026-11-17, geese) Inked smoke cards over a distant city read as stacked plates and drift across whatever is on the skyline (the temple on the hill): in wide shots let flames alone say "burning".
