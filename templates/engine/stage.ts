@@ -156,7 +156,7 @@ export const beside = (cam: CamInfo, x: number, y: number, z: number, s: number,
   return [x + cam.right.x * s - ((cam.pos.x - x) / n) * back, y, z + cam.right.z * s - ((cam.pos.z - z) / n) * back];
 };
 
-const CONTACT: Record<LightName, [number, number, number]> = { day: [0.2, 0.21, 0.33], golden: [0.24, 0.2, 0.33], storm: [0.3, 0.31, 0.38] };
+const CONTACT: Record<LightName, [number, number, number]> = { day: [0.2, 0.21, 0.33], golden: [0.24, 0.2, 0.33], storm: [0.3, 0.31, 0.38], night: [0.12, 0.13, 0.26] };
 const TAIL: [number, number, number] = [0.42, 0.44, 0.62];
 const toSrgb = (v: number) => { const c = clamp01(v); return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; };
 const hexOf = (c: [number, number, number], k: number) => "#" + c.map((v) => Math.round(255 * toSrgb(1 - (1 - v) * k)).toString(16).padStart(2, "0")).join("");

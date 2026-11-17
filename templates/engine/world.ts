@@ -27,7 +27,7 @@ const haloTex = () => ctex("sunHalo", 256, 256, (g) => {
 });
 
 /** unlit prop / effect cards pick up a little of the scene light so they sit in the shot */
-const FX_TINT: Record<LightName, [number, number, number]> = { day: [1, 1, 1], golden: [1, 0.86, 0.72], storm: [0.84, 0.86, 0.9] };
+const FX_TINT: Record<LightName, [number, number, number]> = { day: [1, 1, 1], golden: [1, 0.86, 0.72], storm: [0.84, 0.86, 0.9], night: [0.62, 0.68, 0.92] };
 
 export class World {
   root = new THREE.Group();
@@ -73,7 +73,7 @@ export class World {
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(4096, 4096);
     R.add(this.hemi, this.sun, this.sun.target);
-    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)), storm: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.storm.cloud)) };
+    this.cloudMaps = { day: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.day.cloud)), golden: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.golden.cloud)), storm: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.storm.cloud)), night: [0, 1, 2, 3].map((k) => cloudHD(k, LOOK.night.cloud)) };
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + 0.3, d = 620 + (i % 3) * 60;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.cloudMaps.day[i % 4], color: new THREE.Color(1.1, 1.1, 1.1), transparent: true, depthWrite: false, fog: false }));
@@ -99,6 +99,19 @@ export class World {
     const hx = fx * Math.cos(az) - fz * Math.sin(az), hz = fz * Math.cos(az) + fx * Math.sin(az);
     v = new THREE.Vector3(hx * Math.cos(el), Math.sin(el), hz * Math.cos(el)).normalize();
     this.sunCache.set(id, v);
+    return v;
+  }
+  /** night shots: the moon's direction, camera-relative like the sun ([az, el] in degrees from the shot's mean view) */
+  private moonCache = new Map<number, THREE.Vector3>();
+  private moonDir(id: number, m: number[]) {
+    let v = this.moonCache.get(id);
+    if (v) return v;
+    const s = SHOTS[id - 1];
+    const saved = this.sunCache.get(id);
+    this.sunCache.delete(id);
+    v = this.shotSun(id, { ...s, sunAz: m[0], sunEl: m[1] }, LIGHTS.night).clone();
+    if (saved) this.sunCache.set(id, saved); else this.sunCache.delete(id); // keep the real sun cached
+    this.moonCache.set(id, v);
     return v;
   }
   private actor(kind: GeoKind, i: number) { const l = this.actors[kind]; while (l.length <= i) l.push(new Actor(this.root, kind)); return l[i]; }
@@ -136,13 +149,21 @@ export class World {
     this.sky.position.copy(cam.position);
     untone(L.fog, this.fog.color); this.fog.near = L.fogNear; this.fog.far = L.fogFar;
     scene.fog = this.fog; scene.background = null;
-    const showSun = s.light === "golden";
-    this.sunDisc.visible = this.sunHalo.visible = showSun;
+    const showSun = s.light === "golden", moon = s.light === "night" ? (s.moon ?? null) : null;
+    this.sunDisc.visible = this.sunHalo.visible = showSun || !!moon;
     if (showSun) {
       this.sunDisc.position.copy(cam.position).addScaledVector(sunDir, 900);
       this.sunDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(1.7)));
       this.sunHalo.position.copy(this.sunDisc.position); this.sunHalo.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(24)));
+      (this.sunDisc.material as THREE.SpriteMaterial).color.setRGB(6.0, 4.4, 2.4);
       (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(1.3);
+    } else if (moon) { // night: a moon placed by the shot (camera-relative az / el in degrees, like the sun), sized for the frame
+      const mv = this.moonDir(id, moon);
+      this.sunDisc.position.copy(cam.position).addScaledVector(mv, 900);
+      this.sunDisc.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(moon[2] ?? 3)));
+      this.sunHalo.position.copy(this.sunDisc.position); this.sunHalo.scale.setScalar(2 * 900 * Math.tan(THREE.MathUtils.degToRad(14)));
+      (this.sunDisc.material as THREE.SpriteMaterial).color.setRGB(1.5, 1.55, 1.6);
+      (this.sunHalo.material as THREE.SpriteMaterial).color.set(L.sunDisc).multiplyScalar(0.35);
     }
     for (let i = 0; i < this.clouds.length; i++) {
       const m = this.clouds[i], mat = m.material as THREE.MeshBasicMaterial;

@@ -14,7 +14,9 @@ export const glide = (u: number) => { const x = clamp01(u); return x * x * x * (
 
 // ---------------- shots ----------------
 /** a shot: frames [a, b), its light preset, which set (sets.ts) is visible, optional sun override (camera-relative degrees) */
-export type ShotDef<P extends string = string> = { id: number; a: number; b: number; light: LightName; place: P; sunAz?: number; sunEl?: number };
+export type ShotDef<P extends string = string> = { id: number; a: number; b: number; light: LightName; place: P; sunAz?: number; sunEl?: number;
+  /** night only: a moon disc [az, el, size] (degrees, camera-relative like the sun; size = angular radius, default 3) */
+  moon?: number[] };
 /** shotAt / layersAt for a shot list; xfade[id] = crossfade length in frames into shot id (centred on its first frame) */
 export const shotLayers = (shots: ShotDef[], xfade: Record<number, number>) => {
   const shotAt = (f: number) => shots.find((s) => f >= s.a && f < s.b) ?? shots[shots.length - 1];

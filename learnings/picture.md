@@ -11,3 +11,7 @@ One learning per line (a single "- " bullet, no wrapped lines), tagged (date, sh
 - (bridge) Flat holds read as freezes in QA (frozen span >= 12 f): every hold needs a creeping push-in.
 - (2026-11-16, cake) Vertical 9:16 frames are narrow: at 5 m from the lens (fov 40) the visible half-width is only ~1.1 m, so crowds, icons and two-shots need tight spacing (two people ~0.9 m apart, lens ~5 m back).
 - (2026-11-17, template) With the lens looking down +z, +x is screen-LEFT. A character handing something to a partner on screen-left needs a mirrored card (person(..., flip = true)) so the prop arm points at the partner, and handAt(..., flip = true) for the prop.
+- (2026-11-17, geese) A cliff built as one big box reads as a wall: give a hill sloped shoulders (scaled hemispheres at its sides and back) and paint rock as big irregular slabs at a large texture tile (~22 m per tile); the stoneHD block texture reads as brick in daylight.
+- (2026-11-17, geese) Raised bird wings drawn as long strips read as sheets of paper or crystals; draw them as rounded fans with a scalloped outer edge and a darker far wing.
+- (2026-11-17, geese) A character popping up at the side of a vertical frame is lost at the edge (the Gaul over the cliff edge): frame the point between the two actors, not the one who moves first.
+- (2026-11-17, geese) The engine has new Roman pieces: hat "galea" (bronze helmet, crest colour in Outfit.cap) and held items "sword", "shield" (a scutum, use ["hold","shield"] then ["give","shield",k] for a shield bash), "spear", "cup".

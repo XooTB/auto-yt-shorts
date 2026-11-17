@@ -12,7 +12,7 @@ export type LightPreset = {
   sunCol: string; sunI: number; sky: string; ground: string; hemiI: number;         // three lights (unpatched mats only)
   bias: number; normalBias: number;
 };
-export type LightName = "day" | "golden" | "storm";
+export type LightName = "day" | "golden" | "storm" | "night";
 export const LIGHTS: Record<LightName, LightPreset> = {
   day: {
     az: 75, el: 48,
@@ -39,6 +39,15 @@ export const LIGHTS: Record<LightName, LightPreset> = {
     blob: [0.62, 0.62, 0.66], actorShadow: false,
     top: "#5a6474", hor: "#a8b0bc", skyCurve: [0.0, 0.5, 0.6], fog: "#9aa2ae", fogNear: 14, fogFar: 190, sunDisc: "#000000",
     sunCol: "#e6ecf4", sunI: 1.6, sky: "#c4ccd8", ground: "#7a7468", hemiI: 0.7,
+    bias: -0.00025, normalBias: 0.015,
+  },
+  night: { // cartoon moonlight: deep blue sky, cool blue key from a high moon, readable faces (no black night)
+    az: 120, el: 40,
+    lit: [0.36, 0.45, 0.82], shade: [0.07, 0.085, 0.2], lift: [0.015, 0.025, 0.075], lambert: 0.35, sideK: 0.84, term: 0.2,
+    charTint: [0.62, 0.7, 0.95], charShade: 0.86, charGrad: 0.08, bodyGrad: 0.2, sideTint: [0.66, 0.72, 0.98],
+    blob: [0.5, 0.52, 0.66], actorShadow: false,
+    top: "#0b1430", hor: "#2a3f6e", skyCurve: [0.0, 0.5, 0.6], fog: "#22355f", fogNear: 20, fogFar: 240, sunDisc: "#dfe8ff",
+    sunCol: "#c8d8ff", sunI: 1.6, sky: "#5a70a8", ground: "#2a2c48", hemiI: 0.5,
     bias: -0.00025, normalBias: 0.015,
   },
 };
@@ -76,5 +85,12 @@ export const LOOK: Record<LightName, WorldLook> = {
     cloud: { lit: "#c4c9d2", mid: "#9aa1ae", shade: "#6c7484" },
     bounce: [0, 0, 0],
     sat: 0.95,
+  },
+  night: {
+    sky: { c: ["#2a3f6e", "#1f3262", "#172852", "#111e42", "#0a1330"], e: [0, 3, 8, 16, 40] },
+    water: { near: "#1a3a6a", mid: "#16305a", far: "#2a4878", crest: "#8aa8d8", trough: "#0e1e3e", glint: "#e8f0ff", shade: [0.5, 0.56, 0.8] },
+    cloud: { lit: "#56689a", mid: "#3c4a78", shade: "#28325a" },
+    bounce: [0, 0, 0],
+    sat: 0.82,
   },
 };

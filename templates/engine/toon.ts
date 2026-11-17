@@ -489,6 +489,21 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     p.clip(puff, () => { for (const dx of [-0.2, 0.05, 0.28]) { const [ax, ay] = R([[cx + dx * W, yb - 0.5 * HH]])[0]; p.arc(ax, ay, 0.14 * W, 0.3 * HH, 100, 260, 1.4 * u, "#d8d6d0"); } });
     const band = R([...sag(yb, 0.44 * W).reverse(), [cx - 0.42 * W, yb - 0.24 * HH], [cx + 0.42 * W, yb - 0.24 * HH]]);
     p.shadedFill(band, col, mul(col, [0.86, 0.87, 0.93]), light, 0.44 * W, 0.4); p.poly(band, null, ow);
+  } else if (o.hat === "galea") { // Roman helmet: bronze bowl, cheek guards, neck guard, red brush crest (o.cap)
+    const yb = crown + 0.36 * HH, col = "#d9a441", crest = o.cap ?? "#c8323a", deg = (a * 180) / Math.PI;
+    for (const sd of [-1, 1]) { // cheek guards hang beside the face
+      const g0 = R([[cx + sd * 0.4 * W, yb - 0.02 * HH], [cx + sd * 0.53 * W, yb - 0.02 * HH], [cx + sd * 0.5 * W, yb + 0.3 * HH], [cx + sd * 0.4 * W, yb + 0.24 * HH]]);
+      p.shadedFill(g0, col, mul(col, SH_FELT), light, 0.15 * W, 0.4); p.poly(g0, null, ow * 0.8);
+    }
+    const cr = R(ellPts(cx + (side ? -6 * u : 0), crown + 0.1 * HH, (side ? 0.5 : 0.36) * W, 0.46 * HH, 180, 360, 0, 28));
+    p.shadedFill(cr, crest, mul(crest, SH_FELT), light, 0.4 * W, 0.4); p.poly(cr, null, ow);
+    p.clip(cr, () => { for (let k = -3; k <= 3; k++) { const [tx, ty] = R([[cx + k * 0.09 * W, crown + 0.08 * HH]])[0]; p.stroke([[tx, ty], [tx + k * 0.035 * W, ty - 0.34 * HH]], 1.4 * u, mul(crest, [0.7, 0.7, 0.75])); } });
+    const bowl = R([...sag(yb, 0.52 * W).reverse(), ...ellPts(cx, yb, 0.53 * W, 0.42 * HH, 180, 360, 0, 28)]);
+    p.shadedFill(bowl, col, mul(col, SH_FELT), light, 0.52 * W, 0.4);
+    p.clip(bowl, () => p.band(R([[cx - 0.6 * W, yb - 0.05 * HH], [cx + 0.6 * W, yb - 0.05 * HH]]), shade(col, 0.78), 0.05 * HH, 0.8 * u));
+    p.poly(bowl, null, ow);
+    const [bx, by] = R([[cx + (side ? -10 * u : 0), yb + 0.5 * u]])[0];
+    p.ell(bx, by, (side ? 0.4 : 0.56) * W, 0.04 * HH, shade(col, 0.85), ow * 0.8, 0, 360, deg); // brow ridge
   } else if (o.hat === "bonnet") {
     const [bx, by] = R([[cx + (side ? 6 * u : 0), crown + 0.16 * HH]])[0];
     p.arc(bx, by, 0.5 * W, 0.2 * HH, 200, 340, 7 * u, BONNET_BRIM);
@@ -501,7 +516,8 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
 // ---------------- bodies ----------------
 export type Arms = [P2[], P2[]];
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
-export type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan" | "none";
+export type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan"
+  | "sword" | "shield" | "spear" | "cup" | "none";
 export type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];
 const GOLD = "#f6c531", GOLD_D = "#d99a1c";
 /** something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top */
@@ -554,6 +570,28 @@ export const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) 
     case "fan":
       p.poly([[hx, hy], [hx - 22 * u, hy - 24 * u], [hx - 8 * u, hy - 32 * u], [hx + 8 * u, hy - 32 * u], [hx + 22 * u, hy - 24 * u]], "#f7e6ef", 2 * u);
       for (const d of [-14, -5, 5, 14]) p.stroke([[hx, hy], [hx + d * u, hy - 29 * u]], 1.2 * u, "#c98aa6"); break;
+    case "sword": // short straight blade (gladius / Celtic sword), point up
+      p.poly([[hx - 4 * u, hy - 8 * u], [hx + 4 * u, hy - 8 * u], [hx + 4 * u, hy - 62 * u], [hx, hy - 72 * u], [hx - 4 * u, hy - 62 * u]], "#d8dde4", 1.8 * u);
+      p.stroke([[hx, hy - 14 * u], [hx, hy - 60 * u]], 1.2 * u, "#a9b0ba");
+      p.band([[hx - 11 * u, hy - 8 * u], [hx + 11 * u, hy - 8 * u]], "#c9a04a", 3.4 * u, 1.2 * u, "round");
+      p.band([[hx, hy - 6 * u], [hx, hy + 8 * u]], "#6e4a2e", 3.4 * u, 1.2 * u, "round"); break;
+    case "shield": { // tall curved Roman scutum, red with a gold boss and rim, held in front of the body
+      const sw = 30 * u, sh = 46 * u, cy = hy - 6 * u;
+      p.poly(rrect(hx - sw, cy - sh, hx + sw, cy + sh, 12 * u), "#c0353a", 2.4 * u);
+      p.poly(rrect(hx - sw + 5 * u, cy - sh + 5 * u, hx + sw - 5 * u, cy + sh - 5 * u, 9 * u), null, 1.4 * u);
+      p.clip(rrect(hx - sw, cy - sh, hx + sw, cy + sh, 12 * u), () => {
+        p.band([[hx - sw, cy], [hx + sw, cy]], "#e8b830", 4 * u, 0.8 * u);
+        p.band([[hx, cy - sh], [hx, cy + sh]], "#e8b830", 4 * u, 0.8 * u);
+      });
+      p.ell(hx, cy, 10 * u, 10 * u, "#f2c84b", 2 * u); p.arc(hx, cy, 5 * u, 5 * u, 200, 320, 1.4 * u, "#fff3b0"); break;
+    }
+    case "spear":
+      p.band([[hx, hy + 34 * u], [hx, hy - 112 * u]], "#8a5a34", 3.2 * u, 1.2 * u, "round");
+      p.poly([[hx, hy - 140 * u], [hx + 7 * u, hy - 120 * u], [hx, hy - 106 * u], [hx - 7 * u, hy - 120 * u]], "#c9ced6", 1.8 * u); break;
+    case "cup":
+      p.poly([[hx - 9 * u, hy - 22 * u], [hx + 9 * u, hy - 22 * u], [hx + 6 * u, hy - 6 * u], [hx - 6 * u, hy - 6 * u]], "#c9774a", 1.8 * u);
+      p.ell(hx, hy - 22 * u, 9 * u, 3 * u, "#7a1e3a", 1.6 * u);
+      p.stroke([[hx, hy - 6 * u], [hx, hy]], 2.4 * u); p.stroke([[hx - 6 * u, hy], [hx + 6 * u, hy]], 2.4 * u); break;
     default: break;
   }
 };
