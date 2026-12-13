@@ -13,18 +13,19 @@ Last 3 shorts (learnings/shorts.md): <hook / turn / explainer / ending each used
 
 ## Music brief (approved with the script)
 Last 2-3 shorts (learnings/shorts.md): <groove, lead instruments, room each used>. This one must differ in groove AND lead.
-- Genre / feel, and why it fits the setting: <e.g. outback bush band: dry, scrappy, sunburnt>
-- Groove(s) from audio/grooves.py: <e.g. bush for the farms, reel for the chase, lullaby for the sad turn>
-- Meter and tempo: <e.g. 2/4 at ~115 bpm>
-- Lead instruments (tune) and the bed: <e.g. fiddle (bowed violin) + harmonica over banjo-ish strumstick, pizzicato bass, tambourine>
-- Room: <hall | tavern | church | outdoor | studio>
-- The one musical idea that comes back (the theme) and where it turns: <...>
-- Stabs / stings on gag words: <which instrument, not always brass>
+Fit the story first; differ from the last shorts second.
+- Home sound (setting, era, culture): <e.g. outback bush band: fiddle + harmonica over strumstick, pizzicato bass, tambourine; bush groove, 2/4 ~115 bpm; outdoor room>
+- Theme: <the tune that comes back, and how it changes with the mood>
+- Mood map (beats from the Mood column, grouped into sections):
+  | Beats | Mood | Music (groove, key, tempo, instruments) | How it turns into the next section |
+  |---|---|---|---|
+  | 1-2 | comic | <...> | <e.g. hard stop on "won"> |
+- Stings on gag words: <which instrument, not always brass>
 
 ## Script
-| # | Beat | Line |
-|---|------|------|
-| 1 | Hook | ... |
+| # | Beat | Mood | Line |
+|---|------|------|------|
+| 1 | Hook | comic | ... |
 
 ## Visual sketch
 - One line per beat: what the viewer sees (never what the voice already says).
