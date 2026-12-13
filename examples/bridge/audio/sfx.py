@@ -6,7 +6,7 @@ import math
 import numpy as np
 from dsp import (SR, ns, tt, rng, dbg, lp, hp, bp, peq, shelf, pan, st, place, fades, widen, make_ir, convolve_st,
                  momentary_max, integrated, colored, smooth_noise, modal)
-import sfx_gen as G
+import sfx_bridge as G   # the engine's sfx_gen.py + the bridge's own sounds
 import timeline as T
 
 N = ns(T.DUR)
