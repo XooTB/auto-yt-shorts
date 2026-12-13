@@ -1,6 +1,7 @@
 // STORY. The cast's outfits and the story's own prop / effect drawings (Pen API from engine/toon.ts). Generic effect
 // cards (sparkle, poof, steam, smoke, a red cross) are in engine/fxcards.ts. examples/cake/roles.ts has many more:
-// crowds generated from palettes, icons, thought bubbles, coin towers, barrels, a poster, a carriage.
+// crowds generated from palettes, icons, thought bubbles, coin towers, barrels, a poster, a carriage. Animals: engine/animals.ts
+// (bird / beast presets; animal() in scenes.ts). Dress the cast from research on the story's era and place.
 import { Pen, Outfit, shade } from "./engine/toon";
 
 // ---------------- outfits ----------------

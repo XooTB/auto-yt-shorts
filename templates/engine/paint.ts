@@ -719,3 +719,39 @@ export const chainHD = () => ctex("chainHD", 256, 1024, (g) => {
   }
 });
 
+
+// ---------------- grounds beyond the green town (from the emu short's outback farm, plus sand) ----------------
+type G2 = CanvasRenderingContext2D;
+const blot = (g: G2, x: number, y: number, r: number, sx: number, rgb: string, a: number) => {
+  g.save(); g.translate(x, y); g.scale(sx, 1);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+  gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore();
+};
+/** dry grass / paddock / savanna: straw base, darker and paler patches, short strokes. base = the straw colour */
+export const dryGrassHD = (base = "#c9b274") => ctex("dryGrassHD" + base, 1024, 1024, (g, r) => {
+  g.fillStyle = base; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 60; i++) blot(g, r() * 1024, r() * 1024, 50 + r() * 120, 1.6, r() < 0.45 ? "196,120,72" : r() < 0.7 ? "150,150,80" : "235,215,150", 0.22);
+  for (let i = 0; i < 2600; i++) { g.strokeStyle = r() < 0.5 ? "rgba(140,115,60,0.35)" : "rgba(240,225,170,0.4)"; g.lineWidth = 2; const x = r() * 1024, y = r() * 1024; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y - 8 - r() * 8); g.stroke(); }
+});
+/** a ripe crop field in rows (wheat by default; pass a green for young crops, a pale gold for barley) */
+export const cropHD = (base = "#dcb24c") => ctex("cropHD" + base, 1024, 1024, (g, r) => {
+  g.fillStyle = base; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 70; i++) blot(g, r() * 1024, r() * 1024, 60 + r() * 120, 2, r() < 0.5 ? "250,222,120" : "170,120,40", 0.18);
+  g.strokeStyle = "rgba(110,90,40,0.35)"; g.lineWidth = 3;
+  for (let y = 8; y < 1024; y += 22) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + 4 * Math.sin(x * 0.03 + y)); g.stroke(); }
+});
+/** a dirt road / yard: base colour (outback red #c47a4c, dusty brown #b89a74, grey #9a948a), wheel ruts along u */
+export const dirtHD = (base = "#c47a4c", ruts = true) => ctex("dirtHD" + base + ruts, 1024, 1024, (g, r) => {
+  g.fillStyle = base; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 50; i++) blot(g, r() * 1024, r() * 1024, 40 + r() * 100, 2.5, r() < 0.5 ? "235,200,160" : "110,70,45", 0.22);
+  for (let i = 0; i < 1500; i++) { g.fillStyle = r() < 0.5 ? "rgba(90,60,40,0.3)" : "rgba(245,215,180,0.3)"; g.fillRect(r() * 1024, r() * 1024, 3 + r() * 4, 2 + r() * 3); }
+  if (ruts) { g.strokeStyle = "rgba(90,55,35,0.28)"; g.lineWidth = 10; for (const y of [300, 360, 660, 720]) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + 6 * Math.sin(x * 0.02)); g.stroke(); } }
+});
+/** desert / beach sand with soft wind ripples */
+export const sandHD = (base = "#e2c48c") => ctex("sandHD" + base, 1024, 1024, (g, r) => {
+  g.fillStyle = base; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 40; i++) blot(g, r() * 1024, r() * 1024, 80 + r() * 160, 2.2, r() < 0.5 ? "250,232,190" : "190,150,95", 0.2);
+  g.lineWidth = 3;
+  for (let y = 10; y < 1024; y += 26 + r() * 10) { g.strokeStyle = "rgba(170,130,80,0.25)"; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 24) g.lineTo(x, y + 7 * Math.sin(x * 0.012 + y * 0.05)); g.stroke(); }
+});

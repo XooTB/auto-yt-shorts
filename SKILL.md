@@ -67,7 +67,11 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
    - Write the facts with their source at the top of `SCRIPT.md`.
 2. **Script** (~3.7 words/s) **and music brief.** **No length limit: storytelling comes first.** The story must be quick-paced and entertaining; if it is, the length does not matter. Cut any line that slows it down or only fills time, and never pad or squeeze a story to hit a target length.
    - **Read `learnings/shorts.md` first** (one line per finished short: its devices and its music). The new short uses a different hook, turn and ending device from the last 3, and a different groove + lead instruments + room from the last 2-3. Write the choices into `SCRIPT.md` (the template has the slots) and get them approved with the script.
-   - **Shape** (only the shape is fixed): hook → setting → rising action → the break / turn → why it happened (optional) → consequence → ending. Pick a device for each from the menu, or invent one.
+   - **Shape** (only the shape is fixed; it is the reference channel's, measured on 20 videos in `references/STYLE_BIBLE.md`): hook in sentence 1 with no setup → setting in 1-2 lines → rising action → the break / turn → why it happened (optional) → consequence → a short ironic payoff that ends the video on its last word. Pick a device for each from the menus, or invent one; the story decides, not the last short.
+   - **Narration mode** (pick per story): story mode (third person, present tense, a named everyman or the real person) · second person ("Imagine you're a Roman guard ...": good for science, "what would happen if", or putting the viewer in the shoes of someone) · a mix (story, then "Now imagine you're ..." for the explanation).
+   - **Voices inside the narration:** the reference drops short in-character lines into the escalation ("The officers laugh: 'A bird?'"). The narrator says them, in one steady tone (no character voices); the picture shows who says it (a speech bubble or the speaker's close-up). Use them when a reaction is funnier quoted than described.
+   - **Mystery beat:** about one per video, a question that makes the viewer lean in ("So why did the bridge fall, and not the one next to it?", "Wait, how many prisoners?"). Put it where the story could lose the viewer, usually just before the explanation.
+   - **Pivot:** the reference turns to the explanation with "You see," in most videos; fine to use, also fine to vary ("Here's the thing.", "The problem?", straight into it).
    - **Hook menu:** the absurd fact in one line (bridge) · a question the viewer can't answer · a mystery person or object, named only at the reveal (cake) · start at the disaster, then "how did we get here" · a number that sounds wrong · a quote, then who said it · a deadpan claim + a two-word contradiction ("The birds won.").
    - **Turn menu:** escalation in 3-4 growing beats · a "Luckily ... / Unluckily ..." double line (used in bridge, cake AND emu: rest it) · a rule of three where the third breaks · a plan vs. what happened · a countdown or a count-up · a reversal (the hunter becomes the hunted) · the wrong person gets the blame · a cutaway to what someone else was doing at that moment.
    - **Explainer menu (optional):** an everyday analogy (bridge: a kid on a swing; emu: spilled marbles) · a quick diagram-style beat · a "for scale" comparison · a myth-buster line (cake) · none: let the events explain.
@@ -97,16 +101,19 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
    - `FOREGROUND`: near framing props.
    - Every visual reaction lands 0-3 frames before its word.
 5. **World** (story: `sets.ts`; engine files in `engine/`).
-   - `sets.ts` (story): one THREE.Group per place, built with the engine builders; `SHADOW_MIN` per big set.
+   - `sets.ts` (story): one THREE.Group per place, built with the engine builders; `SHADOW_MIN` per big set. **The setting decides the set**: research what the real place looked like (era, climate, building style, ground, plants) and build that, instead of reusing the green European town of the first shorts.
    - `lights.ts`: LIGHTS plus the LOOK sky/river/cloud palette per light.
    - `shade.ts`: two-tone shading and `untone()`.
-   - `build.ts`: town, houses and Kenney CC0 kit props, recoloured, with sight-line culling of anything blocking a camera.
+   - `build.ts`: Batch / quad / boxGeo / lam, the European gabled `house` (towns like 1831 England or Paris), the general set kit (`box`, `ground`, `flat`, `front`, `hill`, `fence`, `windpump`, `waterTank`, `shed`, `flatHouse` for flat-roofed plaster or mud-brick houses with arches and roof beams, `hut` for round thatched huts), Kenney CC0 kit props (trees, lanterns, stalls ...), and sight-line culling (`setSight`). A building style the kit lacks (a pagoda, a log cabin, an igloo) is built in the story's sets.ts from these pieces; if it is reusable, port it back.
+   - `paint.ts` grounds: `grassHD`, `cobbleHD`, `stoneHD` (towns), `dryGrassHD` (paddock, savanna), `cropHD` (fields), `dirtHD` (roads, yards, any soil colour), `sandHD` (desert, beach); water textures for rivers, harbours, seas.
    - `paint.ts`: HD Canvas2D painted textures with seams painted in as dark tints.
    - `world.ts`: sky shader, fog = horizon colour, per-frame posing, sun frozen per shot and camera-relative.
 6. **Characters** (story: `roles.ts`, `scenes.ts`; engine: `toon.ts`, `stage.ts`, `fxcards.ts`, `cardshade.ts`).
    - `toon.ts`: the Canvas2D `Pen` drawing API, 600x1000 design canvas, soles at y = 975, bean heads, stick limbs, plum variable-width outline, face library, hats, held props.
    - `stage.ts`: the canvas pool, camera-facing billboards, `person()` / `prop()` / `card()`, blinks, walk phases, ground shadows. All billboards go on the `NOINK` layer.
    - `scenes.ts` (story): `stage(id, t, cam)` returns who and what is on screen per shot; `roles.ts` (story): outfits and story drawings.
+   - **The cast comes from the story**: its people (era, place, job, clothes from research) and its animals. The engine has no default cast; the bridge's riflemen live in `examples/bridge/toon.ts`.
+   - `animals.ts`: animals in the house style. `bird` (presets EMU, OSTRICH, GOOSE, HEN, HERON: long or short legs and neck, crest, webbed feet, flapping wing, head turned to the lens) and `beast` (DOG, HORSE, COW, CAMEL, SHEEP, PIG, CAT, LION: body size, legs, neck, snout, ears, tail, mane, horns, hump, spots, wool, grazing), both walking / running by `phase` / `run`, with the people's deadpan eyes. `animal(out, key, "bird" | "beast", opts, x, y, z, metres, dir)` puts one on the stage. Tune a preset (`{ ...DOG, body: "#3a3236" }`) for a new breed; a creature far from both (a fish, an elephant, a dragon) is drawn in roles.ts with the Pen API and, if reusable, ported back.
    - `cardshade.ts`: cards lit by the scene light, no emissive.
 7. **Post** (`engine/Short.tsx` + `ink.ts` + `lensblur.ts` + `grade.ts`).
    - Composer order: ink → lens pre → lens main → bloom → NEUTRAL tone map → grade (MSAA 4).
@@ -157,13 +164,15 @@ lighting 5-6, ink 6, textures 5-6, characters 7, depth 6-7, composition 6-7 (fro
     top #3e7fd2 → horizon #b8d0ec, fog = horizon, 25→300 m, uSat 1.08, ~15 % blue haze past 60 m.
   - golden: az 6 / el 7 (backlit low sun), key toward #FFB36B ×1.5, violet-blue shade (facade ≈ #444380), sky
     #ffc47c → #8a6f8a, peach fog only past 50 m, sun disc #ffcf9e + bloom, contact blobs + real card shadows.
-- **Albedos** (`paint.ts`/`build.ts`): muted brick / cream / ochre / terracotta houses with plinth, cornice, sills,
-  hoods, door step, chimney + pot, heights 7 / 8.4 / 9.8 m; warm grey/beige stone (saturation −35 % from "storybook");
-  ochre wood deck C* ~51-58 with near-black seams; iron dark and desaturated. Never lemon, never lavender lit faces.
+- **Albedos** (`paint.ts`/`build.ts`), the colour rule for any setting: muted, not candy (saturation about −35 % from
+  "storybook"); warm grey/beige stone; wood C* ~51-58 with near-black seams; metal dark and desaturated. Never lemon,
+  never lavender lit faces. (The European `house` example: muted brick / cream / ochre / terracotta with plinth, cornice,
+  sills, hoods, door step, chimney + pot, heights 7 / 8.4 / 9.8 m.) A desert, a jungle or a snowfield keeps the same
+  muted, warm-lit rule in its own palette.
 - **Ink** (`ink.ts`): #030303, 5.1 px near (6 m) → 3.3 px far (90 m) at 1080x1920, creases ×0.8 from 35°, depth
   jumps from 1 %, fog tint 0.3 only far; character cards on layer `NOINK` (they carry their own plum ink).
-- **Lens** (`lensblur.ts` + `dofAt` in story.ts): cInf px at 1080: hook/river CU 15-16, close-ups 12-14, MS 10-12,
-  park 7, golden sway 5, wides/aerials 0. Focus on the eyes of the front row.
+- **Lens** (`lensblur.ts` + `dofAt` in story.ts): cInf px at 1080: big hook close-ups 15-16, close-ups 12-14, MS 10-12,
+  medium-wide group shots 7, slow golden-hour moves 5, wides/aerials 0 (measured on the bridge's shots, used by shot type). Focus on the eyes of the front row.
 - **Post** (`Short.tsx`): ink → lens pre → lens main → bloom (thr 1.0, int .5, 6 levels, radius .6) → NEUTRAL tone
   map → grade; MSAA 4. Film grain exists but is OFF (reference measures no grain; it quadruples the file size).
 - **Characters** (`toon.ts`/`stage.ts`/`cardshade.ts`): bean heads h/w .94, plum ink #241726, eyes .26 W apart, no blush,

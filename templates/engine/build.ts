@@ -560,3 +560,131 @@ const houseDetail = (b: Batch, m: THREE.Matrix4, w: number, d: number, h: number
  *  film's camera lines is left out), and off again with setSight([]). The bridge town (examples/bridge/build.ts
  *  buildTown) is the example: setSight(rays) at the start of a set, setSight([]) at the end. */
 export const setSight = (rays: Ray[]) => { sight = rays; };
+
+// ---------------- general set kit (any setting, not just a European town) ----------------
+// Small builders for a story's sets.ts. The farm pieces (fence, windpump, water tank, iron shed, painted grounds)
+// come from the emu short's outback farm; flat-roof houses and round huts cover hot / dry / non-European places
+// (North Africa, the Middle East, West Africa, Mexico, the Mediterranean ...). Whole sets stay in the story.
+const at = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
+/** an axis-aligned box between two corners (any order) */
+export const box = (b: Batch, mat: THREE.Material, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, tile = 0) =>
+  b.add(boxGeo(V(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)), V(Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)), tile, false), mat);
+/** a square ground plane of half-size `half` at height y, one texture tile every `tile` metres */
+export const ground = (b: Batch, mat: THREE.Material, half: number, y: number, tile: number) =>
+  b.add(quad(V(-half, y, half), V(half, y, half), V(half, y, -half), V(-half, y, -half), (2 * half) / tile, (2 * half) / tile), mat);
+/** a flat rectangle on the ground (a field, a road, a rug) with u x v texture repeats */
+export const flat = (b: Batch, mat: THREE.Material, x0: number, z0: number, x1: number, z1: number, y: number, u: number, v: number) =>
+  b.add(quad(V(x0, y, z1), V(x1, y, z1), V(x1, y, z0), V(x0, y, z0), u, v), mat);
+/** a wall face toward -z at depth z (a door, a sign board) */
+export const front = (b: Batch, mat: THREE.Material, x0: number, x1: number, y0: number, y1: number, z: number, u1 = 1) =>
+  b.add(quad(V(x1, y0, z), V(x0, y0, z), V(x0, y1, z), V(x1, y1, z), u1, 1), mat);
+/** unit half-sphere: scale it for hills, mounds, dunes, bushes, domes */
+export const HEMI = new THREE.SphereGeometry(1, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+/** a hill / dune / mound: a squashed half-sphere at (x, z), radii sx, sy (height), sz */
+export const hill = (b: Batch, mat: THREE.Material, x: number, z: number, sx: number, sy: number, sz: number, y = -2) =>
+  b.add(HEMI, mat, new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion(), V(sx, sy, sz)));
+
+const postM = () => lam("kitPost", () => ({ color: "#8a6a44" }));
+const wireM = () => lam("kitWire", () => ({ color: "#5a5a60" }));
+/** a post-and-wire fence from (x0, z0) to (x1, z1); rails = true for a wooden rail fence instead of wire */
+export const fence = (b: Batch, x0: number, z0: number, x1: number, z1: number, rails = false) => {
+  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 3));
+  for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n, z = z0 + ((z1 - z0) * i) / n; box(b, postM(), x - 0.06, 0, z - 0.06, x + 0.06, 1.2, z + 0.06); }
+  for (const y of rails ? [0.5, 0.95] : [0.45, 0.75, 1.05]) {
+    const g = rails ? new THREE.BoxGeometry(L, 0.12, 0.05) : new THREE.CylinderGeometry(0.012, 0.012, L, 4).rotateZ(Math.PI / 2);
+    g.rotateY(-Math.atan2(z1 - z0, x1 - x0));
+    b.add(g, rails ? postM() : wireM(), at((x0 + x1) / 2, y, (z0 + z1) / 2));
+  }
+};
+/** a farm windpump: lattice tower (H m), a fan wheel facing -z, a tail vane */
+export const windpump = (b: Batch, x: number, z: number, H = 9) => {
+  const iron = lam("kitMillIron", () => ({ color: "#6a6e78" })), blade = lam("kitMillBlade", () => ({ color: "#d8dce2" }));
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const g = new THREE.CylinderGeometry(0.06, 0.08, Math.hypot(H, 1.5), 6);
+    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(sz * Math.atan2(1.2, H), 0, -sx * Math.atan2(1.2, H)));
+    b.add(g, iron, m.setPosition(x + sx * 0.6, H / 2, z + sz * 0.6));
+  }
+  for (let k = 1; k < 5; k++) { const y = (k * H) / 5, w = 1.2 * (1 - y / H) + 0.1; box(b, iron, x - w, y, z - w, x + w, y + 0.06, z + w); }
+  box(b, iron, x - 0.25, H - 0.2, z - 0.4, x + 0.25, H + 0.3, z + 0.9);
+  for (let k = 0; k < 16; k++) b.add(new THREE.BoxGeometry(0.28, 1.6, 0.03).translate(0, 1.1, 0), blade, new THREE.Matrix4().makeRotationZ((k / 16) * Math.PI * 2).setPosition(x, H + 0.05, z - 0.45));
+  b.add(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 12).rotateX(Math.PI / 2), iron, at(x, H + 0.05, z - 0.5));
+  b.add(new THREE.BoxGeometry(0.04, 1.2, 1.6), blade, at(x, H + 0.1, z + 1.8));
+  box(b, iron, x - 0.04, H + 0.02, z + 0.8, x + 0.04, H + 0.1, z + 1.1);
+};
+/** a corrugated-iron water tank on a low stand */
+export const waterTank = (b: Batch, x: number, z: number) => {
+  const m = lam("kitTankHD", () => ({ map: ctex("kitTankHD", 512, 256, (g) => {
+    g.fillStyle = "#b8bcc2"; g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 512; i += 16) { g.fillStyle = "rgba(90,95,105,0.35)"; g.fillRect(i, 0, 5, 256); g.fillStyle = "rgba(255,255,255,0.25)"; g.fillRect(i + 7, 0, 4, 256); }
+  }) }));
+  b.add(new THREE.CylinderGeometry(1.6, 1.6, 2.4, 24).translate(0, 1.6, 0), m, at(x, 0, z));
+  b.add(new THREE.ConeGeometry(1.75, 0.5, 24).translate(0, 3.05, 0), lam("kitTankTop", () => ({ color: "#a2a6ae" })), at(x, 0, z));
+  box(b, postM(), x - 1.4, 0, z - 1.4, x + 1.4, 0.4, z + 1.4);
+};
+const ironRoofTex = () => ctex("kitIronHD", 512, 512, (g) => {
+  g.fillStyle = "#a8acb2"; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 512; i += 24) { g.fillStyle = "rgba(80,85,95,0.4)"; g.fillRect(i, 0, 6, 512); g.fillStyle = "rgba(255,255,255,0.3)"; g.fillRect(i + 10, 0, 5, 512); }
+  g.fillStyle = "rgba(170,90,50,0.25)"; g.fillRect(0, 380, 512, 132);
+});
+/** a low shed / barn with a sloped corrugated-iron roof and a door toward -z; wall colour optional */
+export const shed = (b: Batch, x: number, z: number, w: number, d: number, wall = "#c9a26a") => {
+  box(b, lam("kitShed" + wall, () => ({ color: wall })), x - w / 2, 0, z - d / 2, x + w / 2, 2.6, z + d / 2);
+  b.add(quad(V(x + w / 2 + 0.3, 2.5, z - d / 2 - 0.4), V(x - w / 2 - 0.3, 2.5, z - d / 2 - 0.4), V(x - w / 2 - 0.3, 3.4, z + d / 2 + 0.4), V(x + w / 2 + 0.3, 3.4, z + d / 2 + 0.4), w / 3, 1),
+    lam("kitIronRoof", () => ({ map: ironRoofTex(), side: THREE.DoubleSide })));
+  front(b, lam("kitShedDoor", () => ({ color: "#5a4632" })), x - 1.2, x + 1.2, 0, 2.2, z - d / 2 - 0.01);
+};
+
+/** plaster / mud-brick wall texture with doors and small windows, wm x hm metres (one door if door = true) */
+const flatWallTex = (key: string, wm: number, hm: number, wall: string, trim: string, door: boolean, arch: boolean) =>
+  ctex(key, Math.round(64 * wm), Math.round(64 * hm), (g, r) => {
+    const W = Math.round(64 * wm), H = Math.round(64 * hm), m = (v: number) => v * 64;
+    g.fillStyle = wall; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40 * wm; i++) { g.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.08)" : "rgba(90,60,40,0.08)"; g.beginPath(); g.ellipse(r() * W, r() * H, 6 + r() * 20, 4 + r() * 10, 0, 0, 7); g.fill(); }
+    g.fillStyle = "rgba(80,50,30,0.16)"; g.fillRect(0, H - m(0.35), W, m(0.35));            // dusty footing
+    const opening = (x0: number, y0: number, w: number, h: number) => {
+      g.fillStyle = trim; g.strokeStyle = "rgba(40,25,25,0.85)"; g.lineWidth = 5;
+      g.beginPath();
+      if (arch) { g.moveTo(x0, y0 + h); g.lineTo(x0, y0 + w / 2); g.arc(x0 + w / 2, y0 + w / 2, w / 2, Math.PI, 0); g.lineTo(x0 + w, y0 + h); }
+      else g.rect(x0, y0, w, h);
+      g.closePath(); g.fill(); g.stroke();
+    };
+    const n = Math.max(1, Math.floor(wm / 2.6));
+    for (let i = 0; i < n; i++) {
+      const cx = ((i + 0.5) / n) * W;
+      if (door && i === Math.floor(n / 2)) opening(cx - m(0.55), H - m(2.2), m(1.1), m(2.2));
+      else opening(cx - m(0.35), H - m(2.0), m(0.7), m(0.8));
+      if (hm > 5) opening(cx - m(0.35), H - m(4.6), m(0.7), m(0.8));
+    }
+  });
+/** a flat-roofed house (plaster or mud brick) with a parapet and protruding roof beams, front toward -z.
+ *  wall / trim colours set the place: whitewash + blue (Greece), ochre + green (Morocco), mud #b88a5a + dark wood (Mali),
+ *  adobe #c98a5e + turquoise (Mexico). arch = arched openings. y = ground height. */
+export const flatHouse = (b: Batch, x: number, z: number, w: number, d: number, h: number, wall = "#e8dcc4", trim = "#2f5f6a", arch = false, beams = true) => {
+  const key = `kitFlat_${wall}_${trim}_${w}_${h}_${arch}`;
+  const face = lam(key, () => ({ map: flatWallTex(key, w, h, wall, trim, true, arch) }));
+  const side = lam(key + "s", () => ({ map: flatWallTex(key + "s", d, h, wall, trim, false, arch) }));
+  const plain = lam("kitFlatTop" + wall, () => ({ color: wall }));
+  const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
+  b.add(quad(V(x1, 0, z0), V(x0, 0, z0), V(x0, h, z0), V(x1, h, z0)), face);          // front (-z)
+  b.add(quad(V(x0, 0, z1), V(x1, 0, z1), V(x1, h, z1), V(x0, h, z1)), side);          // back
+  b.add(quad(V(x0, 0, z0), V(x0, 0, z1), V(x0, h, z1), V(x0, h, z0)), side);          // left
+  b.add(quad(V(x1, 0, z1), V(x1, 0, z0), V(x1, h, z0), V(x1, h, z1)), side);          // right
+  b.add(quad(V(x0, h, z0), V(x1, h, z0), V(x1, h, z1), V(x0, h, z1)), plain);         // roof
+  for (const [a0, a1, c0, c1] of [[x0, x1, z0, z0 + 0.25], [x0, x1, z1 - 0.25, z1], [x0, x0 + 0.25, z0, z1], [x1 - 0.25, x1, z0, z1]])
+    box(b, plain, a0 - 0.02, h, c0 - 0.02, a1 + 0.02, h + 0.45, c1 + 0.02);              // parapet
+  if (beams) { const wood = lam("kitBeam", () => ({ color: "#6a4a30" })); for (let bx = x0 + 0.6; bx < x1 - 0.3; bx += 1.1) box(b, wood, bx - 0.09, h - 0.55, z0 - 0.45, bx + 0.09, h - 0.37, z0); }
+};
+/** a round hut with mud walls and a conical thatched roof, door toward -z */
+export const hut = (b: Batch, x: number, z: number, r = 2.4, h = 2.2, wall = "#b88a5a", thatch = "#c8a860") => {
+  const wallM = lam("kitHut" + wall, () => ({ map: ctex("kitHut" + wall, 512, 256, (g, rr) => {
+    g.fillStyle = wall; g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 120; i++) { g.fillStyle = rr() < 0.5 ? "rgba(255,240,220,0.1)" : "rgba(80,50,30,0.12)"; g.beginPath(); g.ellipse(rr() * 512, rr() * 256, 8 + rr() * 20, 5 + rr() * 8, 0, 0, 7); g.fill(); }
+  }) }));
+  const roofM = lam("kitThatch" + thatch, () => ({ map: ctex("kitThatch" + thatch, 512, 512, (g, rr) => {
+    g.fillStyle = thatch; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1600; i++) { g.strokeStyle = rr() < 0.5 ? "rgba(120,90,40,0.4)" : "rgba(250,230,170,0.35)"; g.lineWidth = 3; const px = rr() * 512, py = rr() * 512; g.beginPath(); g.moveTo(px, py); g.lineTo(px + (rr() - 0.5) * 6, py + 18 + rr() * 14); g.stroke(); }
+  }), side: THREE.DoubleSide }));
+  b.add(new THREE.CylinderGeometry(r, r * 1.03, h, 28, 1, true).translate(0, h / 2, 0), wallM, at(x, 0, z));
+  b.add(new THREE.ConeGeometry(r * 1.35, r * 1.25, 28, 1, true).translate(0, h + r * 0.55, 0), roofM, at(x, 0, z));
+  front(b, lam("kitHutDoor", () => ({ color: "#3a2a20" })), x - 0.45, x + 0.45, 0, 1.6, z - r - 0.04);
+};

@@ -1,7 +1,8 @@
 // STORY. The places of this short as static three.js groups (one visible per shot, chosen by ShotDef.place). This
 // example has one set: a small town street with houses and trees. Engine builders: engine/build.ts (Batch, house,
 // prop for the vegetation, boxGeo, quad, lam) and engine/paint.ts (painted HD textures). examples/cake/sets.ts has
-// palaces, a Paris street row, a fortress, a wheat field and a gilded gate to borrow from.
+// palaces, a Paris street row, a fortress, a wheat field and a gilded gate to borrow from. Not every story is a European
+// town: build.ts also has flatHouse, hut, fence, windpump, waterTank, shed, hill; paint.ts has sand, dirt, dry grass, crops.
 import * as THREE from "three";
 import { Batch, boxGeo, quad, V, lam, house, prop } from "./engine/build";
 import { grassHD, cobbleHD } from "./engine/paint";
