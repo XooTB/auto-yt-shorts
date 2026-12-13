@@ -10,7 +10,7 @@ Last 3 shorts (learnings/shorts.md): <hook / turn / explainer / ending each used
 - Turn(s): <device> — <the line>
 - Explainer: <device, or "none: the story explains itself">
 - Ending: <device> — <the line>
-- Character line(s) (SKILL.md step 2; at least one): <speaker> (<voice>, why it fits) — "<the snide aside>" — after which beat
+- Snide remark (REQUIRED, SKILL.md step 2 "Character lines"; at least one): <speaker> (<voice>, why it fits) — "<the snide aside>" — after which beat
 
 ## Music brief (approved with the script)
 Last 2-3 shorts (learnings/shorts.md): <groove, lead instruments, room each used>. This one must differ in groove AND lead.

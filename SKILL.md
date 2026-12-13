@@ -30,7 +30,8 @@ User rules that apply:
 - No length limit: a good, quick-paced, entertaining story decides the length.
 - No captions or labels in the video.
 - English only.
-- Voice: the narrator keeps one steady tone. Most shorts also have at least one **character line** in the character's own, different voice (usually a side character's snide aside), with a moving mouth (step 2 "Character lines", step 3, step 6 "Talking mouths").
+- Voice: the narrator keeps one steady tone.
+- **Every short includes at least one snide remark**: a character line in the character's own, different voice (usually a side character's snide aside), with a moving mouth (step 2 "Character lines", step 3, step 6 "Talking mouths"). A script without one is not ready to show the user.
 - Jokes are researched real facts.
 - Standard mix: music +3 dB, SFX -6 dB. Voice: light compression only (no EQ, no pitch change).
 - Final export 2K vertical: 1440x2560, `--scale 1.3333`.
@@ -70,7 +71,7 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
    - **Shape** (only the shape is fixed; it is the reference channel's, measured on 20 videos in `references/STYLE_BIBLE.md`): hook in sentence 1 with no setup → setting in 1-2 lines → rising action → the break / turn → why it happened (optional) → consequence → a short ironic payoff that ends the video on its last word. Pick a device for each from the menus, or invent one; the story decides, not the last short.
    - **Narration mode** (pick per story): story mode (third person, present tense, a named everyman or the real person) · second person ("Imagine you're a Roman guard ...": good for science, "what would happen if", or putting the viewer in the shoes of someone) · a mix (story, then "Now imagine you're ..." for the explanation).
    - **Voices inside the narration:** the reference drops short in-character lines into the escalation ("The officers laugh: 'A bird?'"). The narrator says them, in one steady tone; the picture shows who says it (a speech bubble or the speaker's close-up). Use them when a reaction is funnier quoted than described.
-   - **Character lines (at least one per short, unless the user says otherwise):** a character speaks for itself, in its own voice (lines.json `speaker`, step 3), different from the narrator's. Usually a **side character** (a bystander, a rival, the animal, the assistant), rarely the hero, with a **snide, deadpan or smug aside** that reacts to the beat just told: "Oh good. A box.", "Told you.", "Worth it." Rules:
+   - **Character lines: REQUIRED, at least one snide remark per short.** Write it into the first script draft (never "add it later"), and point it out when presenting the script for approval. a character speaks for itself, in its own voice (lines.json `speaker`, step 3), different from the narrator's. Usually a **side character** (a bystander, a rival, the animal, the assistant), rarely the hero, with a **snide, deadpan or smug aside** that reacts to the beat just told: "Oh good. A box.", "Told you.", "Worth it." Rules:
      - Short: 2-8 words, one sentence. It comments; it never carries a fact the story needs (the narrator tells the story).
      - It lands right after the beat it mocks: the narrator stops, a short pause (the stitch adds it), the comeback, straight back to the narrator. Best spots: after the turn, after the consequence, or as the ending's button line.
      - One or two per short. More turns the short into a sketch and slows it down.
@@ -187,6 +188,7 @@ The bar is "does this look good in a polished cartoon short, next to our people?
     - Mux with `-map 0:v:0 -map 1:a:0` (Remotion writes a silent audio track).
     - QA: `scripts/py scripts/short_qa.py final.mp4 out/<slug>/qa out/<slug>/shots.json` checks every frame for black, white, frozen and pop frames, plus loudness and sheets. `node scripts/shots.mjs` writes shots.json from story.ts (shots, crossfades, flash, planned cuts and kicks).
     - Fix anything it finds, then run a deep Opus audit.
+    - Before delivering, confirm the snide remark is in: lines.json has a `speaker` line, talk.ts has its track, and in the final mp4 the speaker is on screen with the mouth moving for the whole line.
 11. **Deliver.** Give the user the final mp4 (its full path, or a file-sending tool if the harness has one). Add the short's line to `learnings/shorts.md` (devices, grooves, lead instruments, room), make sure every learning of this short is in `learnings/`, port reusable engine improvements to `templates/` (style check), commit, and offer `sh bin/sync.sh push`.
 
 ## Final look values (the style; first fitted on the bridge short over 4 verifier rounds; all in `templates/engine/`)

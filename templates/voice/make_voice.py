@@ -277,7 +277,8 @@ def generated(keep):
             print(f"  {T['id']} {T['speaker']}: frames {T['f0']}-{T['f0'] + len(T['m']) - 1}, level {L['gain']:+.1f} dB, "
                   f"mouth open {sum(c != '0' for c in T['m']) / len(T['m']):.0%} of the line")
     else:
-        print("no character line (no \"speaker\" in lines.json): most shorts want one (SKILL.md, step 2)")
+        print("WARNING: no character line (no \"speaker\" in lines.json). Every short needs at least one snide remark in a "
+              "character's own voice (SKILL.md step 2, \"Character lines\"): add it to the script before going on.")
 
 
 def recorded(path):
