@@ -2,6 +2,13 @@
 // az = degrees from the shot camera's forward axis (0 = sun straight ahead = backlight, +90 = screen right,
 // 180 = behind camera), el = elevation. lit/shade/lift are LINEAR RGB multipliers for shade.ts (may exceed 1).
 // Field names follow lighting.md 9.1 exactly (the CHAR and POST agents read them); values are tuned on renders.
+// Where the values come from (labels only; change a value only with the user's OK + bin/style_check.sh --update):
+// - day, golden: the TARGETS are reference measurements (references/reports/: sky top / horizon, fog = horizon,
+//   golden backlight, violet-blue shade, luma and chroma); the numbers that hit them were tuned on the bridge
+//   short's river-valley renders (4 verifier rounds) and are the style for every story, not a river setting.
+// - storm: added for the cake short's hailstorm; night: added later as a cartoon moonlight. Both are story-made
+//   presets, not measured from the reference: fine to reuse, check them against the reference look when you do.
+// - LOOK.water is any open water (river, sea, pond, harbour); a set without water simply never shows it.
 type C3 = [number, number, number];
 export type LightPreset = {
   az: number; el: number;
@@ -32,7 +39,7 @@ export const LIGHTS: Record<LightName, LightPreset> = {
     sunCol: "#ffab5e", sunI: 5.5, sky: "#d8b0b8", ground: "#8a6a60", hemiI: 0.5,
     bias: -0.0006, normalBias: 0.03,
   },
-  storm: { // the hailstorm of 13 July 1788: flat grey light, low contrast, cool
+  storm: { // overcast / storm (made for the cake short's 1788 hailstorm): flat grey light, low contrast, cool
     az: 60, el: 42,
     lit: [1.12, 1.13, 1.18], shade: [0.42, 0.44, 0.52], lift: [0.06, 0.07, 0.1], lambert: 0.3, sideK: 0.84, term: 0.25,
     charTint: [0.9, 0.92, 0.98], charShade: 0.88, charGrad: 0.06, bodyGrad: 0.18, sideTint: [0.9, 0.92, 0.98],
@@ -52,7 +59,7 @@ export const LIGHTS: Record<LightName, LightPreset> = {
   },
 };
 
-/** world-only look per light (sky stops by elevation in degrees, river colours, cloud palette). All colours are
+/** world-only look per light (sky stops by elevation in degrees, water colours, cloud palette). All colours are
  *  ON-SCREEN targets under the current PBR-Neutral tone map; world.ts pre-inverts the tone map (shade.ts untone). */
 export type WorldLook = {
   sky: { c: string[]; e: number[] };                         // 5 stops: c[i] at elevation e[i] (deg), smoothstep between

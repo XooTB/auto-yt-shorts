@@ -1,5 +1,6 @@
-// Hand-painted look textures drawn on canvases (cached): grass, cobbles, stone courses, deck planks, water,
-// river bed, roof tiles, bricks, plaster facades with windows/doors/timber frames, iron chain links.
+// Hand-painted look textures drawn on canvases (cached), for any set: grass, cobbles, stone courses, planks / beams
+// (decks, floors, docks), water and water beds, roof tiles, bricks, plaster facades with windows/doors/timber frames,
+// iron chain links, clouds. (Several were first painted for the bridge short; they are general materials.)
 import * as THREE from "three";
 
 export const rng = (seed: number) => {

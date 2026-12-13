@@ -1,4 +1,4 @@
-// Our own flat 2D cartoon cast (riflemen, officer, townsfolk, kid, parent) + 2D effects, drawn on a canvas.
+// Our own flat 2D cartoon characters (the drawing API: bodies, faces, hats, held props) + 2D effects, on a canvas.
 // Construction v2 (characters.md, our own cast): superellipse heads (pointed crown 1.75 / full jaw 2.3, chin taper,
 // seeded side bulge + tilt), bean torsos, single-stroke limbs with ink-dot hands, a thick-thin plum outline weighted
 // away from the light, soft painted crescents, deadpan lidded eyes, no blush, no catchlights.
@@ -50,24 +50,9 @@ export const curve = (a: P2, k: P2, b: P2, n = 10): P2[] => {
   return out;
 };
 
-export const RIFLEMAN: Outfit = { jacket: "#357650", pants: "#3d4440", boots: INK, hat: "shako", belt: "#f1efe6", buttons: "#d9dde0", rifle: true };
-export const OFFICER: Outfit = { ...RIFLEMAN, hat: "shako_tall", buttons: "#e8c45a", sash: "#c0353a", sword: true, moustache: "#4a3020", rifle: false, belt: null, build: "stout" };
-export const KID: Outfit = { jacket: "#f08a2c", pants: "#3b5b9a", boots: "#f4f1ea", hat: "cap", cap: "#e2453c", build: "kid" };
-export const PARENT: Outfit = { jacket: "#7b5ac9", pants: "#3b3f52", boots: "#5a3b2a", hat: "hair", hair: "#5a3b2a" };
 export const SKINS = [SKIN, "#f5c9a0", "#ecd0b6", "#c99067"];
-
-export const soldier = (v = 0, extra: Partial<Outfit> = {}): Outfit => {
-  const o: Outfit = { ...RIFLEMAN, skin: SKINS[v % 4] };
-  if (v % 4 === 1) o.moustache = "#4a3426";
-  if (v % 4 === 3) o.moustache = "#2a201a";
-  return { ...o, ...extra };
-};
-
-export const townsfolk = (v = 0): Outfit => {
-  const coats = ["#3f6fb5", "#8c3b4a", "#5d7a3a", "#b5653f", "#2f5f6a", "#7b5ac9"];
-  const o: Outfit = { jacket: coats[v % 6], pants: "#3b3f52", boots: "#4a3426", skin: SKINS[v % 4] };
-  return v % 2 ? { ...o, hat: "bonnet", dress: ["#d9a441", "#c25a7a", "#5a8fc2"][v % 3] } : { ...o, hat: "tophat" };
-};
+// Story casts (outfits, crowds) live in each story's roles.ts. Examples: templates/story/roles.ts (townsfolk),
+// examples/cake/roles.ts (18th-century France), examples/bridge/toon.ts (riflemen, officer, kid, parent).
 
 export class Pen {
   g: CanvasRenderingContext2D;
@@ -1031,32 +1016,6 @@ export const fxRing = (p: Pen, t: number) => {
     if (u <= 0 || u >= 1) continue;
     g.beginPath(); g.ellipse(300, 300, 60 + 230 * u, 60 + 230 * u, 0, 0, Math.PI * 2);
     g.strokeStyle = k === 0 ? "#f6fcff" : "#cfe8fa"; g.lineWidth = 9 * (1 - u) + 3; g.stroke();
-  }
-};
-
-/** text-free sign on a 700 x 520 canvas: "no marching in step on the bridge". A bridge (deck + arch + piers), four
- *  identical pairs of marching legs in the same stride (in step), a bold red X over all of it. */
-export const fxSign = (p: Pen) => {
-  const g = p.g, RED = "#d42f2f";
-  p.poly(rrect(14, 14, 686, 506, 40), "#f6ecd2", 0);
-  p.poly(rrect(14, 14, 686, 506, 40), null, 14);
-  // bridge: deck, stone arch underneath, two piers
-  p.poly(rrect(70, 352, 630, 384, 8), "#8a5a3a", 9);
-  g.beginPath(); g.moveTo(112, 470); g.quadraticCurveTo(350, 300, 588, 470);
-  g.strokeStyle = INK; g.lineWidth = 16; g.lineCap = "round"; g.stroke();
-  for (const x of [88, 612]) p.poly(rrect(x - 16, 384, x + 16, 470, 4), "#8a5a3a", 9);
-  // four identical soldiers' legs mid-stride: same leg forward on every one = in step
-  for (const x of [150, 278, 406, 534]) {
-    p.poly(rrect(x - 30, 150, x + 30, 214, 14), "#357650", 9);                  // coat hem
-    p.stroke([[x - 8, 210], [x + 34, 262], [x + 46, 338]], 15, INK);           // front leg
-    p.stroke([[x + 6, 210], [x - 12, 274], [x - 36, 336]], 15, INK);           // back leg
-    p.poly(rrect(x + 30, 330, x + 74, 350, 9), INK, 0);                          // boots point forward
-    p.poly(rrect(x - 52, 328, x - 8, 348, 9), INK, 0);
-  }
-  // big red X
-  for (const [a, b] of [[[96, 70], [604, 452]], [[604, 70], [96, 452]]] as [[number, number], [number, number]][]) {
-    p.stroke([a, b], 58, "#ffffff");
-    p.stroke([a, b], 42, RED);
   }
 };
 
