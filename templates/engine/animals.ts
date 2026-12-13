@@ -4,7 +4,8 @@
 //   bird(p, o)   long-legged / long-necked bird, canvas BIRD_W x BIRD_H, feet on y = 890, facing screen right
 //                presets: EMU, OSTRICH, GOOSE, HEN, HERON
 //   beast(p, o)  four-legged animal, canvas BEAST_W x BEAST_H, feet on y = 690, facing screen right
-//                presets: DOG, HORSE, COW, CAMEL, SHEEP, PIG, CAT, LION
+//                presets: DOG, HORSE, COW, CAMEL, SHEEP, PIG, CAT, LION, RAT, RAT_NOTAIL (tail cut off: a bandaged
+//                stub), RAT_BABY; BeastOpts.face turns the head to the lens (rat-style looks: `point` heads)
 //   animal(out, key, kind, opts, x, y, z, metres, dir, shadow)  puts one on the stage (scenes.ts): a mirrored card for
 //                dir = -1, a ground shadow, the key built from the options (quantised, so the canvas pool reuses it)
 // Lessons from the shorts (learnings/picture.md): a side-view animal that must also look at the lens keeps the same
@@ -145,8 +146,15 @@ export type BeastLook = {
   /** leg length 0.4 (pig) .. 1.3 (camel), and thickness relative to the body height (0.5 = sturdy) */ legs?: number; legW?: number;
   /** neck length 0 (head on the shoulders) .. 1.6 (camel), and how upright 0 (forward) .. 1 (up) */ neck?: number; neckUp?: number;
   /** head radius relative to the body height (1 = as tall as the body) and snout length (0.3 cat .. 1.5 horse) */ head?: number; snout?: number;
-  ears?: "point" | "flop" | "round" | "small" | "long" | "side";
-  tail?: "thin" | "up" | "wag" | "bushy" | "tuft" | "curl" | "stub";
+  ears?: "point" | "flop" | "round" | "small" | "long" | "side" | "rat";
+  /** "rat": long thin tapering bare tail trailing on the ground; "nub": a cut-off stub with a bandage (tailColour) */
+  tail?: "thin" | "up" | "wag" | "bushy" | "tuft" | "curl" | "stub" | "rat" | "nub";
+  /** bare-skin colour of a "rat" / "nub" tail, the ear insides of "rat" ears, the paws (rat) */ tailCol?: string; paw?: string;
+  /** 0..1 arched back, highest over the hips (rat, mouse) */ hunch?: number;
+  /** a pointed head: head + tapering snout as one teardrop shape, snout = length relative to the head (rat 0.9) */ point?: boolean;
+  /** shift the drawing right on the canvas (units), to make room for a long tail */ dx?: number;
+  /** outline weight multiplier: a small animal staged at a fraction of a person's card size needs heavier ink to match
+   *  the people's line on screen (rat 1.8) */ ink?: number;
   /** udder under the belly (cows, goats) */ udder?: string;
   feet?: "paw" | "hoof";
   mane?: string; horns?: string; hump?: number; spots?: string; wool?: boolean; whiskers?: boolean; stripes?: string;
@@ -154,6 +162,7 @@ export type BeastLook = {
 export type BeastOpts = {
   phase?: number; run?: number; expr?: Expr; blink?: number; open?: boolean;
   /** 0 = head level, 1 = head down to the ground (grazing, sniffing) */ graze?: number;
+  /** head turned to the lens (two eyes, ears both sides), same body; only for `point` looks (rat) */ face?: boolean;
   look?: BeastLook; light?: number;
 };
 export const DOG: BeastLook = { body: "#c08a52", body2: "#d9a66c", belly: "#f2dcb6", muzzle: "#f2dcb6", ear: "#8a5a34", size: [125, 82], legs: 0.62, legW: 0.5, neck: 0.25, neckUp: 0.7, head: 0.95, snout: 1.1, ears: "flop", tail: "wag", feet: "paw", nose: INK };
@@ -163,6 +172,14 @@ export const CAMEL: BeastLook = { body: "#c99a5c", body2: "#dcb47a", muzzle: "#e
 export const SHEEP: BeastLook = { body: "#efebe2", body2: "#ffffff", leg: "#3a3236", muzzle: "#3a3236", size: [120, 88], legs: 0.5, legW: 0.38, neck: 0.15, neckUp: 0.6, head: 0.72, snout: 0.6, ears: "side", ear: "#3a3236", tail: "stub", feet: "hoof", wool: true, hoof: "#1e1a1c" };
 export const PIG: BeastLook = { body: "#f2a6a0", body2: "#f9c6be", muzzle: "#f7b8b0", size: [135, 92], legs: 0.4, legW: 0.45, neck: 0, neckUp: 0.3, head: 0.85, snout: 0.5, ears: "point", tail: "curl", feet: "hoof", hoof: "#c87870", nose: "#e48a86" };
 export const CAT: BeastLook = { body: "#e08a3c", body2: "#f0a85a", belly: "#f8e2c4", muzzle: "#f8e2c4", size: [105, 66], legs: 0.55, legW: 0.52, neck: 0.1, neckUp: 0.9, head: 1.1, snout: 0.3, ears: "point", tail: "up", feet: "paw", whiskers: true, stripes: "#b8621e", nose: "#e48a86" };
+const RAT_PINK = "#f0a2a4";
+/** a brown rat (Hanoi 1902): grey-brown, arched back, pointed head with a pink nose, big round pink ears, long bare tail */
+export const RAT: BeastLook = { body: "#86705f", body2: "#a28a76", belly: "#e0d0bf", ear: "#86705f", size: [132, 66], legs: 0.32, legW: 0.44, neck: 0, neckUp: 0.2,
+  head: 1.18, snout: 1.0, ears: "rat", tail: "rat", tailCol: RAT_PINK, paw: RAT_PINK, feet: "paw", whiskers: true, nose: "#e8848c", hunch: 0.45, point: true, dx: 130, ink: 1.8 };
+/** the story's gag: a rat whose tail was cut off (a pink stub with a white bandage) */
+export const RAT_NOTAIL: BeastLook = { ...RAT, tail: "nub" };
+/** a baby rat: softer, lighter, bigger head; stage it at about half the adult's size */
+export const RAT_BABY: BeastLook = { ...RAT, body: "#a08a7a", body2: "#b8a292", ear: "#a08a7a", size: [100, 66], head: 1.3, snout: 0.75, hunch: 0.35, ink: 2.4 };
 export const LION: BeastLook = { body: "#d8a050", body2: "#e8bc70", muzzle: "#f2d6a2", size: [150, 88], legs: 0.7, legW: 0.5, neck: 0.2, neckUp: 0.6, head: 0.95, snout: 0.6, ears: "round", tail: "tuft", feet: "paw", mane: "#9a5a2a", whiskers: true, nose: "#5a3a2a" };
 
 /** a limb as one outlined shape: widths w0 at the top, w1 at the knee, w2 at the foot, then a rounded foot */
@@ -180,22 +197,102 @@ const limb = (p: Pen, pts: [P2, P2, P2], w: [number, number, number], col: strin
   p.poly(shape, null, 7);
 };
 
+/** a rounded strip (a sticking plaster), half-length hl, half-width hw, rotated by deg about (cx, cy) */
+const rrectRot = (cx: number, cy: number, hl: number, hw: number, deg: number): P2[] => {
+  const r = rad(deg), c = Math.cos(r), s = Math.sin(r), pts: P2[] = [];
+  for (const [ex, a0] of [[hl - hw, -90], [-(hl - hw), 90]] as const) for (let i = 0; i <= 8; i++) { const a = rad(a0 + (180 * i) / 8), x = ex + hw * Math.cos(a), y = hw * Math.sin(a); pts.push([cx + x * c - y * s, cy + x * s + y * c]); }
+  return pts;
+};
+/** a closed tapering outline along a polyline: width w0 at the start, w1 at the end, round tip (tails) */
+const taperPts = (pts: P2[], w0: number, w1: number): P2[] => {
+  const L: P2[] = [], Rr: P2[] = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], w = (w0 + (w1 - w0) * (i / (n - 1))) / 2;
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    L.push([pts[i][0] + nx * w, pts[i][1] + ny * w]); Rr.push([pts[i][0] - nx * w, pts[i][1] - ny * w]);
+  }
+  const e = pts[n - 1], d = [e[0] - pts[n - 2][0], e[1] - pts[n - 2][1]], a0 = (Math.atan2(d[1], d[0]) * 180) / Math.PI;
+  return [...L, ...ellPts(e[0], e[1], w1 / 2, w1 / 2, a0 + 90, a0 - 90, 0, 8), ...Rr.reverse()];
+};
+
+/** a pointed rodent head (RAT): head + snout as ONE teardrop outline (no seam), big round ears with pink insides,
+ *  pink nose, whiskers, the people's eye + brow. Side view, or `face` = turned to the lens. */
+const pointHead = (p: Pen, L: BeastLook, hc: P2, hs: number, tilt: number, lt: number, face: boolean, expr: Expr, blink: number, open: boolean) => {
+  const th = thickAngle(lt), pink = L.tailCol ?? "#f0a2a4", nose = L.nose ?? "#e8848c", earCol = L.ear ?? L.body;
+  const c = Math.cos(tilt), s = Math.sin(tilt), R2 = (dx: number, dy: number): P2 => [hc[0] + dx * c - dy * s, hc[1] + dx * s + dy * c];
+  const disc = (e: P2, r: number, col: string, inner: boolean, rot: number) => {
+    p.ell(e[0], e[1], r, r * 1.05, col, 8, 0, 360, rot);
+    if (inner) p.ell(e[0] + r * 0.06, e[1] + r * 0.08, r * 0.64, r * 0.7, pink, 0, 0, 360, rot);
+  };
+  if (face) {   // front: round head narrowing to a nose at the bottom, ears out to both sides
+    const sn = (L.snout ?? 0.9) * 0.42;
+    for (const d of [-1, 1]) disc([hc[0] + d * hs * 0.8, hc[1] - hs * 0.7], hs * 0.5, earCol, true, 0);
+    const H: P2[] = [];
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * TWO, down = Math.max(0, Math.sin(a)) ** 3 * Math.max(0, 1 - Math.abs(Math.cos(a)) * 1.6);
+      const r = hs * (1 + sn * down) * (Math.sin(a) < 0 ? 0.96 : 1);
+      H.push([hc[0] + r * Math.cos(a) * 1.02, hc[1] + r * Math.sin(a) * 0.95]);
+    }
+    p.gradFill(H, L.body2, L.body, lt); p.inkRing(H, 10, th);
+    const tip: P2 = [hc[0], hc[1] + hs * 0.95 * (1 + sn) - 6];
+    p.clip(H, () => p.ell(hc[0], hc[1] + hs * 0.62, hs * 0.48, hs * 0.5, L.belly ?? L.body2, 0));
+    const u = (2 * hs) / 100;
+    for (const d of [-1, 1]) {
+      critterFace(p, hc[0] + d * hs * 0.38, hc[1] - hs * 0.08, u * 1.25, expr, blink, L.body2);
+      if (L.whiskers) for (const k of [-1, 0, 1]) p.stroke([[tip[0] + d * hs * 0.2, tip[1] - 10 + k * 7], [tip[0] + d * hs * 0.95, tip[1] - 18 + k * 16]], 3);
+    }
+    p.ell(tip[0], tip[1] - 6, hs * 0.17, hs * 0.13, nose, 6);
+    if (open) { p.ell(tip[0], tip[1] + hs * 0.2, hs * 0.13, hs * 0.13, "#5a1e28", 5); p.poly([[tip[0] - 7, tip[1] + 8], [tip[0] + 7, tip[1] + 8], [tip[0] + 6, tip[1] + 22], [tip[0] - 6, tip[1] + 22]], "#fbfaf6", 3); }
+    else p.stroke([[tip[0] - 9, tip[1] + 14], [tip[0], tip[1] + 9], [tip[0] + 9, tip[1] + 14]], 4);
+    return;
+  }
+  const sn = L.snout ?? 0.9;
+  disc(R2(-hs * 0.6, -hs * 0.72), hs * 0.38, far2(earCol), false, -15);    // far ear peeks out behind
+  const H: P2[] = [];
+  const a0 = rad(18);    // the snout points forward and a little down
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * TWO, d = Math.cos(a - a0), k = d > 0 ? d ** 5 : 0;
+    const r = hs * (1 + sn * k) * (Math.sin(a) < 0 ? 0.92 : 0.86);
+    H.push(R2(r * Math.cos(a), r * Math.sin(a)));
+  }
+  p.gradFill(H, L.body2, L.body, lt); p.inkRing(H, 10, th);
+  if (L.belly) p.clip(H, () => { const m = R2(hs * 0.45, hs * 0.75); p.ell(m[0], m[1], hs * 0.9, hs * 0.34, L.belly!, 0, 0, 360, (tilt * 180) / Math.PI); });
+  p.inkRing(H, 10, th);
+  const tl = hs * (1 + sn) * 0.97, tip = R2(tl * Math.cos(a0), tl * Math.sin(a0) * 0.86);
+  p.ell(tip[0] - 4, tip[1] - 2, hs * 0.16, hs * 0.13, nose, 6);
+  if (L.whiskers) for (const k of [-1, 0, 1]) p.stroke([[tip[0] - hs * 0.3, tip[1] + 4 + k * 5], [tip[0] + hs * 0.45, tip[1] - 6 + k * 16]], 3);
+  disc(R2(-hs * 0.32, -hs * 0.8), hs * 0.42, earCol, true, -10);           // near ear, over the head (a cupped disc)
+  const u = (2 * hs) / 100, eyeP = R2(hs * 0.28, -hs * 0.2), mo = R2(hs * (0.55 + sn * 0.5), hs * 0.42);
+  critterFace(p, eyeP[0], eyeP[1], u * 1.6, open && expr === "neutral" ? "shock" : expr, blink, L.body2, open ? mo : undefined, 0.6);
+  if (!open) p.stroke([[mo[0] - hs * 0.32, mo[1] - 2], [mo[0] + hs * 0.12, mo[1] - 6]], 5);
+};
+const far2 = (c: string) => mul(c, [0.74, 0.73, 0.8]);
+/** a Pen whose outlines (poly / ell / limb / inkRing / line rims) are k times heavier; fills, eyes and strokes unchanged */
+const inked = (p: Pen, k: number): Pen => {
+  const q = Object.create(p) as Pen;
+  q.ol = p.ol * k;
+  q.poly = (pts, fill, ol) => p.poly(pts, fill, (ol ?? p.ol) * k);
+  q.inkRing = (pts, w0, thick, kk, col) => p.inkRing(pts, w0 * k, thick, kk, col);
+  return q;
+};
+
 /** a four-legged animal, side view, facing screen right, on a BEAST_W x BEAST_H canvas (feet on y = 684) */
-export const beast = (p: Pen, o: BeastOpts = {}) => {
+export const beast = (p0: Pen, o: BeastOpts = {}) => {
+  const p = (o.look ?? DOG).ink ? inked(p0, (o.look ?? DOG).ink!) : p0;
   const L = o.look ?? DOG, lt = o.light ?? L0, th = thickAngle(lt);
-  const { phase = 0, run = 0, expr = "neutral", blink = 0, open = false, graze = 0 } = o;
+  const { phase = 0, run = 0, expr = "neutral", blink = 0, open = false, graze = 0, face = false } = o;
   const [BL, BH] = L.size ?? [125, 82], legs = L.legs ?? 0.6, FOOT = 676;
   const legLen = 230 * legs, lw = BH * 2 * (L.legW ?? 0.45);
   const bob = 7 * Math.abs(Math.sin(TWO * phase)) * (0.3 + run);
-  const bx = 400, by = FOOT - legLen - BH * 0.55 - bob, legCol = L.leg ?? L.body, foot = L.feet ?? "paw";
+  const bx = 400 + (L.dx ?? 0), by = FOOT - legLen - BH * 0.55 - bob, legCol = L.leg ?? L.body, foot = L.feet ?? "paw";
   const far = (c: string) => mul(c, [0.74, 0.73, 0.8]);
   const leg = (hx: number, ph: number, near: boolean, front: boolean) => {
     const c = (phase + ph) % 1, sw = Math.sin(TWO * c), stride = (34 + 80 * run) * Math.max(0.6, legs);
     const lift = Math.max(0, Math.cos(TWO * c)) * (12 + 40 * run) * Math.min(1, run * 3 + (phase ? 1 : 0));
     const hip: P2 = [hx, by + BH * 0.2], ft: P2 = [hx + stride * sw + (front ? 6 : -6), FOOT - lift - lw * 0.18];
     const knee: P2 = [(hip[0] + ft[0]) / 2 + (front ? -1 : 1) * 10 * legs, (hip[1] + ft[1]) / 2 + 6];
-    const col = near ? legCol : far(legCol), fcol = near ? (L.hoof ?? legCol) : far(L.hoof ?? legCol);
-    limb(p, [hip, knee, ft], [lw * 1.15, lw * 0.82, lw * 0.7], col, foot, fcol);
+    const col = near ? legCol : far(legCol), fcol = near ? (L.paw ?? L.hoof ?? legCol) : far(L.paw ?? L.hoof ?? legCol);
+    limb(p, [hip, knee, ft], [lw * 1.15, lw * 0.82, lw * 0.7], col, L.paw ? "hoof" : foot, fcol);
   };
   const fx = bx + BL * 0.55, rx = bx - BL * 0.55;
   // far legs, tail, neck base: behind the body
@@ -219,6 +316,24 @@ export const beast = (p: Pen, o: BeastOpts = {}) => {
     p.gradFill(tl, tailCol, mul(tailCol, [0.8, 0.8, 0.8]), lt); p.inkRing(tl, 8, th);
   } else if (L.tail === "curl") {
     p.arc(tb[0] - 16, tb[1] - 6, 18, 18, 30, 330, 7, mul(L.body, [0.85, 0.75, 0.75]));
+  } else if (L.tail === "rat") {   // long bare tail: down off the rump, trailing on the ground, the tip curling up
+    const tc = L.tailCol ?? "#f0a2a4", w0 = Math.max(16, BH * 0.3), sw = 14 * Math.sin(TWO * phase);
+    const r0: P2 = [tb[0] + 14, tb[1] + BH * 0.35];
+    const pts = run > 0.3
+      ? curve(r0, [r0[0] - 150, r0[1] - 10 + sw], [r0[0] - 330, r0[1] - 60 - sw], 16)
+      : [...curve(r0, [r0[0] - 90, FOOT - 40], [r0[0] - 200, FOOT - 22 + sw * 0.3], 10), ...curve([r0[0] - 200, FOOT - 22 + sw * 0.3], [r0[0] - 290, FOOT - 22], [r0[0] - 330, FOOT - 80 - sw], 10).slice(1)];
+    const tl = taperPts(pts, w0, 7);
+    p.gradFill(tl, tc, mul(tc, [0.85, 0.78, 0.8]), lt); p.inkRing(tl, 8, th);
+  } else if (L.tail === "nub") {   // the cut-off tail: a short pink stub, its end wrapped in a white bandage with a red spot
+    const tc = L.tailCol ?? "#f0a2a4", w0 = Math.max(16, BH * 0.3), r0: P2 = [tb[0] + 14, tb[1] + BH * 0.35];
+    const end: P2 = [r0[0] - 78, r0[1] - 22], wrap: P2 = [end[0] + 6, end[1] + 2];
+    const st = taperPts([r0, [r0[0] - 40, r0[1] - 4], end], w0, w0 * 0.85);
+    p.gradFill(st, tc, mul(tc, [0.85, 0.78, 0.8]), lt); p.inkRing(st, 8, th);
+    const bd = rrectRot(wrap[0], wrap[1], 15, w0 * 0.72, 70);
+    p.poly(bd, "#fbfaf6", 7);
+    p.clip(bd, () => { for (const d of [-5, 6]) p.stroke([[wrap[0] + d - 16, wrap[1] - 12], [wrap[0] + d + 16, wrap[1] + 12]], 2.5, "#cfc8c0"); });
+    p.ell(wrap[0] - 8, wrap[1] - 5, 7, 9, "#d84a4a", 0, 0, 360, 70);
+    p.poly(bd, null, 7);
   } else p.ell(tb[0] + 8, tb[1] + 4, 24, 20, L.body2, 7);
   // neck (behind the body and the head)
   const nl = (L.neck ?? 0.2) * BH * 1.6, up = (L.neckUp ?? 0.6) * (1 - graze);
@@ -239,6 +354,10 @@ export const beast = (p: Pen, o: BeastOpts = {}) => {
     const se = (v: number) => Math.sign(v) * Math.abs(v) ** 0.8;           // squarer than an ellipse
     let x = BL * se(cx), y = BH * se(sy) * (1 + 0.1 * cx);
     if (sy < 0 && L.hump) y -= BH * 0.95 * L.hump * Math.exp(-((cx + 0.05) ** 2) / 0.05);
+    if (L.hunch) {   // arched back: high over the hips, low at the shoulders; a rounder rump
+      if (sy < 0) y -= BH * L.hunch * Math.exp(-((cx + 0.35) ** 2) / 0.3) - BH * 0.25 * L.hunch * Math.max(0, cx);
+      else y -= BH * 0.12 * L.hunch * Math.max(0, cx);
+    }
     if (L.wool) { const k = 1 + (sy < 0.3 ? 0.09 : 0.04) * Math.abs(Math.sin(a * 9)); x *= k; y *= k; }
     body.push([bx + x, by + y]);
   }
@@ -257,6 +376,7 @@ export const beast = (p: Pen, o: BeastOpts = {}) => {
     for (let i = 0; i < 60; i++) { const a = (i / 60) * TWO, r = hs * 1.55 * (1 + 0.07 * Math.abs(Math.sin(a * 7))); ruff.push([hc[0] - hs * 0.15 + r * Math.cos(a), hc[1] + hs * 0.05 + r * Math.sin(a)]); }
     p.gradFill(ruff, L.mane, mul(L.mane, [0.8, 0.78, 0.78]), lt); p.inkRing(ruff, 10, th);
   }
+  if (L.point) { pointHead(p, L, hc, hs, rad(35 * graze + 8 * run), lt, face, expr, blink, open); return; }
   const tilt = rad(35 * graze + 8 * run), c = Math.cos(tilt), s = Math.sin(tilt);
   const R2 = (dx: number, dy: number): P2 => [hc[0] + dx * c - dy * s, hc[1] + dx * s + dy * c];
   const earCol = L.ear ?? L.body;

@@ -198,7 +198,22 @@ def ragtime(b, t, q, ch, vel=0.55):
     return t + 2 * q
 
 
+def tiptoe(b, t, q, ch, vel=0.5, tick="claves"):
+    """2/4 sneaky tiptoe: a dry pizzicato bass on 1 and its fifth on 2, short violin-pizz chord dabs on the
+    off-beats, a claves / woodblock tick. Sneaking, schemes, sly animals, a plan that will go wrong.
+    (First used in the Hanoi rat short under a dan tranh tune.)"""
+    bass, tones = chord_of(ch)
+    _add(b, I.struck(F(bass), vel, _R(), q * 0.9, "contrabass_pizz"), t, 0.8, -0.1, 0.1)
+    _add(b, I.struck(F(bass + 7), vel * 0.8, _R(), q * 0.9, "contrabass_pizz"), t + q, 0.7, -0.1, 0.1)
+    for e in (0.5, 1.5):
+        for m in tones[-2:]: _add(b, I.struck(F(m + 12), vel * 0.45, _R(), q * 0.4, "violins_pizz"), t + e * q, 0.3, 0.2, 0.12)
+    if tick:
+        for e, v in ((0.5, 0.6), (1.5, 0.45), (1.75, 0.3)): _add(b, I.perc(tick, "a" if tick == "woodblock" else None, vel * v, _R(), 0.15), t + e * q, 0.18, 0.35, 0.08)
+    return t + 2 * q
+
+
 GROOVES = {
+    "tiptoe":   (tiptoe, 2, (90, 115), "dan tranh, clarinet, bassoon (sly), pizzicato"),
     # name: (function, beats per bar, typical bpm range, a fitting palette for the tune on top)
     "march":    (march, 2, (100, 130), "fife / flute, glockenspiel; brass stabs"),
     "waltz":    (waltz, 3, (140, 190), "violin, clarinet, flute, vibes"),

@@ -527,6 +527,46 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     p.shadedFill(body, col, mul(col, SH_FELT), light, 0.4 * W, 0.4);
     p.clip(body, () => p.band(R([[cx - 0.5 * W, yb - 0.07 * HH], [cx + 0.5 * W, yb - 0.07 * HH]]), band, 0.11 * HH, 0.8 * u));
     p.poly(body, null, ow);
+  } else if (o.hat === "pith") { // colonial sun helmet (1900s): white cloth-covered dome, wide sloping brim, band, top vent
+    const yb = crown + 0.3 * HH, col = o.cap ?? "#f4efe2", band = o.trim ?? shade(col, 0.82), deg = (a * 180) / Math.PI, sx = side ? -6 * u : 0;
+    const [bx, by] = R([[cx + sx, yb + 0.02 * HH]])[0];
+    const brimR = (side ? 0.78 : 0.7) * W, brim = ellPts(bx + (side ? 4 * u : 0), by, brimR, 0.12 * HH, 0, 360, deg + (side ? 6 : 0), 44);
+    p.shadedFill(brim, col, mul(col, SH_FELT), light, brimR, 0.4); p.poly(brim, null, ow);
+    p.clip(brim, () => p.ell(bx + (side ? 4 * u : 0), by + 0.05 * HH, brimR * 0.9, 0.08 * HH, "#6f8a5a", 0, 0, 180, deg)); // green underside
+    const dome = R([...sag(yb, 0.48 * W).reverse(), ...ellPts(cx + sx, yb, 0.5 * W, 0.52 * HH, 180, 360, 0, 28)]);
+    p.shadedFill(dome, col, mul(col, SH_FELT), light, 0.5 * W, 0.4);
+    p.clip(dome, () => {
+      p.band(R([[cx - 0.6 * W, yb - 0.06 * HH], [cx + 0.6 * W, yb - 0.06 * HH]]), band, 0.08 * HH, 0.8 * u);
+      for (const dx of [-0.22, 0.22]) { const [sx2, sy2] = R([[cx + sx + dx * W, yb - 0.1 * HH]])[0]; p.arc(sx2 - dx * 0.3 * W, sy2, 0.3 * W, 0.4 * HH, dx < 0 ? 200 : 290, dx < 0 ? 250 : 340, 1.3 * u, mul(col, [0.8, 0.8, 0.84])); }
+    });
+    p.poly(dome, null, ow);
+    const [tx, ty] = R([[cx + sx, yb - 0.52 * HH - 2 * u]])[0];
+    p.ell(tx, ty, 6 * u, 3.5 * u, col, ow * 0.6, 0, 360, deg); // top vent
+  } else if (o.hat === "conical") { // Vietnamese nón lá: tall palm-leaf cone, rings, chin strap
+    const yb = crown + 0.28 * HH, col = o.cap ?? "#ead7a0", rw = 0.86 * W, deg = (a * 180) / Math.PI;
+    for (const sd of [-1, 1]) { const [sx2, sy2] = R([[cx + sd * 0.4 * W, yb + 0.04 * HH]])[0], [ex2, ey2] = R([[cx + sd * 0.12 * W, hc + H.b * 0.98]])[0]; p.stroke([[sx2, sy2], [ex2, ey2]], 1.6 * u, "#8a6a44"); }
+    const cone = R([...ellPts(cx, yb, rw, 0.08 * HH, 0, 180, 0, 20), ...curve([cx - rw, yb], [cx - 0.36 * W, yb - 0.42 * HH], [cx, yb - 0.74 * HH], 10),
+      ...curve([cx, yb - 0.74 * HH], [cx + 0.36 * W, yb - 0.42 * HH], [cx + rw, yb], 10).slice(1)]);
+    p.shadedFill(cone, col, mul(col, [0.78, 0.72, 0.66]), light, rw, 0.4);
+    p.clip(cone, () => {
+      for (const k of [0.3, 0.56, 0.8]) { const [rx2, ry2] = R([[cx, yb - 0.74 * HH * (1 - k) + 0.02 * HH]])[0]; p.arc(rx2, ry2 - 0.04 * HH * k, rw * k * 1.02, 0.07 * HH * k, 15, 165, 1.4 * u, mul(col, [0.8, 0.74, 0.62])); }
+      for (const dx of [-0.45, 0.45]) p.stroke(R([[cx + dx * 0.2 * W, yb - 0.6 * HH], [cx + dx * rw, yb + 0.05 * HH]]), 1.2 * u, mul(col, [0.86, 0.8, 0.7]));
+    });
+    p.poly(cone, null, ow);
+    void deg;
+  } else if (o.hat === "picture") { // Edwardian lady's picture hat (1900s): huge tilted brim, low crown, ribbon, flowers, feather
+    const yb = crown + 0.26 * HH, col = o.cap ?? "#f3ead8", rib = o.jewel ?? "#7a4a9a", deg = (a * 180) / Math.PI - 6;
+    const [bx, by] = R([[cx + (side ? -4 * u : 0), yb]])[0];
+    const [fx, fy] = R([[cx - 0.34 * W, yb - 0.3 * HH]])[0];
+    for (const sd of [-1, 1]) { const [hx2, hy2] = R([[cx + sd * 0.44 * W, yb + 0.12 * HH]])[0]; p.ell(hx2, hy2, 0.13 * W, 0.12 * HH, o.hair ?? "#8a5a30", ow * 0.8); } // hair puffed out under the brim
+    p.ell(fx, fy - 10 * u, 9 * u, 30 * u, "#fbfaf6", 2 * u, 0, 360, -35); // ostrich feather behind the crown
+    const brim = ellPts(bx, by, 0.9 * W, 0.13 * HH, 0, 360, deg, 48);
+    p.shadedFill(brim, col, mul(col, SH_FELT), light, 0.9 * W, 0.4); p.poly(brim, null, ow);
+    const body = R([...sag(yb - 0.02 * HH, 0.42 * W).reverse(), ...ellPts(cx, yb - 0.02 * HH, 0.44 * W, 0.3 * HH, 180, 360, 0, 24)]);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, 0.44 * W, 0.4);
+    p.clip(body, () => p.band(R([[cx - 0.6 * W, yb - 0.08 * HH], [cx + 0.6 * W, yb - 0.08 * HH]]), rib, 0.1 * HH, 0.8 * u));
+    p.poly(body, null, ow);
+    for (const [dx, c] of [[0.22, "#e86e8a"], [0.36, "#f2c84b"], [0.3, "#fbfaf6"]] as const) { const [qx, qy] = R([[cx + dx * W, yb - (dx === 0.3 ? 0.2 : 0.12) * HH]])[0]; p.ell(qx, qy, 7 * u, 7 * u, c, 2 * u); }
   } else if (o.hat === "bonnet") {
     const [bx, by] = R([[cx + (side ? 6 * u : 0), crown + 0.16 * HH]])[0];
     p.arc(bx, by, 0.5 * W, 0.2 * HH, 200, 340, 7 * u, BONNET_BRIM);
@@ -538,9 +578,15 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
 
 // ---------------- bodies ----------------
 export type Arms = [P2[], P2[]];
+// hats (Outfit.hat): "hair" | "cap" | "wig" | "curls" | "bonnet" | "pouf" | "tricorne" | "toque" | "tophat" | "crown" | "fez" | "kufi"
+//   | "turban" | "turban_big" | "shako" | "shako_tall" | "galea" | "slouch" | "bush" | "peaked" | "pith" (colonial sun helmet,
+//   colour Outfit.cap, band Outfit.trim) | "conical" (Vietnamese non la palm-leaf hat, colour Outfit.cap) | "picture" (Edwardian
+//   lady's wide hat with ribbon Outfit.jewel, flowers, feather; hair puffs in Outfit.hair)
+// rat-hunt items: "tail" (one rat tail held up by its cut end, dangling), "tails" (a bunch), "scissors", "cage" (a small
+//   bamboo rat cage hanging from the hand), "poster" (a bounty sheet: a rat + a coin, no words)
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
 export type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan"
-  | "sword" | "shield" | "spear" | "cup" | "none";
+  | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster" | "none";
 export type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];
 const GOLD = "#f6c531", GOLD_D = "#d99a1c";
 /** something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top */
@@ -615,8 +661,70 @@ export const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) 
       p.poly([[hx - 9 * u, hy - 22 * u], [hx + 9 * u, hy - 22 * u], [hx + 6 * u, hy - 6 * u], [hx - 6 * u, hy - 6 * u]], "#c9774a", 1.8 * u);
       p.ell(hx, hy - 22 * u, 9 * u, 3 * u, "#7a1e3a", 1.6 * u);
       p.stroke([[hx, hy - 6 * u], [hx, hy]], 2.4 * u); p.stroke([[hx - 6 * u, hy], [hx + 6 * u, hy]], 2.4 * u); break;
+    case "tail": case "tails": { // severed rat tails pinched at the furry cut end: long, whip-thin, swinging in an S below the fist
+      const n = kind === "tails" ? 3 : 1;
+      for (let i = n - 1; i >= 0; i--) {
+        const dx = (i - (n - 1) / 2) * 6 * u, len = (kind === "tails" ? 74 - 10 * Math.abs(i - 1) : 84) * u, x0 = hx + dx, y0 = hy - 3 * u, sd = i % 2 ? -1 : 1;
+        const pts: P2[] = [];
+        for (let k = 0; k <= 20; k++) { const t = k / 20; pts.push([x0 + dx * 2.6 * t + sd * 7 * u * Math.sin(t * 5.5) * t, y0 + len * t * (1 - 0.12 * t * t)]); }
+        ratTail(p, pts, (n > 1 ? 3.6 : 4.4) * u, u * 0.7, true);
+      }
+      break;
+    }
+    case "scissors": { // big iron shears: two blades crossing in an X at the rivet, ring handles below the fist
+      for (const sd of [-1, 1]) {
+        const tip: P2 = [hx - sd * 30 * u, hy - 74 * u], piv: P2 = [hx, hy - 18 * u], ring: P2 = [hx + sd * 13 * u, hy + 9 * u];
+        const dx = tip[0] - piv[0], dy = tip[1] - piv[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+        p.poly([[piv[0] + nx * 7 * u, piv[1] + ny * 7 * u], tip, [piv[0] - nx * 4 * u, piv[1] - ny * 4 * u], [ring[0], ring[1] - 4 * u]], sd > 0 ? "#dfe3ea" : "#c2c8d2", 1.8 * u);
+        p.line(ellPts(ring[0], ring[1] + 4 * u, 7.5 * u, 6.5 * u, 0, 360, 0, 20), "#4a4a56", 2.6 * u);
+      }
+      p.ell(hx, hy - 18 * u, 2.8 * u, 2.8 * u, "#8a8e98", 1.2 * u); break;
+    }
+    case "cage": { // small bamboo cage hanging from a loop in the fist
+      const top = hy + 9 * u, w = 22 * u, h = 30 * u;
+      p.stroke([[hx, hy], [hx, top]], 1.8 * u);
+      p.poly(rrect(hx - w, top, hx + w, top + h, 4 * u), "#f3e2b4", 2.2 * u);
+      for (let k = -2; k <= 2; k++) p.stroke([[hx + k * w * 0.4, top + 1.5 * u], [hx + k * w * 0.4, top + h - 1.5 * u]], 2 * u, "#a5783e");
+      p.band([[hx - w, top + 3 * u], [hx + w, top + 3 * u]], "#c9a35a", 3 * u, 1 * u);
+      p.band([[hx - w, top + h - 3 * u], [hx + w, top + h - 3 * u]], "#c9a35a", 3 * u, 1 * u);
+      p.poly(rrect(hx - w, top, hx + w, top + h, 4 * u), null, 2.2 * u); break;
+    }
+    case "poster": { // the bounty sheet held up: a rat + a coin, no words
+      const x0 = hx - 22 * u, y0 = hy - 62 * u, x1 = hx + 22 * u, y1 = hy - 4 * u;
+      p.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "#f3ead2", 2 * u);
+      p.ell(hx - 4 * u, y0 + 22 * u, 11 * u, 7 * u, "#8e7d78", 1.4 * u);
+      p.ell(hx + 8 * u, y0 + 18 * u, 6 * u, 5 * u, "#8e7d78", 1.4 * u); p.ell(hx + 6 * u, y0 + 13 * u, 3 * u, 3 * u, "#f0a2a4", 1 * u);
+      p.stroke([[hx - 15 * u, y0 + 24 * u], [hx - 19 * u, y0 + 30 * u], [hx - 15 * u, y0 + 33 * u]], 1.6 * u, "#c2525e");
+      p.ell(hx, y0 + 44 * u, 8 * u, 8 * u, GOLD, 1.6 * u); p.arc(hx, y0 + 44 * u, 4.5 * u, 4.5 * u, 200, 330, 1.3 * u, "#fff3b0"); break;
+    }
     default: break;
   }
+};
+/** a severed rat tail along pts (from the cut end): tapering pink tube, faint rings, a tuft of grey-brown fur at the cut
+ *  end (what makes it read as a tail and not a worm). w0 = width at the cut, u = line unit */
+export const ratTail = (p: Pen, pts: P2[], w0: number, u: number, fur = true) => {
+  const tb = tube(pts, w0, w0 * 0.16);
+  p.poly(tb, "#f0a2a4", 1.3 * u);
+  p.clip(tb, () => { for (let k = 3; k < pts.length - 2; k += 2) { const a = pts[k - 1], b = pts[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = w0 * (1 - 0.78 * k / (pts.length - 1)); p.stroke([[pts[k][0] - dy / l * w, pts[k][1] + dx / l * w], [pts[k][0] + dy / l * w, pts[k][1] - dx / l * w]], 0.4 * u, "#dc939a"); } });
+  p.poly(tb, null, 1.3 * u);
+  if (fur) {   // a fur cuff around the cut end (jagged on the tail side), the raw red end on top
+    const [x, y] = pts[0], [x1, y1] = pts[2], a = Math.atan2(y1 - y, x1 - x), c = Math.cos(a), sn = Math.sin(a), f: P2[] = [];
+    const at = (al: number, ac: number): P2 => [x + c * al - sn * ac, y + sn * al + c * ac];
+    f.push(at(-w0 * 0.2, -w0 * 0.95));
+    for (let k = 0; k <= 6; k++) f.push(at(w0 * (k % 2 ? 0.55 : 1.0), -w0 * 0.95 + (1.9 * w0 * k) / 6));
+    f.push(at(-w0 * 0.2, w0 * 0.95));
+    p.poly(f, "#8e7d78", 1.3 * u);
+  }
+};
+/** closed outline around a polyline, width w0 -> w1 (tails, cords) */
+export const tube = (pts: P2[], w0: number, w1: number): P2[] => {
+  const L: P2[] = [], Rr: P2[] = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], w = (w0 + (w1 - w0) * (i / (n - 1))) / 2;
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    L.push([pts[i][0] - dy / l * w, pts[i][1] + dx / l * w]); Rr.push([pts[i][0] + dy / l * w, pts[i][1] - dx / l * w]);
+  }
+  return [...L, ...Rr.reverse()];
 };
 
 const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number }> = {
