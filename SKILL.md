@@ -1,6 +1,6 @@
 ---
 name: cartoon-3d-short
-description: Make a quick-paced, entertaining vertical cartoon story short (no fixed length) in the "2D characters in a colourful 3D world" style (flat bean-head cartoon cards with ink outlines, painted 3D town/world with black ink lines, saturated sky, depth-of-field backgrounds, gliding cameras, voice narration, synthesized SFX + march-style music), rendered with three.js inside Remotion. Proven on "The Bridge That Fell for a Song" (2026-10-31). Use when the user asks for another video "like the bridge video", "like the soldiers/bridge short", "in that cartoon 3D style", a history/science story short with cartoon characters in 3D, or says "use the cartoon short skill".
+description: Make a quick-paced, entertaining vertical cartoon story short (no fixed length) in the "2D characters in a colourful 3D world" style (flat bean-head cartoon cards with ink outlines, painted 3D town/world with black ink lines, saturated sky, depth-of-field backgrounds, gliding cameras, voice narration, synthesized SFX + an original sampled score whose groove fits each story), rendered with three.js inside Remotion. Proven on "The Bridge That Fell for a Song" (2026-10-31). Use when the user asks for another video "like the bridge video", "like the soldiers/bridge short", "in that cartoon 3D style", a history/science story short with cartoon characters in 3D, or says "use the cartoon short skill".
 ---
 
 # Cartoon 3D story short (three.js + Remotion)
@@ -13,11 +13,12 @@ Every short is its own Remotion project with its **own copy of the engine** (nev
 `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>" [<existing project to hard-link node_modules from>]`
 - `templates/engine/` → `src/videos/<slug>/engine/`: the look. world (sky, sun, fog, sets, cast placement), ink, lens blur, grade, lights (day / golden / storm), two-tone shading, painted textures and building builders, the character drawing API with all hats and props (`toon.ts`), generic effect cards (`fxcards.ts`), stage helpers for scenes (`stage.ts`), the timeline machinery (`timeline.ts`: shots, crossfades, camera glides and kicks, depth of field), and the composition with the post chain and the blank-frame fix (`Short.tsx`). Do not fork it per story.
 - `templates/story/` → `src/videos/<slug>/`: the story, a small working example to replace (3 shots, 1 set, 2 characters). `story.ts` (shots, word times, staging, camera keys, kicks, lens), `sets.ts` (places), `scenes.ts` (who does what per shot), `roles.ts` (outfits and the story's own drawings). The engine reads only these exports: `story.ts` FPS, TOTAL, FLASH_AT, SHOTS, layersAt, camAt, dofAt (plus CAMS and KICKS for QA); `sets.ts` buildSets, SHADOW_MIN; `scenes.ts` stage.
-- `templates/audio/`: engine `dsp.py`, `instruments.py`, `sampled.py`, `sfx_gen.py`, `band.py` (score helpers), `foley.py` (SFX helpers), `mixdown.py`; story `score.py`, `fx.py` (examples to replace).
+- `templates/audio/`: engine `dsp.py`, `instruments.py`, `sampled.py` (the instruments), `grooves.py` (one-bar accompaniments in many styles + rooms), `band.py` (score helpers), `sfx_gen.py` (general foley generators), `foley.py` (SFX helpers), `mixdown.py`; story `score.py`, `fx.py` (examples to replace).
 - `templates/project/`: package.json, tsconfig, Root.tsx, `short.json` (slug, composition, title, output file: every script reads it) and `build.sh` (voice → mix → 2K render → mux → QA in one command).
 - `templates/scripts/`: `stills.mjs`, `shots.mjs` (shots.json for QA, read from story.ts), `short_qa.py`, `sheet.py`, `sbs_sheet.py`.
 - `examples/cake/`: the full story files of Let Them Eat Brioche on this engine (story, sets with palaces / a Paris street / a fortress / a wheat field, scenes with crowds and marches, roles, score, fx, voice lines, SCRIPT.md). Borrow from it.
-- `examples/bridge/`: the bridge short's original source (before the engine split) and its bridge-only scripts; reference only.
+- `examples/bridge/`: the bridge short's original source (before the engine split), its script, its own sounds (`audio/sfx_bridge.py`), cast (`toon.ts`) and town (`build.ts buildTown`); reference only.
+- **Examples are code to borrow, not a shape to copy.** The bridge and cake stories, scripts and scores are one way to do it: a new short picks its own story devices and its own music (steps 2 and 8), different from the last shorts (`learnings/shorts.md`).
 - **An improvement made while working on a short (a new hat, light, builder, effect card, a bug fix) goes back into `templates/engine/` (or `templates/audio/` for band.py / foley.py), so the next short starts with it.** Story-specific code stays in the short.
 
 The style reference is a channel studied privately (`references/`: STYLE_BIBLE.md, reports/*.md, frames/).
@@ -60,18 +61,17 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
 
 ## Pipeline
 0. **Project.** `sh bin/sync.sh pull`, read `learnings/`, then `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"` (see Skill layout; node_modules come from the lock). Write the story into its files; the engine folder only changes to port an improvement back to the skill.
-1. **Topic and facts.** Pick one surprising true story with a physical cause and effect (it should be visual), plus a simple everyday analogy that explains it.
+1. **Topic and facts.** Pick one surprising true story with a visible cause and effect. An everyday analogy is one way to explain it, not a requirement.
    - Write the facts with their source at the top of `SCRIPT.md`.
-2. **Script** (~3.7 words/s). **No length limit: storytelling comes first.** The story must be quick-paced and entertaining; if it is, the length does not matter. Cut any line that slows it down or only fills time, and never pad or squeeze a story to hit a target length. Beat formula from the bridge short:
-   - **Hook:** the absurd fact in one line ("Seventy-four soldiers knocked down an iron bridge just by walking across it.").
-   - **Setting:** year, place, pride.
-   - **Action:** escalation over three or four beats, each a little bigger.
-   - **Snap:** the moment it breaks.
-   - **Deadpan double line:** "Luckily ... / Unluckily ...".
-   - **Explanation:** one physics idea through an everyday analogy (the kid on a swing).
-   - **Consequence:** the rule it created.
-   - **Callback twist:** the ending.
+2. **Script** (~3.7 words/s) **and music brief.** **No length limit: storytelling comes first.** The story must be quick-paced and entertaining; if it is, the length does not matter. Cut any line that slows it down or only fills time, and never pad or squeeze a story to hit a target length.
+   - **Read `learnings/shorts.md` first** (one line per finished short: its devices and its music). The new short uses a different hook, turn and ending device from the last 3, and a different groove + lead instruments + room from the last 2-3. Write the choices into `SCRIPT.md` (the template has the slots) and get them approved with the script.
+   - **Shape** (only the shape is fixed): hook → setting → rising action → the break / turn → why it happened (optional) → consequence → ending. Pick a device for each from the menu, or invent one.
+   - **Hook menu:** the absurd fact in one line (bridge) · a question the viewer can't answer · a mystery person or object, named only at the reveal (cake) · start at the disaster, then "how did we get here" · a number that sounds wrong · a quote, then who said it · a deadpan claim + a two-word contradiction ("The birds won.").
+   - **Turn menu:** escalation in 3-4 growing beats · a "Luckily ... / Unluckily ..." double line (used in bridge, cake AND emu: rest it) · a rule of three where the third breaks · a plan vs. what happened · a countdown or a count-up · a reversal (the hunter becomes the hunted) · the wrong person gets the blame · a cutaway to what someone else was doing at that moment.
+   - **Explainer menu (optional):** an everyday analogy (bridge: a kid on a swing; emu: spilled marbles) · a quick diagram-style beat · a "for scale" comparison · a myth-buster line (cake) · none: let the events explain.
+   - **Ending menu:** a callback twist (used in all three so far: rest it) · the consequence still felt today · a deadpan button line · a reveal of who it was · a "meanwhile" tag · a question back to the viewer · an absurd epilogue fact.
    - Never describe on screen what the viewer already sees.
+   - **Music brief** (in SCRIPT.md, approved with the script): genre / feel fitted to the setting (place, era, mood); the groove(s) from `audio/grooves.py`, the meter and tempo, the lead instruments and the bed, the room, the theme that comes back, and what plays the gag-word stings. March only when the story really marches; it was the default for the first three shorts and they sound alike because of it.
 3. **Voice** (`voice/make_voice.py` in the project, from `templates/voice/`).
    - Write the script as `voice/lines.json`, one entry per line (`lines_example.json` shows the format). `say` holds the spoken spelling when it differs from the script (years and numbers in words, a name respelled).
    - Run `scripts/py voice/make_voice.py`. It generates one take per line (Kokoro, offline), then transcribes every take and compares it with the script.
@@ -105,12 +105,14 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
    - Composer order: ink → lens pre → lens main → bloom → NEUTRAL tone map → grade (MSAA 4).
    - Every pixel parameter scales with output height / 1920.
 8. **Sound** (`audio/`: write the story's `score.py` and `fx.py`; the rest is engine). Run `scripts/py audio/mixdown.py`.
-   - `fx.py`: synthesized SFX on picture frames and words, with the `foley.py` helpers (beds, crowds, poofs, steps, camera whooshes ...). `score.py`: an original score with the `band.py` helpers (notes, chords, stabs, sparkles), ducked under the voice. Both call `start(seconds, seed)` first.
-   - **The band plays real recordings.** The score imports `sampled.py`, which has the same calls as `instruments.py` and plays them from the sample library: tuba, horns, trombone and trumpet stabs, flute (the fife line), glockenspiel, vibraphone, snare, clash cymbals, timpani, triangle, pizzicato strings. The whistlers, music box, pad and brushes have no sample and stay synthesized.
+   - `fx.py`: synthesized SFX on picture frames and words, with the `foley.py` helpers (beds, crowds, poofs, steps, camera whooshes ...) and the general generators in `sfx_gen.py` (creaks, clinks, rattles, whooshes, cracks, splashes, water, voices, nature). A sound only this story needs is written in its own `fx.py` (or a module next to it); `examples/bridge/audio/sfx_bridge.py` shows how, on the same primitives.
+   - `score.py`: an original score written from the **music brief** (step 2), ducked under the voice. Both call `start(seconds, seed)` first.
+   - **Grooves** (`grooves.py`): one-bar accompaniments, looped over a chord progression with `comp(b, name, t0, q, ["G", "Em", "C", "D7"], until=...)`: march (2/4 band), waltz (harp / pizz / strings), minuet (harpsichord), reel (fiddle-band drive, frame drum), bush (2/4 boom-chick, tambourine, woodblock), swing (walking bass, ride, piano), habanera / tango, shanty (6/8 stomp + claps), caravan (maqsum frame drum + drone), lullaby (harp), ragtime (stride piano). `GROOVES` lists each one's bar length, tempo range and a fitting lead. `room(name)` gives the reverb (hall, tavern, church, outdoor, studio): pick it per story too. A new groove for a new story goes into `grooves.py`.
+   - **The instruments are real recordings.** The score imports `sampled.py`. The march band (same calls as `instruments.py`): tuba, horns, trombone and trumpet stabs, flute (the fife line), glockenspiel, vibraphone, snare, clash cymbals, timpani, triangle, pizzicato strings. The rest of the installed packs: `bowed` (violin as a fiddle, violins, violas, cellos, contrabass, spiccato), `wind` (clarinet, oboe, bassoon, flute, recorder, ocarina, tenor sax, harmonica, muted trumpet, soft organ), `struck` (harp, harpsichord, upright piano, strumstick, marimba, xylophone, mbira, tubular bells, pizzicato strings), `perc` (woodblock, claves, cowbell, tambourine, shaker, sleigh bells, cajon, conga, claps, hi-hat, toms, bass drum, suspended cymbal, log drum, frame drum), and `strum` / `modelled` (banjo, steel and nylon guitar: the library's modelled strings, which need numba; without it they fall back to the sampled strumstick and say so). The whistlers, music box, pad and brushes stay synthesized. Use `notes(b, I.bowed, seq, t, q, vel, gain, pan, rev, kind="violin")` for a held tune.
    - Write velocities and beat times as before: `sampled.py` scales every note to the score's dynamics and starts slow-speaking notes early so they land on the beat (`Band.add` reads the note's `.lead`).
    - Held horn and stab notes switch to sustained takes by themselves, `brass(..., fall=-7)` drops the pitch (a band falling off a cliff, a sad trombone), and `hand_drum(low, vel)` is a frame drum for caravan or folk grooves.
    - A score that sets a gain per note instead of measuring each track (unlike `music.py`) sets `sampled.MATCH_SYNTH = True`: every note then keeps the level `instruments.py` would have given it, so the hand-set balance holds.
-   - New instrument for a new story: look it up in `core/audio/INSTRUMENTS.md` of the library, add a function to `sampled.py` next to the others, and keep to the `vsco2ce` and `vcsl` packs unless the user agrees to a download.
+   - New instrument for a new story: look it up in `core/audio/INSTRUMENTS.md` of the library; if it is in `vsco2ce` / `vcsl`, add its name to the matching family tuple in `sampled.py` (BOWED, WINDS, STRUCK, PERC). Any other pack is a download: ask the user first.
    - The voice gets a light compressor in `mixdown.py` (`compress` in dsp.py) and nothing else. Generated speech has tall peaks, and without it quiet word endings sink under the band.
    - Output: mix.wav (48 kHz, exact length), stems and cues.md. cues.md lists the recordings' credit lines: copy any CC BY line into the video description (the two default packs are CC0, so none is required).
    - Lock the picture's time constants before the sound is made. Any later timing change means re-running the sound.
@@ -124,11 +126,12 @@ The voice and the band use the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-
     - Mux with `-map 0:v:0 -map 1:a:0` (Remotion writes a silent audio track).
     - QA: `scripts/py scripts/short_qa.py final.mp4 out/<slug>/qa out/<slug>/shots.json` checks every frame for black, white, frozen and pop frames, plus loudness and sheets. `node scripts/shots.mjs` writes shots.json from story.ts (shots, crossfades, flash, planned cuts and kicks).
     - Fix anything it finds, then run a deep Opus audit.
-11. **Deliver.** Give the user the final mp4 (its full path, or a file-sending tool if the harness has one). Make sure every learning of this short is in `learnings/`, port reusable engine improvements to `templates/` (style check), commit, and offer `sh bin/sync.sh push`.
+11. **Deliver.** Give the user the final mp4 (its full path, or a file-sending tool if the harness has one). Add the short's line to `learnings/shorts.md` (devices, grooves, lead instruments, room), make sure every learning of this short is in `learnings/`, port reusable engine improvements to `templates/` (style check), commit, and offer `sh bin/sync.sh push`.
 
-## Final look values (bridge after 4 verifier rounds; all in `templates/engine/`)
+## Final look values (the style; first fitted on the bridge short over 4 verifier rounds; all in `templates/engine/`)
 Every new short gets them through its copy of `templates/engine/`: the look lives in these values, the story lives in
-story.ts / sets.ts / scenes.ts / roles.ts. Opus max scores at the end: colour day 7, golden 5-6,
+story.ts / sets.ts / scenes.ts / roles.ts. The targets are reference measurements; the numbers were tuned on bridge renders
+but belong to the style, not to a river or a town (lights.ts says which presets are measured and which story-made). Opus max scores at the end: colour day 7, golden 5-6,
 lighting 5-6, ink 6, textures 5-6, characters 7, depth 6-7, composition 6-7 (from 5/3/4/5/4/7/4/6 at the start).
 - **Light presets** (`lights.ts`, sun camera-relative and frozen per shot):
   - day: az 75 / el 48, lit [1.58,1.5,1.33], shade [.30,.29,.36], lift [.05,.06,.11] (cool tint ONLY in shade), sky

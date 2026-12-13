@@ -1,0 +1,19 @@
+[
+ {
+  "id": "l01",
+  "text": "Hello there, said the hero, holding a little red box."
+ },
+ {
+  "id": "l02",
+  "text": "It was a gift, wrapped in gold ribbon.",
+  "gap": 0.2
+ },
+ {
+  "id": "l03",
+  "text": "The whole street stopped to watch."
+ },
+ {
+  "id": "l04",
+  "text": "By evening, the box was still closed, and the two of them could not stop laughing."
+ }
+]

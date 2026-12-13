@@ -6,8 +6,8 @@
 
 Copy this file into the project's voice/ folder, next to lines.json:
 
-    [{"id": "l01", "text": "Seventy-four soldiers knocked down an iron bridge just by walking across it."},
-     {"id": "l02", "text": "It's 1831, and ...", "say": "It's eighteen thirty-one, and ...", "gap": 0.3}]
+    [{"id": "l01", "text": "<the hook line>"},
+     {"id": "l02", "text": "It's 1900, and ...", "say": "It's nineteen hundred, and ...", "gap": 0.3}]
 
   text   the line as written in the script
   say    what the voice is given, when it differs: numbers and years spelled out, a name respelled so it is said right

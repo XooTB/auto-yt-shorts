@@ -11,6 +11,7 @@ is how it travels: pull before a short, commit and push after (`sh bin/sync.sh`)
 | `audio.md` | Score, sampled band, effects, the mix |
 | `tech.md` | Engine and tooling gotchas (Remotion, three.js, renders, QA) |
 | `workflow.md` | How the user wants to work: approvals, previews, delivery |
+| `shorts.md` | One line per finished short: its story devices, groove, lead instruments, room (so the next one differs) |
 
 Rules:
 - One learning per line (a single "- " bullet, no wrapped lines), tagged (date, short). Add new lines at the end; git keeps both sides when two machines add lines (union merge), so never reflow or reorder existing lines.

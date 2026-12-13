@@ -27,7 +27,7 @@ cp "$T"/voice/make_voice.py "$DIR/voice/"; cp "$T"/voice/lines_example.json "$DI
 cp "$T"/scripts/* "$DIR/scripts/"; chmod +x "$DIR/scripts/py"
 cp "$T"/SCRIPT_example.md "$DIR/SCRIPT.md"
 esc() { printf '%s' "$1" | sed 's/[\/&|]/\\&/g'; }
-for f in "$DIR/short.json" "$DIR/src/Root.tsx"; do
+for f in "$DIR/short.json" "$DIR/src/Root.tsx" "$DIR/SCRIPT.md"; do
   sed -i "s|__SLUG__|$(esc "$SLUG")|g; s|__COMP__|$(esc "$COMP")|g; s|__TITLE__|$(esc "$TITLE")|g" "$f"
 done
 # node_modules: exactly the versions in package-lock.json (the tested engine). Link them from another project only if
