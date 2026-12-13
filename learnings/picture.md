@@ -30,3 +30,4 @@ One learning per line (a single "- " bullet, no wrapped lines), tagged (date, sh
 - (2026-12-13, rats) A rat (0.45 m card) is a dot in any wide shot; a gag that lives on the animal (the cut tail) must be told in medium / close shots, with the lens 1.5-2 m away at fov 30-40.
 - (2026-12-13, rats) A cut-off tail reads only as a short stub sticking out back and up, clear of the rump, with a white bandage; a red cut end reads as a fingernail, a plaster cross as a bone.
 - (2026-12-14, skill) Talking mouths come from the take's loudness (talk.ts, 4 levels, 1 frame early, no 1-frame flicker): the speaker must be in a medium shot or closer for the whole line, with no cut inside it, or the flap is invisible.
+- (2026-12-14, skill) Captions cover about 64-78 % of the frame height (over the lower bodies, as in the reference): keep faces, mouths of talking characters and gag props out of that band.

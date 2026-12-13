@@ -272,6 +272,13 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 - `const SHORT_FRAMES = TOTAL;`
 - `const Short: React.FC = () =>`
 
+## captions.tsx (engine internals: a story rarely calls these)
+- `type Word = [string, number, number, string, string?];` one spoken word: [as written, start s, end s, line id, speaker?] (the story's words.ts)
+- `type Caption = { text: string; a: number; b: number };` one caption on screen from frame `a` up to (not including) frame `b`
+- `const CAPTION =`
+- `const captionsOf = (words: Word[], fps: number): Caption[] =>` the captions of a film: words grouped 1-3 at a time (short words join their neighbour, a punctuation mark ends a caption, a line change always does), each shown from its first word's start until the next caption starts
+- `const Captions: React.FC<{ words: Word[] }> = ({ words }) =>` the caption layer (Short.tsx puts it on top). Off with inputProps `{ post: { captions: false } }` (set checks).
+
 ## Audio (audio/*.py; run with scripts/py)
 ### Grooves (grooves.py: `comp(b, "<groove>", t0, q, ["G", "Em", "C", "D7"], until=...)`; `room(name)` for the reverb)
 | groove | beats/bar | bpm | fitting lead |

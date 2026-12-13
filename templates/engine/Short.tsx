@@ -6,6 +6,7 @@
 // source; the grade is display-referred, so it comes after tone mapping. Every pixel-sized parameter is specified at
 // 1080x1920 and scaled with the output size, so stills at --scale 0.5 and the 1440x2560 final match.
 // Place changes crossfade by stacking a second canvas for the fade frames; the hook ends on a 4-frame white flash.
+// The burned-in captions (captions.tsx, from the story's words.ts) sit on top of everything.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, Audio, continueRender, delayRender, getInputProps, getRemotionEnvironment, staticFile, useCurrentFrame } from "remotion";
@@ -17,7 +18,9 @@ import { World } from "./world";
 import { InkPass, noInkFallback } from "./ink";
 import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
+import { Captions } from "./captions";
 import { TOTAL, FLASH_AT, SHOTS, layersAt, dofAt } from "../story";
+import { WORDS } from "../words";
 
 export const SHORT_FRAMES = TOTAL;
 
@@ -123,6 +126,7 @@ export const Short: React.FC = () => {
     <AbsoluteFill style={{ background: "#cfe3f2" }}>
       {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} alpha={l.alpha} />)}
       {flash > 0 && <AbsoluteFill style={{ background: "#ffffff", opacity: flash }} />}
+      <Captions words={WORDS} />
       {/* Studio preview only: the render stays silent and build.sh muxes audio/mix.wav (build.sh copies it to public/mix.wav) */}
       {getRemotionEnvironment().isStudio && <Audio src={staticFile("mix.wav")} />}
     </AbsoluteFill>

@@ -3,6 +3,7 @@
     <library>/.venv/bin/python voice/make_voice.py            generate, check, assemble
     <library>/.venv/bin/python voice/make_voice.py --keep     keep the line recordings in raw/, check and assemble again
     <library>/.venv/bin/python voice/make_voice.py --recorded take.wav    use your own recording instead
+    <library>/.venv/bin/python voice/make_voice.py --captions    only rewrite words.ts from words.json (after a hand fix)
 
 Copy this file into the project's voice/ folder, next to lines.json:
 
@@ -45,6 +46,8 @@ voice tier with `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, and
   5. talk.ts               the mouth tracks of the character lines (frame by frame, 0 shut .. 3 wide, from the take's
                            loudness), written into src/videos/<slug>/talk.ts (slug from ../short.json) for
                            engine/talk.ts talkAt(). Lines without a speaker have no track.
+  6. words.ts              the burned-in captions: the script's words as written in "text" (not "say"), each timed
+                           from words.json, into src/videos/<slug>/words.ts for engine/captions.tsx.
 """
 import difflib
 import json
@@ -358,21 +361,75 @@ def mouth_track(a):
     return "".join(str(int(v)) for v in q) + "0"
 
 
-def write_talk(tracks):
-    """talk.ts for engine/talk.ts: into the story folder (slug from ../short.json), else next to this file"""
+def story_dir():
+    """the story folder (slug from ../short.json), else this file's folder"""
     cfg = os.path.join(HERE, "..", "short.json")
-    dest = HERE
     if os.path.exists(cfg):
         slug = json.load(open(cfg, encoding="utf-8")).get("slug")
         d = os.path.join(HERE, "..", "src", "videos", slug or "")
         if slug and os.path.isdir(d):
-            dest = d
+            return d
+    return HERE
+
+
+def write_talk(tracks):
+    """talk.ts for engine/talk.ts: into the story folder (slug from ../short.json), else next to this file"""
+    dest = story_dir()
     body = ",\n".join(f'  {{ id: "{t["id"]}", speaker: "{t["speaker"]}", f0: {t["f0"]}, m: "{t["m"]}" }}' for t in tracks)
     with open(os.path.join(dest, "talk.ts"), "w", encoding="utf-8") as f:
         f.write("// STORY, written by voice/make_voice.py (do not edit by hand: run it again). Mouth tracks of the character lines.\n"
                 'import type { Talk } from "./engine/talk";\n'
                 f"export const TALK: Talk[] = [{chr(10) + body + chr(10) if tracks else ''}];\n")
     return os.path.normpath(os.path.join(dest, "talk.ts"))
+
+
+def caption_words(words, lines):
+    """the script's own words (text, not say / not what the checker heard) timed from words.json, for the burned-in
+    captions: per line the script words are aligned to the heard ones; a run that differs (\"1902\" heard as \"nineteen
+    oh two\", \"two-thirds\" as \"two thirds\") shares the heard run's time by length. [[w, s, e, line, speaker?], ...]"""
+    by = {L["id"]: L for L in lines}
+    out, ids = [], []
+    for w in words:                                    # line order as spoken
+        if w.get("line") not in ids:
+            ids.append(w.get("line"))
+    for lid in ids:
+        heard = [w for w in words if w.get("line") == lid]
+        L = by.get(lid)
+        sp = heard[0].get("speaker") if heard else None
+        if not L:                                      # no script for it (a recording): the heard words as they are
+            out += [[w["w"], w["s"], w["e"], lid or "", sp] for w in heard]
+            continue
+        said = L["text"].split()
+        a = [norm(t.replace("-", "")) for t in said]
+        b = [norm(w["w"].replace("-", "")) for w in heard]
+        prev = heard[0]["s"] if heard else 0.0
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if op == "equal":
+                for k in range(i2 - i1):
+                    h = heard[j1 + k]
+                    out.append([said[i1 + k], h["s"], h["e"], lid, sp]); prev = h["e"]
+            elif i2 > i1:                              # replace / insert: share the heard run (or a zero-length slot)
+                s0, e0 = (heard[j1]["s"], heard[j2 - 1]["e"]) if j2 > j1 else (prev, prev)
+                n = [max(1, len(t)) for t in said[i1:i2]]
+                t = s0
+                for k, c in enumerate(n):
+                    e = round(s0 + (e0 - s0) * sum(n[: k + 1]) / sum(n), 3)
+                    out.append([said[i1 + k], round(t, 3), e, lid, sp]); t = e
+                prev = e0
+    return out
+
+
+def write_captions(words, lines):
+    """words.ts for engine/captions.tsx: into the story folder, like talk.ts"""
+    dest = story_dir()
+    rows = caption_words(words, lines)
+    body = ",\n".join("  " + json.dumps([w, s, e, lid] + ([sp] if sp else []), ensure_ascii=False) for w, s, e, lid, sp in rows)
+    with open(os.path.join(dest, "words.ts"), "w", encoding="utf-8") as f:
+        f.write("// STORY, written by voice/make_voice.py (do not edit by hand: hand-fix voice/words.json, then make_voice.py --captions).\n"
+                "// The script's words with their times in voice.wav (s): the burned-in captions (engine/captions.tsx).\n"
+                'import type { Word } from "./engine/captions";\n'
+                f"export const WORDS: Word[] = [{chr(10) + body + chr(10) if rows else ''}];\n")
+    return os.path.normpath(os.path.join(dest, "words.ts"))
 
 
 def voices_of(lines):
@@ -482,6 +539,7 @@ def generated(keep):
     v = write_voice(np.concatenate(parts[:-1]))        # no pause after the last line
     json.dump(words, open(os.path.join(HERE, "words.json"), "w", encoding="utf-8"), indent=0, ensure_ascii=False)
     talk = write_talk(tracks)
+    print(f"captions: {write_captions(words, lines)}")
     report(v, words, timed)
     if tracks:
         print(f"character lines ({len(tracks)}), matched to the narrator's level; mouth tracks in {talk}:")
@@ -511,6 +569,7 @@ def recorded(path):
     segs, _ = model.transcribe(soxr.resample(v, SR, 16000, quality="HQ").astype(np.float32), beam_size=5, language="en", word_timestamps=True)
     words = [dict(w=w.word.strip(), s=round(w.start, 3), e=round(w.end, 3)) for s in segs for w in s.words]
     json.dump(words, open(os.path.join(HERE, "words.json"), "w", encoding="utf-8"), indent=0, ensure_ascii=False)
+    print(f"captions: {write_captions(words, [])} (the words as heard: fix their spelling in words.json, then --captions)")
     report(v, words)
     src = os.path.join(HERE, "lines.json")
     if not os.path.exists(src):
@@ -541,5 +600,9 @@ if __name__ == "__main__":
         recorded(args[1])
     elif args in ([], ["--keep"]):
         generated(keep=bool(args))
+    elif args == ["--captions"]:
+        ws = json.load(open(os.path.join(HERE, "words.json"), encoding="utf-8"))
+        src = os.path.join(HERE, "lines.json")
+        print(f"captions: {write_captions(ws, json.load(open(src, encoding='utf-8')) if os.path.exists(src) else [])}")
     else:
-        die("usage: make_voice.py [--keep] | --recorded take.wav", 2)
+        die("usage: make_voice.py [--keep] | --recorded take.wav | --captions", 2)
