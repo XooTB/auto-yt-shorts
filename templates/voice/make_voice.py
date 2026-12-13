@@ -12,7 +12,12 @@ Copy this file into the project's voice/ folder, next to lines.json:
   text   the line as written in the script
   say    what the voice is given, when it differs: numbers and years spelled out, a name respelled so it is said right
   asr    what the checker should expect to hear, when it keeps hearing a correct line as something else
-  gap    pause after the line in seconds (default GAP); voice / speed override VOICE / SPEED for one line
+  gap    pause after the line in seconds (default GAP, or TURN_GAP where the speaker changes); voice / speed override
+         VOICE / SPEED for one line
+  speaker  a character says this line in its own voice (the key scenes.ts uses for that character, e.g. "baker").
+         Without it the narrator says the line. The speaker's voice is the first "voice" given on one of its lines,
+         else CHAR_VOICE; give every speaker its own. Its mouth moves while it talks (talk.ts, below).
+  gain   dB added to this line after the level match (rarely needed)
 
 What it does, with the Lemo-Opuscar library's voice tools (default ~/lemo-opuscar, or LEMO_OPUSCAR_HOME; install its
 voice tier with `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, and run this with the library's venv Python):
@@ -21,9 +26,16 @@ voice tier with `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, and
                            run: fix it ("say", a comma, another speed, or "asr" if the line sounds right), run again.
                            Kokoro says the same text the same way every time, so only a change gives a new take.
                            The checker can be wrong too (homophones, a swallowed consonant): always listen first.
-  3. the lines are joined with their pauses into voice.wav (48 kHz mono, 24-bit, no processing: the mix compresses it)
-  4. words.json            every word with its start and end in voice.wav: [{"w", "s", "e", "line"}]. Hand-fix it
-                           where a word boundary is off: the whole picture and the mix are timed to this file.
+  3. the lines are joined with their pauses into voice.wav (48 kHz mono, 24-bit, no processing: the mix compresses it).
+     Stitching, so a character line sits in the narration without a bump: every character line is matched to the
+     narrator's speech level (another Kokoro voice can be several dB louder or softer), every take gets 5 ms fades
+     (no clicks at the joins), and a change of speaker gets a TURN_GAP pause (a beat for the comeback) unless the
+     line sets its own "gap".
+  4. words.json            every word with its start and end in voice.wav: [{"w", "s", "e", "line", "speaker"?}].
+                           Hand-fix it where a word boundary is off: the whole picture and the mix are timed to it.
+  5. talk.ts               the mouth tracks of the character lines (frame by frame, 0 shut .. 3 wide, from the take's
+                           loudness), written into src/videos/<slug>/talk.ts (slug from ../short.json) for
+                           engine/talk.ts talkAt(). Lines without a speaker have no track.
 """
 import difflib
 import json
@@ -33,6 +45,13 @@ import subprocess
 import sys
 
 VOICE = "am_michael"   # Kokoro voice: one steady male narrator (am_* American, bm_* British; a wrong name lists them all)
+CHAR_VOICE = "bm_george"  # default voice of a character line: it must sound clearly unlike the narrator (accent, pitch
+                          # or sex: bm_george / bm_lewis / bm_fable British men, af_bella / af_nicole / bf_emma women,
+                          # am_puck / am_fenrir other American men); never the narrator's voice
+TURN_GAP = 0.24        # pause where the speaker changes (narrator -> character -> narrator), unless the line sets "gap"
+FADE = 0.005           # fade in / out on every take (s): no click at a join
+FPS = 30               # the picture's frame rate (engine/timeline.ts) for the mouth tracks
+TALK_LEAD = 1          # the mouth opens this many frames before the sound (picture leads sound, like every reaction)
 SPEED = 1.2            # Kokoro speed; the style wants 3.5-4.1 words per second (the run prints what it got; 1.2 gives about 3.3)
 GAP = 0.18             # pause between lines (s); the style has almost no pauses
 LEAD = 0.07            # silence before the first word (the voice starts within the first 4 frames)
@@ -94,7 +113,96 @@ def report(v, words, lines=None):
               f"then listen: a faster voice swallows more consonants" if lines else ""))
     if lines:
         for L in lines:
-            print(f"  {L['id']} {L['t0']:6.2f}-{L['t1']:6.2f}  {L['text']}")
+            who = f"[{L['speaker']}] " if L.get("speaker") else ""
+            print(f"  {L['id']} {L['t0']:6.2f}-{L['t1']:6.2f}  {who}{L['text']}")
+
+
+def speech_db(a):
+    """the level of the speech in a take (dB): the mean power of its 10 ms frames within 30 dB of its loudest, so the
+    pauses and the word tails do not pull it down"""
+    import numpy as np
+    hop = SR // 100
+    fr = np.asarray(a, float)[: len(a) // hop * hop].reshape(-1, hop)
+    lev = 10 * np.log10((fr ** 2).mean(1) + 1e-12)
+    act = lev[lev > lev.max() - 30]
+    return float(10 * np.log10(np.mean(10 ** (act / 10)) + 1e-12))
+
+
+def fade(a):
+    import numpy as np
+    n = min(int(FADE * SR), len(a) // 2)
+    if n:
+        r = np.linspace(0.0, 1.0, n, dtype=np.float32)
+        a[:n] *= r
+        a[-n:] *= r[::-1]
+    return a
+
+
+MOUTH_DB = (-20, -11, -4)   # dB under the take's loud level where the mouth goes 0 -> 1 -> 2 -> 3
+
+
+def mouth_track(a):
+    """mouth level per picture frame for one take: 0 shut, 1 small, 2 open, 3 wide. The level follows the vowel band
+    (250-1800 Hz: vowels open the mouth, an "s" or "f" does not) in a 1.2-frame window around each frame, relative to
+    the take's own loud level (a quiet voice flaps as much as a loud one). One-frame flickers are removed (a mouth that
+    changes every frame looks like a buzz, not speech), and the track starts and ends shut. Tuned on Kokoro takes: a
+    snide line comes out about 30 % shut with levels 1-3 spread across the syllables."""
+    import numpy as np
+    from scipy import signal
+    sos = signal.butter(2, [250, 1800], btype="band", fs=SR, output="sos")
+    x = signal.sosfiltfilt(sos, np.asarray(a, float))
+    hop = SR / FPS
+    n = int(np.ceil(len(x) / hop)) + 1
+    lev = np.empty(n)
+    for f in range(n):
+        c = f * hop + hop / 2
+        s, e = int(max(0, c - 0.6 * hop)), int(min(len(x), c + 0.6 * hop))
+        lev[f] = 10 * np.log10((x[s:e] ** 2).mean() + 1e-12) if e > s else -120.0
+    top = np.percentile(lev[lev > lev.max() - 30], 95)
+    q = np.digitize(lev - top, MOUTH_DB)
+    pad = np.concatenate([[0], q, [0]])
+    q = np.array([sorted(pad[i: i + 3])[1] for i in range(len(q))])   # 3-frame median: no one-frame flicker
+    q[0] = 0
+    return "".join(str(int(v)) for v in q) + "0"
+
+
+def write_talk(tracks):
+    """talk.ts for engine/talk.ts: into the story folder (slug from ../short.json), else next to this file"""
+    cfg = os.path.join(HERE, "..", "short.json")
+    dest = HERE
+    if os.path.exists(cfg):
+        slug = json.load(open(cfg, encoding="utf-8")).get("slug")
+        d = os.path.join(HERE, "..", "src", "videos", slug or "")
+        if slug and os.path.isdir(d):
+            dest = d
+    body = ",\n".join(f'  {{ id: "{t["id"]}", speaker: "{t["speaker"]}", f0: {t["f0"]}, m: "{t["m"]}" }}' for t in tracks)
+    with open(os.path.join(dest, "talk.ts"), "w", encoding="utf-8") as f:
+        f.write("// STORY, written by voice/make_voice.py (do not edit by hand: run it again). Mouth tracks of the character lines.\n"
+                'import type { Talk } from "./engine/talk";\n'
+                f"export const TALK: Talk[] = [{chr(10) + body + chr(10) if tracks else ''}];\n")
+    return os.path.normpath(os.path.join(dest, "talk.ts"))
+
+
+def voices_of(lines):
+    """every line's voice: the narrator's VOICE, a speaker's own voice (the first one given on its lines, else CHAR_VOICE)"""
+    own = {}
+    for L in lines:
+        if L.get("speaker") and L.get("voice"):
+            own.setdefault(L["speaker"], L["voice"])
+    out = []
+    for L in lines:
+        sp = L.get("speaker")
+        out.append(L.get("voice") or (own.get(sp, CHAR_VOICE) if sp else VOICE))
+    used = {}
+    for L, v in zip(lines, out):
+        if L.get("speaker"):
+            used.setdefault(v, set()).add(L["speaker"])
+            if v == VOICE:
+                die(f"line {L['id']}: the speaker '{L['speaker']}' has the narrator's voice ({VOICE}); give it its own \"voice\"", 2)
+    for v, sps in used.items():
+        if len(sps) > 1:
+            print(f"note: speakers {', '.join(sorted(sps))} share the voice {v}: give each its own \"voice\" if they talk in the same short")
+    return out
 
 
 def generated(keep):
@@ -110,8 +218,8 @@ def generated(keep):
         die("two lines in lines.json share an id", 2)
     os.makedirs(RAW, exist_ok=True)
     # the tools read their own copy: "say" becomes the spoken text, and the checker expects it unless "asr" says otherwise
-    tts = [dict(id=L["id"], text=L.get("say", L["text"]), voice=L.get("voice", VOICE), speed=L.get("speed", SPEED),
-                **({"asr": L["asr"]} if "asr" in L else {})) for L in lines]
+    tts = [dict(id=L["id"], text=L.get("say", L["text"]), voice=v, speed=L.get("speed", SPEED),
+                **({"asr": L["asr"]} if "asr" in L else {})) for L, v in zip(lines, voices_of(lines))]
     tts_json = os.path.join(RAW, "tts_lines.json")
     json.dump(tts, open(tts_json, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     if not keep:
@@ -133,22 +241,43 @@ def generated(keep):
     if rc:
         die("the speech check could not run (see the message above). Nothing was assembled.", 2)
     heard = json.load(open(os.path.join(RAW, "words.json"), encoding="utf-8"))
-    parts, words, timed, t = [np.zeros(int(LEAD * SR), np.float32)], [], [], LEAD
+    takes = []
     for L in lines:
         a, sr = sf.read(os.path.join(RAW, L["id"] + ".wav"), dtype="float32")
         if a.ndim > 1:
             a = a.mean(1)
-        a = soxr.resample(a, sr, SR, quality="HQ").astype(np.float32) if sr != SR else a
-        d, gap = len(a) / SR, float(L.get("gap", GAP))
+        takes.append(soxr.resample(a, sr, SR, quality="HQ").astype(np.float32) if sr != SR else a.astype(np.float32))
+    # level match: every character line to the narrator's typical line (the narration itself is left as it is)
+    narr = [speech_db(a) for L, a in zip(lines, takes) if not L.get("speaker")]
+    ref = float(np.median(narr)) if narr else None
+    parts, words, timed, tracks, t = [np.zeros(int(LEAD * SR), np.float32)], [], [], [], LEAD
+    for i, (L, a) in enumerate(zip(lines, takes)):
+        sp = L.get("speaker")
+        g = (ref - speech_db(a) if sp and ref is not None else 0.0) + float(L.get("gain", 0.0))
+        a = fade(a * np.float32(10 ** (g / 20)))
+        nxt = lines[i + 1] if i + 1 < len(lines) else None
+        turn = nxt is not None and (nxt.get("speaker") or None) != (sp or None)
+        d, gap = len(a) / SR, float(L.get("gap", TURN_GAP if turn else GAP))
         for w, s, e in heard[L["id"]]:
             s, e = min(max(0.0, s), d), min(max(0.0, e), d)
-            words.append(dict(w=w, s=round(t + s, 3), e=round(t + max(s, e), 3), line=L["id"]))
-        timed.append(dict(id=L["id"], text=L["text"], t0=round(t, 3), t1=round(t + d, 3)))
+            words.append(dict(w=w, s=round(t + s, 3), e=round(t + max(s, e), 3), line=L["id"], **({"speaker": sp} if sp else {})))
+        timed.append(dict(id=L["id"], text=L["text"], t0=round(t, 3), t1=round(t + d, 3), speaker=sp, gain=g))
+        if sp:
+            tracks.append(dict(id=L["id"], speaker=sp, f0=int(round(t * FPS)) - TALK_LEAD, m=mouth_track(a)))
         parts += [a, np.zeros(int(gap * SR), np.float32)]
         t += d + gap
     v = write_voice(np.concatenate(parts[:-1]))        # no pause after the last line
     json.dump(words, open(os.path.join(HERE, "words.json"), "w", encoding="utf-8"), indent=0, ensure_ascii=False)
+    talk = write_talk(tracks)
     report(v, words, timed)
+    if tracks:
+        print(f"character lines ({len(tracks)}), matched to the narrator's level; mouth tracks in {talk}:")
+        for T in tracks:
+            L = next(x for x in timed if x["id"] == T["id"])
+            print(f"  {T['id']} {T['speaker']}: frames {T['f0']}-{T['f0'] + len(T['m']) - 1}, level {L['gain']:+.1f} dB, "
+                  f"mouth open {sum(c != '0' for c in T['m']) / len(T['m']):.0%} of the line")
+    else:
+        print("no character line (no \"speaker\" in lines.json): most shorts want one (SKILL.md, step 2)")
 
 
 def recorded(path):

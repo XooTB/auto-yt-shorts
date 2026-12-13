@@ -39,6 +39,7 @@ export type BirdOpts = {
   /** head turned to the lens (two eyes, short beak) */ face?: boolean;
   /** extra neck length (a lookout) */ tall?: number;
   /** beak open (squawk, honk, cluck) */ open?: boolean;
+  /** talking: mouth level 0-3 from engine/talk.ts talkAt (the beak opens on 1-3); undefined = not talking */ talk?: number;
   /** wings spread up (flapping, alarm) 0..1 */ flap?: number;
   /** the people's expressions (critterFace); `eye` is the older shorthand: calm = neutral, alert = stern, smug = smile_closed */ expr?: Expr; blink?: number;
   look?: BirdLook; light?: number;
@@ -54,7 +55,8 @@ const EYE2EXPR: Record<string, Expr> = { calm: "neutral", alert: "stern", smug: 
 /** a bird, side view, facing screen right, on a BIRD_W x BIRD_H canvas (feet on y = 890) */
 export const bird = (p: Pen, o: BirdOpts = {}) => {
   const L = o.look ?? EMU, lt = o.light ?? L0;
-  const { phase = 0, run = 0, peck = 0, eye = "calm", face = false, tall = 0, open = false, flap = 0, blink = 0 } = o;
+  const { phase = 0, run = 0, peck = 0, eye = "calm", face = false, tall = 0, flap = 0, blink = 0 } = o;
+  const open = (o.open ?? false) || (o.talk ?? 0) > 0;
   const expr: Expr = o.expr ?? EYE2EXPR[eye];
   const [R, B] = L.bodyR ?? [150, 104], legs = L.legs ?? 1, neckLen = (L.neckLen ?? 290) + tall, neckW = L.neckW ?? 50;
   const head = L.head ?? L.neck, beakL = L.beakL ?? 58, beakD = L.beakD ?? 13;
@@ -161,6 +163,7 @@ export type BeastLook = {
 };
 export type BeastOpts = {
   phase?: number; run?: number; expr?: Expr; blink?: number; open?: boolean;
+  /** talking: mouth level 0-3 from engine/talk.ts talkAt; undefined = not talking */ talk?: number;
   /** 0 = head level, 1 = head down to the ground (grazing, sniffing) */ graze?: number;
   /** head turned to the lens (two eyes, ears both sides), same body; only for `point` looks (rat) */ face?: boolean;
   look?: BeastLook; light?: number;
@@ -217,7 +220,8 @@ const taperPts = (pts: P2[], w0: number, w1: number): P2[] => {
 
 /** a pointed rodent head (RAT): head + snout as ONE teardrop outline (no seam), big round ears with pink insides,
  *  pink nose, whiskers, the people's eye + brow. Side view, or `face` = turned to the lens. */
-const pointHead = (p: Pen, L: BeastLook, hc: P2, hs: number, tilt: number, lt: number, face: boolean, expr: Expr, blink: number, open: boolean) => {
+const pointHead = (p: Pen, L: BeastLook, hc: P2, hs: number, tilt: number, lt: number, face: boolean, expr: Expr, blink: number, open: boolean, talk = 0) => {
+  const said = talk > 0 && !open;
   const th = thickAngle(lt), pink = L.tailCol ?? "#f0a2a4", nose = L.nose ?? "#e8848c", earCol = L.ear ?? L.body;
   const c = Math.cos(tilt), s = Math.sin(tilt), R2 = (dx: number, dy: number): P2 => [hc[0] + dx * c - dy * s, hc[1] + dx * s + dy * c];
   const disc = (e: P2, r: number, col: string, inner: boolean, rot: number) => {
@@ -242,7 +246,7 @@ const pointHead = (p: Pen, L: BeastLook, hc: P2, hs: number, tilt: number, lt: n
       if (L.whiskers) for (const k of [-1, 0, 1]) p.stroke([[tip[0] + d * hs * 0.2, tip[1] - 10 + k * 7], [tip[0] + d * hs * 0.95, tip[1] - 18 + k * 16]], 3);
     }
     p.ell(tip[0], tip[1] - 6, hs * 0.17, hs * 0.13, nose, 6);
-    if (open) { p.ell(tip[0], tip[1] + hs * 0.2, hs * 0.13, hs * 0.13, "#5a1e28", 5); p.poly([[tip[0] - 7, tip[1] + 8], [tip[0] + 7, tip[1] + 8], [tip[0] + 6, tip[1] + 22], [tip[0] - 6, tip[1] + 22]], "#fbfaf6", 3); }
+    if (open || said) { p.ell(tip[0], tip[1] + hs * 0.2, hs * 0.13, hs * 0.13, "#5a1e28", 5); p.poly([[tip[0] - 7, tip[1] + 8], [tip[0] + 7, tip[1] + 8], [tip[0] + 6, tip[1] + 22], [tip[0] - 6, tip[1] + 22]], "#fbfaf6", 3); }
     else p.stroke([[tip[0] - 9, tip[1] + 14], [tip[0], tip[1] + 9], [tip[0] + 9, tip[1] + 14]], 4);
     return;
   }
@@ -263,8 +267,8 @@ const pointHead = (p: Pen, L: BeastLook, hc: P2, hs: number, tilt: number, lt: n
   if (L.whiskers) for (const k of [-1, 0, 1]) p.stroke([[tip[0] - hs * 0.3, tip[1] + 4 + k * 5], [tip[0] + hs * 0.45, tip[1] - 6 + k * 16]], 3);
   disc(R2(-hs * 0.32, -hs * 0.8), hs * 0.42, earCol, true, -10);           // near ear, over the head (a cupped disc)
   const u = (2 * hs) / 100, eyeP = R2(hs * 0.28, -hs * 0.2), mo = R2(hs * (0.55 + sn * 0.5), hs * 0.42);
-  critterFace(p, eyeP[0], eyeP[1], u * 1.6, open && expr === "neutral" ? "shock" : expr, blink, L.body2, open ? mo : undefined, 0.6);
-  if (!open) p.stroke([[mo[0] - hs * 0.32, mo[1] - 2], [mo[0] + hs * 0.12, mo[1] - 6]], 5);
+  critterFace(p, eyeP[0], eyeP[1], u * 1.6, open && expr === "neutral" ? "shock" : expr, blink, L.body2, open || said ? mo : undefined, 0.6, said ? talk : undefined);
+  if (!open && !said) p.stroke([[mo[0] - hs * 0.32, mo[1] - 2], [mo[0] + hs * 0.12, mo[1] - 6]], 5);
 };
 const far2 = (c: string) => mul(c, [0.74, 0.73, 0.8]);
 /** a Pen whose outlines (poly / ell / limb / inkRing / line rims) are k times heavier; fills, eyes and strokes unchanged */
@@ -376,7 +380,8 @@ export const beast = (p0: Pen, o: BeastOpts = {}) => {
     for (let i = 0; i < 60; i++) { const a = (i / 60) * TWO, r = hs * 1.55 * (1 + 0.07 * Math.abs(Math.sin(a * 7))); ruff.push([hc[0] - hs * 0.15 + r * Math.cos(a), hc[1] + hs * 0.05 + r * Math.sin(a)]); }
     p.gradFill(ruff, L.mane, mul(L.mane, [0.8, 0.78, 0.78]), lt); p.inkRing(ruff, 10, th);
   }
-  if (L.point) { pointHead(p, L, hc, hs, rad(35 * graze + 8 * run), lt, face, expr, blink, open); return; }
+  const talk = o.talk ?? 0, said = talk > 0 && !open;
+  if (L.point) { pointHead(p, L, hc, hs, rad(35 * graze + 8 * run), lt, face, expr, blink, open, talk); return; }
   const tilt = rad(35 * graze + 8 * run), c = Math.cos(tilt), s = Math.sin(tilt);
   const R2 = (dx: number, dy: number): P2 => [hc[0] + dx * c - dy * s, hc[1] + dx * s + dy * c];
   const earCol = L.ear ?? L.body;
@@ -409,8 +414,8 @@ export const beast = (p0: Pen, o: BeastOpts = {}) => {
   // face: the people's eye + brow, mouth along the muzzle
   const u = (2 * hs) / 100;
   const eyeP = R2(hs * 0.3, -hs * 0.1), mo = R2(hs * 0.55 + sn * 0.45 + mrx * 0.2, hs * 0.32 + mry * 0.55);
-  critterFace(p, eyeP[0], eyeP[1], u * 1.7, open && expr === "neutral" ? "shock" : expr, blink, L.body2, open ? mo : undefined, 0.8);
-  if (!open) p.stroke([[mo[0] - mrx * 0.45, mo[1] - 4], [mo[0] + mrx * 0.25, mo[1] - 6]], 5);
+  critterFace(p, eyeP[0], eyeP[1], u * 1.7, open && expr === "neutral" ? "shock" : expr, blink, L.body2, open || said ? mo : undefined, 0.8, said ? talk : undefined);
+  if (!open && !said) p.stroke([[mo[0] - mrx * 0.45, mo[1] - 4], [mo[0] + mrx * 0.25, mo[1] - 6]], 5);
 };
 
 // ---------------------------------------------------------------- on the stage
