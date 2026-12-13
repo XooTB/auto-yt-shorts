@@ -38,7 +38,7 @@ def notes(b, fn, seq, t, q, vel=0.6, gain=1.0, p=0.0, rev=0.2, tr=0, gate=0.9, u
         if t >= until: break
         if m is not None:
             f = F(m + tr)
-            if fn in (I.fife, I.brass): y = fn(f, d * gate, vel, R, **kw)
+            if fn in (I.fife, I.brass) or getattr(fn, "held", False): y = fn(f, d * gate, vel, R, **kw)
             elif fn is I.pluck: y = fn(f, vel, R, **({"dur": max(0.25, d * 1.4), "bright": 0.85} | kw))
             else: y = fn(f, vel, R, **kw)
             b.add(y, t + R.normal(0, 0.003), gain, p, rev)

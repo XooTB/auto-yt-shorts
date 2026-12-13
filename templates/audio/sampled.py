@@ -232,3 +232,149 @@ def pluck(f, vel=0.7, r=None, dur=0.9, bright=0.5, pos=0.17):
     if not ON:
         return SY.pluck(f, vel, r, dur, bright, pos)
     return _note(PIZZ_BASS if _m(f) < 50 else PIZZ, f, dur, vel, like=lambda: SY.pluck(f, vel, r, dur, bright, pos))
+
+
+# ================================================================ beyond the march band
+# More of the installed vsco2ce + vcsl packs (all CC0), so a score can be a waltz, a reel, a swing, a tango, a
+# shanty, a minuet ... and not always the oompah band above. Names are the sampler's (core/audio/INSTRUMENTS.md in
+# the library). Same rules: velocity -> recorded layer + vel ** 1.2 level, notes carry `.lead` so they land on the
+# beat. Without the library each call falls back to the nearest synthesized voice of instruments.py (rough, but the
+# score still renders). Every family function takes `kind` = the sampler instrument name.
+# Functions that take a duration as their second argument are marked `.held` so band.notes() passes it.
+BOWED = ("violin", "violins", "violins_trem", "violas", "cellos", "contrabass")
+BOWED_SHORT = ("violins_spic", "cellos_spic")
+WINDS = ("clarinet", "oboe", "bassoon", "flute", "recorder", "ocarina", "tenor_sax", "tenor_sax_nv", "harmonica",
+         "trumpet_mute", "organ_soft", "vibraphone_bowed")
+WINDS_SHORT = ("clarinet_stac", "oboe_stac", "bassoon_stac", "flute_stac", "tenor_sax_stac")
+STRUCK = ("harp", "harpsichord", "upright", "strumstick", "marimba", "xylophone", "mbira", "tubular_bells", "hand_chimes",
+          "violins_pizz", "violin_pizz", "cellos_pizz", "contrabass_pizz", "violas_pizz", "dan_tranh")
+PERC = ("woodblock", "claves", "cowbell", "tambourine", "shaker", "sleighbells", "cajon", "conga", "claps", "hihat",
+        "toms", "snare2", "gran_cassa", "bass_drum", "sus_cymbal", "gong2", "log_drum", "frame_drum", "triangle")
+
+
+def _need(kind, allowed):
+    if kind not in allowed:
+        raise ValueError(f"sampled.py: {kind!r} is not one of {allowed}")
+
+
+def _level_held(y):
+    """level of a held note: its loudest 0.4 s (the march band's _level reads only the first 0.3 s, which makes a
+    slow-speaking soft bow or reed take look quiet and gets it boosted far too much)"""
+    y = np.asarray(y, float)
+    k = max(1, min(len(y), int(0.4 * SR)))
+    e = np.convolve(y ** 2, np.ones(k) / k, "valid")
+    return float(np.sqrt(e.max() + 1e-20))
+
+
+def _held(inst, f, dur, vel, like, tight=True, **kw):
+    if inst not in USED:
+        USED.append(inst)
+    m = _m(f)
+    vel = float(np.clip(vel, 0.02, 1.0))
+    y = S.note(inst, m, dur, vel, **kw).astype(float)
+    if MATCH_SYNTH:
+        y = y * (_level_held(like()) / _level_held(y))
+    else:
+        key = ("held", inst, round(m, 2), round(dur, 2))
+        if key not in _REF:
+            _REF[key] = _level_held(S.note(inst, m, dur, 0.8, **kw).astype(float))
+        y = y * (_REF[key] * (vel / 0.8) ** 1.2 / _level_held(y))
+    return _mark(y, tight)
+
+
+def _mark(y, tight):
+    out = y.view(Lead)
+    if tight:
+        k = int(0.005 * SR)
+        e = np.sqrt(np.convolve(y[: int(0.25 * SR)] ** 2, np.ones(k) / k, "same"))
+        out.lead = float(np.clip(np.argmax(e > 0.5 * e.max()) / SR - BEAT, 0.0, 0.09))
+    return out
+
+
+def bowed(f, dur, vel=0.6, r=None, kind="violins", attack=0.04, release=0.25):
+    """held string note: violin (a solo fiddle), violins, violins_trem, violas, cellos, contrabass;
+    violins_spic / cellos_spic for short bouncing bows (dur is then only the gate)"""
+    _need(kind, BOWED + BOWED_SHORT)
+    like = lambda: SY.pad([f], dur, vel, r, min(attack + 0.02, dur * 0.4), release, 1600.0, 0.0)
+    if not ON:
+        return SY.pluck(f, vel, r, max(dur, 0.25), 0.7) if kind in BOWED_SHORT else like()
+    if kind in BOWED_SHORT:
+        return _note(kind, f, dur, vel, like=like)
+    return _held(kind, f, dur, vel, like, tight=attack < 0.06, attack=attack, release=release)
+
+
+def wind(f, dur, vel=0.6, r=None, kind="clarinet", release=0.12):
+    """held reed / flute / free-reed note: clarinet, oboe, bassoon, flute, recorder, ocarina, tenor_sax(_nv),
+    harmonica, trumpet_mute, organ_soft, vibraphone_bowed; the *_stac kinds are short tongued notes"""
+    _need(kind, WINDS + WINDS_SHORT)
+    like = lambda: SY.fife(f, dur, vel, r, release)
+    if not ON:
+        return like()
+    if kind in WINDS_SHORT:
+        return _note(kind, f, dur, vel, like=like, release=release)
+    return _held(kind, f, dur, vel, like, release=release)
+
+
+def struck(f, vel=0.7, r=None, dur=1.2, kind="harp"):
+    """plucked / struck pitched note that rings out: harp, harpsichord, upright (piano), strumstick (a folk
+    dulcimer), marimba, xylophone, mbira, tubular_bells, hand_chimes, *_pizz strings, dan_tranh"""
+    _need(kind, STRUCK)
+    like = lambda: SY.pluck(f, vel, r, dur, 0.6)
+    if not ON:
+        return like()
+    return _note(kind, f, dur, vel, like=like)
+
+
+def perc(kind, var=None, vel=0.6, r=None, dur=None):
+    """unpitched hit. Variants (INSTRUMENTS.md): hihat closed/open/loose/pedal, toms high/low/high_mallet/low_mallet,
+    snare2 on/off/stick/taps, cajon bass/slap/tone, conga conga/quinto/tumba/muted, claps group/solo,
+    shaker down/up/slap, woodblock a/b/c, log_drum hi/lo, sus_cymbal hit/stick/bell/roll, gran_cassa hit/roll,
+    frame_drum large/small/large_muted/small_muted/hand, triangle open/muted/semi"""
+    _need(kind, PERC)
+    like = lambda: SY.snare(vel, r, 0.2 if dur is None else min(dur, 0.4), 1.4, 0.5)
+    if not ON:
+        return like()
+    return _hit(kind, var, vel, dur, like=like)
+
+
+_P = None
+
+
+def modelled(f, vel=0.7, r=None, dur=None, kind="banjo", **kw):
+    """physically modelled plucked string from the library's pluck.py (synthesis, no samples, no download):
+    banjo, acoustic_guitar (steel strings), nylon_guitar, upright_bass_pizz, harp, koto, pipa, shamisen, guqin.
+    kw goes to pluck.pluck (bend, vib, trem, damp, bright ...)"""
+    global _P
+    like = lambda: SY.pluck(f, vel, r, dur or 1.2, 0.8)
+    if not ON:
+        return like()
+    if _P is None:
+        try:
+            from core.audio import pluck as _P
+        except ImportError as e:   # pluck.py needs numba (the library's music tier); ask before installing it
+            _P = False
+            print(f"sampled.py: modelled strings unavailable ({e}); playing sampled stand-ins (strumstick / harp / "
+                  "pizzicato bass) instead.", file=sys.stderr, flush=True)
+    if _P is False:
+        sub = {"harp": "harp", "koto": "dan_tranh", "upright_bass_pizz": "contrabass_pizz"}.get(kind, "strumstick")
+        return struck(f, vel, r, dur or 1.0, sub)
+    y = np.asarray(_P.pluck(kind, _m(f), dur, vel, **kw), float)
+    return _shape(y, ("pluck:" + kind, round(_m(f), 2), dur), vel,
+                  lambda: np.asarray(_P.pluck(kind, _m(f), dur, 0.8, **kw), float), True, like)
+
+
+def strum(fs, vel=0.6, r=None, dur=None, kind="banjo", spread=0.022, up=False):
+    """a strummed chord on a modelled string instrument: fs = frequencies low to high (up = an upstroke)"""
+    order = list(fs)[::-1] if up else list(fs)
+    notes = [modelled(f, vel * (1 - 0.06 * i), r, dur, kind) for i, f in enumerate(order)]
+    n = max(len(y) for y in notes) + int(spread * SR * len(notes)) + 1
+    out = np.zeros(n)
+    for i, y in enumerate(notes):
+        k = int(i * spread * SR)
+        out[k:k + len(y)] += y
+    out = out.view(Lead)
+    out.lead = getattr(notes[0], "lead", 0.0)
+    return out
+
+
+bowed.held = wind.held = True
