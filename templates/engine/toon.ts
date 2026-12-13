@@ -504,6 +504,33 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     p.poly(bowl, null, ow);
     const [bx, by] = R([[cx + (side ? -10 * u : 0), yb + 0.5 * u]])[0];
     p.ell(bx, by, (side ? 0.4 : 0.56) * W, 0.04 * HH, shade(col, 0.85), ow * 0.8, 0, 360, deg); // brow ridge
+  } else if (o.hat === "peaked") { // officer's peaked service cap: wide flat top, coloured band, dark visor
+    const yb = crown + 0.28 * HH, col = o.cap ?? "#9a8a5e", band = o.trim ?? "#6a5a3a", deg = (a * 180) / Math.PI;
+    const body = R([...sag(yb, 0.44 * W).reverse(), [cx - 0.58 * W, yb - 0.3 * HH], [cx - 0.3 * W, yb - 0.4 * HH], [cx + 0.3 * W, yb - 0.4 * HH], [cx + 0.58 * W, yb - 0.3 * HH]]);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, 0.5 * W, 0.4);
+    p.clip(body, () => p.band(R([[cx - 0.6 * W, yb - 0.06 * HH], [cx + 0.6 * W, yb - 0.06 * HH]]), band, 0.12 * HH, 0.8 * u));
+    p.poly(body, null, ow);
+    const [gx, gy] = R([[cx, yb - 0.08 * HH]])[0];
+    p.ell(gx, gy, 0.08 * W, 0.07 * W, "#d9a441", ow * 0.6); // cap badge
+    const [bx, by] = R([[cx, yb + 2 * u]])[0];
+    p.ell(bx, by, 0.46 * W, 0.07 * HH, "#2a2420", ow, 0, 180, deg); // visor
+  } else if (o.hat === "slouch" || o.hat === "bush") { // Australian felt hat: dented crown, puggaree band, wide brim
+    // "slouch" pins the brim up on the wearer's left (screen right on a front card); "bush" keeps both sides down.
+    const yb = crown + 0.3 * HH, col = o.cap ?? "#b59a6a", band = o.trim ?? (o.hat === "slouch" ? "#7a6a4a" : "#4a3a2a"), deg = (a * 180) / Math.PI;
+    if (o.hat === "slouch") { // the pinned-up side flap stands behind the crown
+      const fl = R([[cx + 0.18 * W, yb + 0.02 * HH], [cx + 0.7 * W, yb + 0.02 * HH], [cx + 0.62 * W, yb - 0.46 * HH], [cx + 0.3 * W, yb - 0.38 * HH]]);
+      p.shadedFill(fl, mul(col, [0.92, 0.92, 0.92]), mul(col, SH_FELT), light, 0.3 * W, 0.4); p.poly(fl, null, ow);
+      const [rx, ry] = R([[cx + 0.42 * W, yb - 0.1 * HH]])[0];
+      p.ell(rx, ry, 0.07 * W, 0.07 * W, "#d9a441", ow * 0.6); // rising-sun badge
+    }
+    const [bx, by] = R([[cx, yb + 1 * u]])[0];
+    const brimR = o.hat === "slouch" ? 0.62 * W : 0.7 * W;
+    const brim = ellPts(bx - (o.hat === "slouch" ? 0.08 * W : 0), by, brimR, 0.09 * HH, 0, 360, deg, 40);
+    p.shadedFill(brim, col, mul(col, SH_FELT), light, brimR, 0.4); p.poly(brim, null, ow);
+    const body = R([...sag(yb, 0.4 * W).reverse(), [cx - 0.38 * W, yb - 0.3 * HH], [cx - 0.2 * W, yb - 0.4 * HH], [cx, yb - 0.34 * HH], [cx + 0.2 * W, yb - 0.4 * HH], [cx + 0.38 * W, yb - 0.3 * HH]]);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, 0.4 * W, 0.4);
+    p.clip(body, () => p.band(R([[cx - 0.5 * W, yb - 0.07 * HH], [cx + 0.5 * W, yb - 0.07 * HH]]), band, 0.11 * HH, 0.8 * u));
+    p.poly(body, null, ow);
   } else if (o.hat === "bonnet") {
     const [bx, by] = R([[cx + (side ? 6 * u : 0), crown + 0.16 * HH]])[0];
     p.arc(bx, by, 0.5 * W, 0.2 * HH, 200, 340, 7 * u, BONNET_BRIM);

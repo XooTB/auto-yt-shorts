@@ -4,7 +4,7 @@
 import { Pen, Outfit, shade } from "./engine/toon";
 
 // ---------------- outfits ----------------
-// hats: "hair" | "cap" | "wig" | "curls" | "bonnet" | "pouf" | "tricorne" | "toque" | "tophat" | "crown" | "fez" | "kufi" | "turban" | "turban_big" | "shako" | "shako_tall" | null
+// hats: "hair" | "cap" | "wig" | "curls" | "bonnet" | "pouf" | "tricorne" | "toque" | "tophat" | "crown" | "fez" | "kufi" | "turban" | "turban_big" | "shako" | "shako_tall" | "galea" | "slouch" | "bush" | "peaked" | null
 // build: "adult" | "stout" | "kid"
 export const HERO: Outfit = { jacket: "#3f6fb5", pants: "#3b3f52", boots: "#4a3426", hat: "cap", cap: "#e2453c", skin: "#f5d0b0" };
 export const FRIEND: Outfit = { jacket: "#d9a441", dress: "#d9a441", pants: "#3b3f52", boots: "#5a3b2a", hat: "bonnet", skin: "#ecc09a", build: "adult" };
