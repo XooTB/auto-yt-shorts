@@ -1,7 +1,11 @@
 #!/bin/sh
 # Start a new short from the skill's templates: each short gets its OWN COPY of the engine (no shared import), so an
 # engine change later can never change how an old short renders.
-#   sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>" [<existing project to hard-link node_modules from>]
+#   sh bin/new_short.sh [--example] <project-dir> <slug> <CompName> "<Title>" [<existing project to hard-link node_modules from>]
+# The story files a new short always rewrites (story.ts, sets.ts, scenes.ts, roles.ts, audio/score.py, audio/fx.py,
+# SCRIPT.md, voice/lines.json) are NOT put in place: their starters go to starter/ for reference, so the real files are
+# written fresh (an agent's write tool refuses to overwrite a file it has not read). The project does not type-check
+# until those files exist. --example keeps the small working example in place instead (template tests, style check).
 # e.g. sh bin/new_short.sh ../shorts/great-molasses molasses MolassesShort "The Great Molasses Flood"
 # Without the last argument, node_modules come from NODE_MODULES_FROM in the machine config (bin/machine.sh).
 # Layout made:
@@ -11,7 +15,8 @@
 #   audio/   engine: dsp, instruments, sampled, sfx_gen, band, foley, mixdown   story: score.py, fx.py
 #   voice/   make_voice.py + lines.json      scripts/  stills, shots, QA, sheets
 set -e
-[ $# -ge 4 ] || { sed -n 2,6p "$0"; exit 1; }
+EXAMPLE=0; [ "${1:-}" = "--example" ] && { EXAMPLE=1; shift; }
+[ $# -ge 4 ] || { sed -n 2,10p "$0"; exit 1; }
 K=$(cd "$(dirname "$0")/.." && pwd); T=$K/templates
 . "$T/scripts/machine.sh"
 DIR=$1; SLUG=$2; COMP=$3; TITLE=$4; FROM=${5:-${NODE_MODULES_FROM:-}}
@@ -26,8 +31,16 @@ cp "$T"/audio/*.py "$DIR/audio/"
 cp "$T"/voice/make_voice.py "$DIR/voice/"; cp "$T"/voice/lines_example.json "$DIR/voice/lines.json"
 cp "$T"/scripts/* "$DIR/scripts/"; chmod +x "$DIR/scripts/py"
 cp "$T"/SCRIPT_example.md "$DIR/SCRIPT.md"
+if [ $EXAMPLE = 0 ]; then
+  mkdir -p "$DIR/starter"
+  for f in story sets scenes roles; do mv "$DIR/src/videos/$SLUG/$f.ts" "$DIR/starter/$f.ts.txt"; done
+  mv "$DIR/audio/score.py" "$DIR/starter/score.py.txt"; mv "$DIR/audio/fx.py" "$DIR/starter/fx.py.txt"
+  mv "$DIR/voice/lines.json" "$DIR/starter/lines_example.json"
+  mv "$DIR/SCRIPT.md" "$DIR/starter/SCRIPT_template.md"
+fi
 esc() { printf '%s' "$1" | sed 's/[\/&|]/\\&/g'; }
-for f in "$DIR/short.json" "$DIR/src/Root.tsx" "$DIR/src/Sheet.tsx" "$DIR/SCRIPT.md"; do
+for f in "$DIR/short.json" "$DIR/src/Root.tsx" "$DIR/src/Sheet.tsx" "$DIR/SCRIPT.md" "$DIR/starter/SCRIPT_template.md"; do
+  [ -f "$f" ] || continue
   sed -i "s|__SLUG__|$(esc "$SLUG")|g; s|__COMP__|$(esc "$COMP")|g; s|__TITLE__|$(esc "$TITLE")|g" "$f"
 done
 # node_modules: exactly the versions in package-lock.json (the tested engine). Link them from another project only if
@@ -41,3 +54,4 @@ else
   echo "node_modules: installed with npm ci"
 fi
 echo "new short: $DIR (composition $COMP, story in src/videos/$SLUG/)"
+[ $EXAMPLE = 1 ] || echo "write fresh: SCRIPT.md, voice/lines.json, src/videos/$SLUG/{story,sets,scenes,roles}.ts, audio/{score,fx}.py (starters in starter/; engine API in src/videos/$SLUG/engine/API.md)"

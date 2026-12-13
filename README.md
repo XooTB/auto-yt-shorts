@@ -24,6 +24,7 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 | `templates/scripts/` | Stills, shots.json for QA, side-by-side sheets and frame-by-frame QA helpers |
 | `examples/cake/` | The full story files of "Let Them Eat Brioche" (61 s) on this engine |
 | `examples/bridge/` | The original source of "The Bridge That Fell for a Song", before the engine split |
+| `references/machines.md`, `music.md`, `look.md` | Detail moved out of SKILL.md: machines / sync / sound tools, the music toolkit, the locked look values and the look-match loop |
 | `references/STYLE_BIBLE.md` | The script and visual formula measured from 20 reference shorts |
 | `references/reports/` | Seven measured reports: motion, depth, textures, characters, lighting, outlines, grade |
 | `references/frames/` | 38 full-size reference frames (540x960) to compare your frames against |
@@ -33,7 +34,7 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 1. Copy this folder to `~/.claude/skills/cartoon-3d-short/` (clone it there, or download the ZIP).
 2. You need [Remotion](https://www.remotion.dev/) with `@remotion/three`, plus Node, Python 3 and ffmpeg.
 3. Run `sh bin/machine.sh`: it writes this machine's settings and lists anything missing.
-4. For the voice and the sampled band, install the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library with its voice tier and the `vsco2ce` and `vcsl` sample packs (see "Sound tools" in `SKILL.md`). Without it the band is synthesized and you bring your own voice recording.
+4. For the voice and the sampled band, install the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library with its voice tier and the `vsco2ce` and `vcsl` sample packs (see `references/machines.md`). Without it the band is synthesized and you bring your own voice recording.
 5. In Claude Code, say: *"Use the cartoon short skill and make a short about …"*.
 
 Claude then follows `SKILL.md`: topic and facts, then script, then the voice (generated and checked line by line), then the shot plan in `story.ts`, then stills, then renders. Agents check your frames against the reports and the frames, and you get the final 2K render and sound mix.

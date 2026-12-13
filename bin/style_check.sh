@@ -15,6 +15,7 @@ for a in "$@"; do case $a in
   --update) MODE=update;; --picture) DO_SND=0;; --sound) DO_PIC=0;;
   *) sed -n 2,10p "$0"; exit 2;; esac; done
 . "$K/templates/scripts/machine.sh"
+node "$K/bin/api_doc.mjs" --check || echo "(not a style failure, but commit an up-to-date API.md with the engine change)"
 C=${XDG_CACHE_HOME:-$HOME/.cache}/cartoon-3d-shorts/style-check
 BASE=$C/base; RUN=$C/run
 FRAMES=$(cat "$K/style-lock/frames.txt")

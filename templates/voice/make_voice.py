@@ -31,6 +31,15 @@ voice tier with `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, and
      narrator's speech level (another Kokoro voice can be several dB louder or softer), every take gets 5 ms fades
      (no clicks at the joins), and a change of speaker gets a TURN_GAP pause (a beat for the comeback) unless the
      line sets its own "gap".
+     Before a line counts as DIFF, three things are tried by themselves (each one is printed):
+       a. a fairer comparison: numbers in any spelling (1932 / nineteen thirty-two, 10,000 / ten thousand, 1902 /
+          nineteen oh two), British / American spellings, and the line's "text" as well as its "say" respelling
+          ("ee-mews" heard as "emus" is right). So "asr" is only needed for a real mishearing.
+       b. a second opinion from a bigger speech model already on this machine (WHISPER_RECHECK: a model name, empty =
+          the best cached one of large-v3-turbo / medium.en / small.en / small, "off" = none; never downloads).
+       c. (not with --keep) a slower take: up to RETRIES times the line is generated again SPEED_STEP slower (not
+          below MIN_SPEED) and checked again; the speed that passed is written into lines.json.
+     Only a line that fails all three stops the run.
   4. words.json            every word with its start and end in voice.wav: [{"w", "s", "e", "line", "speaker"?}].
                            Hand-fix it where a word boundary is off: the whole picture and the mix are timed to it.
   5. talk.ts               the mouth tracks of the character lines (frame by frame, 0 shut .. 3 wide, from the take's
@@ -56,6 +65,13 @@ SPEED = 1.2            # Kokoro speed; the style wants 3.5-4.1 words per second 
 GAP = 0.18             # pause between lines (s); the style has almost no pauses
 LEAD = 0.07            # silence before the first word (the voice starts within the first 4 frames)
 PACE = (3.5, 4.1)
+MIN_SPEED = 1.1        # a failing line is retried slower, down to this speed
+SPEED_STEP = 0.08      # how much slower each retry is
+RETRIES = 2            # slower takes per failing line before the run stops
+RECHECK_MODELS = [("large-v3-turbo", "models--mobiuslabsgmbh--faster-whisper-large-v3-turbo"),
+                  ("medium.en", "models--Systran--faster-whisper-medium.en"),
+                  ("small.en", "models--Systran--faster-whisper-small.en"),
+                  ("small", "models--Systran--faster-whisper-small")]
 SR = 48000
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,6 +94,182 @@ def tool(name):
 
 def norm(w):
     return re.sub(r"[^a-z0-9']", "", w.lower())
+
+
+# ---------------- a fairer speech check ----------------
+_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = "x x twenty thirty forty fifty sixty seventy eighty ninety".split()
+_SPELL = {"defence": "defense", "offence": "offense", "colour": "color", "colours": "colors", "honour": "honor", "favour": "favor",
+          "favourite": "favorite", "harbour": "harbor", "armour": "armor", "labour": "labor", "neighbour": "neighbor",
+          "neighbours": "neighbors", "rumour": "rumor", "metre": "meter", "metres": "meters", "centre": "center", "theatre": "theater",
+          "grey": "gray", "programme": "program", "travelled": "traveled", "travelling": "traveling", "cheque": "check",
+          "jewellery": "jewelry", "plough": "plow", "mould": "mold", "realise": "realize", "realised": "realized",
+          "organise": "organize", "organised": "organized", "apologise": "apologize", "ok": "okay", "mr": "mister", "mrs": "missus",
+          "dr": "doctor", "st": "saint", "vs": "versus", "percent": "per cent"}
+
+
+def _say99(n):
+    return [_ONES[n]] if n < 20 else [_TENS[n // 10]] + ([_ONES[n % 10]] if n % 10 else [])
+
+
+def _cardinal(n):
+    """an integer in words: 10000 -> ten thousand, 105 -> one hundred five ('and' is dropped on both sides)"""
+    if n < 100:
+        return _say99(n)
+    for big, name in ((10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand"), (100, "hundred")):
+        if n >= big:
+            return _cardinal(n // big) + [name] + (_cardinal(n % big) if n % big else [])
+    return []
+
+
+def _readings(tok):
+    """the ways a number written in digits can be said: 1932 -> nineteen thirty two / one thousand nine hundred ...;
+    1902 -> nineteen oh two / nineteen hundred two; 3.5 -> three point five"""
+    if re.fullmatch(r"\d+\.\d+", tok):
+        a, b = tok.split(".")
+        return [_cardinal(int(a)) + ["point"] + [_ONES[int(c)] for c in b]]
+    n = int(tok)
+    out = [_cardinal(n)]
+    if 1000 <= n <= 2099 and len(tok) == 4:
+        hi, lo = divmod(n, 100)
+        if lo == 0:
+            out.append(_say99(hi) + ["hundred"])
+        elif lo < 10:
+            out += [_say99(hi) + ["oh", _ONES[lo]], _say99(hi) + ["hundred", _ONES[lo]], _say99(hi) + ["o", _ONES[lo]]]
+        else:
+            out.append(_say99(hi) + _say99(lo))
+    if len(tok) > 1 and tok.startswith("0"):
+        out.append(["oh" if c == "0" else _ONES[int(c)] for c in tok])
+    return out
+
+
+def _variants(text, cap=256):
+    """every word sequence a line can be said as: lower case, no punctuation, hyphens split, 'and' after 'hundred'
+    dropped, British spellings folded, each number in every reading"""
+    t = text.lower().replace("\u2019", "'").replace("'", "").replace("-", " ").replace("%", " percent ")
+    t = re.sub(r"(?<=\d),(?=\d{3})", "", t)                      # 10,000 -> 10000
+    seqs = [[]]
+    for raw in t.split():
+        m = re.fullmatch(r"\W*(\d+(?:\.\d+)?)(st|nd|rd|th|s)?\W*", raw)
+        if m and not m.group(2):
+            seqs = [s + r for s in seqs for r in _readings(m.group(1))][:cap]
+            continue
+        w = re.sub(r"[^a-z0-9]", "", raw)
+        if not w:
+            continue
+        w = _SPELL.get(w, w)
+        for part in w.split():
+            seqs = [s + [part] for s in seqs]
+    clean = []
+    for s in seqs:
+        o = []
+        for w in s:
+            if not (w == "and" and o and o[-1] in ("hundred", "thousand")):
+                o.append(w)
+        clean.append(" ".join(o))
+    return set(clean)
+
+
+def same_line(heard, *wants):
+    """True when what the checker heard is one way of saying any of the wanted texts"""
+    h = _variants(heard)
+    return any(h & _variants(w) for w in wants if w)
+
+
+_ROW = re.compile(r"^(OK  |DIFF) (\S+) \| (.*?) \u2192 (.*?)(?:   \((.*)\))?$")
+
+
+def run_check(tts, folder, model=None, quiet=False):
+    """asr_check.py on the takes in folder: {id: (passed, heard)} plus the exit code; words.json lands in folder"""
+    env = dict(os.environ)
+    if model:
+        env["WHISPER_MODEL"] = model
+        env.setdefault("HF_HUB_OFFLINE", "1")
+    js = os.path.join(folder, "tts_lines.json")
+    json.dump(tts, open(js, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    p = subprocess.run([sys.executable, tool("asr_check.py"), js, folder, "--lang", "en"], env=env, capture_output=True, text=True)
+    if p.returncode not in (0, 1):
+        sys.stdout.write(p.stdout); sys.stderr.write(p.stderr)
+        return None, p.returncode
+    res = {}
+    for row in p.stdout.splitlines():
+        m = _ROW.match(row)
+        if m:
+            res[m.group(2)] = (m.group(1) == "OK  ", m.group(4))
+        elif not quiet and row.strip() and not row.startswith("mismatches:"):
+            print(row)
+    return res, p.returncode
+
+
+def cached_recheck(primary):
+    """the bigger speech model for a second opinion: WHISPER_RECHECK, else the best one already downloaded"""
+    want = os.environ.get("WHISPER_RECHECK", "").strip()
+    if want.lower() == "off":
+        return None
+    if want:
+        return want if want != primary else None
+    hub = os.path.join(os.environ.get("HF_HOME") or os.path.expanduser("~/.cache/huggingface"), "hub")
+    for name, d in RECHECK_MODELS:
+        if name != primary and os.path.isdir(os.path.join(hub, d)):
+            return name
+    return None
+
+
+def check_lines(lines, tts, ids, keep_words):
+    """check the takes of `ids` in raw/: the speech check, then the fairer comparison, then a bigger model.
+    Returns the ids that still fail; words of passing lines are merged into raw/words.json."""
+    import shutil
+    by = {L["id"]: L for L in lines}
+    sub = [x for x in tts if x["id"] in ids]
+    full = set(ids) == {x["id"] for x in tts}
+    folder = RAW if full else os.path.join(RAW, "_check")
+    if not full:
+        shutil.rmtree(folder, ignore_errors=True); os.makedirs(folder)
+        for i in ids:
+            shutil.copy(os.path.join(RAW, i + ".wav"), folder)
+    res, rc = run_check(sub, folder)
+    if res is None:
+        die("the speech check could not run (see the message above). Nothing was assembled.", 2)
+    words = json.load(open(os.path.join(folder, "words.json"), encoding="utf-8"))
+    bad = []
+    for x in sub:
+        i = x["id"]
+        ok, heard = res.get(i, (False, ""))
+        L = by[i]
+        if not ok and same_line(heard, L.get("asr"), L["text"], L.get("say")):
+            print(f"OK~  {i} | {L['text']} \u2192 {heard}   (same words, numbers or spelling written differently)")
+            ok = True
+        elif ok:
+            print(f"OK   {i} | {L['text']}")
+        else:
+            print(f"DIFF {i} | {L.get('asr') or L.get('say') or L['text']} \u2192 {heard}")
+        if ok:
+            keep_words[i] = words[i]
+        else:
+            bad.append(i)
+    primary = os.environ.get("WHISPER_MODEL") or "base.en"
+    big = cached_recheck(primary) if bad else None
+    if big:
+        print(f"second opinion on {', '.join(bad)} with the bigger model {big} ...")
+        folder2 = os.path.join(RAW, "_recheck")
+        shutil.rmtree(folder2, ignore_errors=True); os.makedirs(folder2)
+        for i in bad:
+            shutil.copy(os.path.join(RAW, i + ".wav"), folder2)
+        res2, _ = run_check([x for x in sub if x["id"] in bad], folder2, model=big, quiet=True)
+        if res2 is not None:
+            w2 = json.load(open(os.path.join(folder2, "words.json"), encoding="utf-8"))
+            still = []
+            for i in bad:
+                ok, heard = res2.get(i, (False, ""))
+                L = by[i]
+                ok = ok or same_line(heard, L.get("asr"), L["text"], L.get("say"))
+                print(f"{'OK  ' if ok else 'DIFF'} {i} ({big}) \u2192 {heard}")
+                if ok:
+                    keep_words[i] = w2[i]
+                else:
+                    still.append(i)
+            bad = still
+    return bad
 
 
 def write_voice(v):
@@ -218,8 +410,10 @@ def generated(keep):
         die("two lines in lines.json share an id", 2)
     os.makedirs(RAW, exist_ok=True)
     # the tools read their own copy: "say" becomes the spoken text, and the checker expects it unless "asr" says otherwise
-    tts = [dict(id=L["id"], text=L.get("say", L["text"]), voice=v, speed=L.get("speed", SPEED),
-                **({"asr": L["asr"]} if "asr" in L else {})) for L, v in zip(lines, voices_of(lines))]
+    voices = voices_of(lines)
+    mk = lambda L, v: dict(id=L["id"], text=L.get("say", L["text"]), voice=v, speed=L.get("speed", SPEED),
+                           **({"asr": L["asr"]} if "asr" in L else {}))
+    tts = [mk(L, v) for L, v in zip(lines, voices)]
     tts_json = os.path.join(RAW, "tts_lines.json")
     json.dump(tts, open(tts_json, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     if not keep:
@@ -231,16 +425,35 @@ def generated(keep):
     missing = [i for i in ids if not os.path.exists(os.path.join(RAW, i + ".wav"))]
     if missing:
         die(f"no recording in raw/ for {', '.join(missing)}: run again without --keep", 2)
-    rc = subprocess.run([sys.executable, tool("asr_check.py"), tts_json, RAW, "--lang", "en"]).returncode
-    if rc == 1:
-        die("the lines marked DIFF above were not said as written. Listen to raw/<id>.wav, then fix the line in lines.json: "
+    heard = {}
+    bad = check_lines(lines, tts, ids, heard)
+    # slower takes for the lines that still fail (Kokoro swallows consonants when it is fast)
+    for _ in range(0 if keep else RETRIES):
+        slow = [i for i in bad if float(next(L for L in lines if L["id"] == i).get("speed", SPEED)) - SPEED_STEP >= MIN_SPEED - 1e-9]
+        if not slow:
+            break
+        for L in lines:
+            if L["id"] in slow:
+                old_sp = float(L.get("speed", SPEED))
+                L["speed"] = round(old_sp - SPEED_STEP, 2)
+                print(f"retry {L['id']} slower: speed {old_sp:g} -> {L['speed']:g}")
+        tts = [mk(L, v) for L, v in zip(lines, voices)]
+        json.dump(tts, open(tts_json, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        sub_json = os.path.join(RAW, "tts_retry.json")
+        json.dump([x for x in tts if x["id"] in slow], open(sub_json, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        if subprocess.run([sys.executable, tool("tts.py"), sub_json, RAW]).returncode:
+            die("the voice was not generated (see the message above)", 2)
+        fixed = set(slow) - set(check_lines(lines, tts, slow, heard))
+        bad = [i for i in bad if i not in fixed]
+        if fixed:                                      # keep the speed that passed, so the next run makes the same take
+            json.dump(lines, open(src, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            print(f"lines.json: new speed kept for {', '.join(sorted(fixed))}")
+    json.dump(heard, open(os.path.join(RAW, "words.json"), "w", encoding="utf-8"), indent=0, ensure_ascii=False)
+    if bad:
+        die(f"{', '.join(bad)} still differ after the fairer comparison, a second model and slower takes. Listen to raw/<id>.wav, then fix the line in lines.json: "
             "\"say\" (spell a number or a name the way it sounds), a comma, another \"speed\"; or, if it sounds right and the "
-            "checker mishears it, put what the checker should hear in \"asr\". Then run again (--keep when only \"asr\" changed). "
-            "The default checker model is small and mishears homophones; WHISPER_MODEL=small.en is more accurate "
-            "(about 480 MB, downloaded on first use). Nothing was assembled.")
-    if rc:
-        die("the speech check could not run (see the message above). Nothing was assembled.", 2)
-    heard = json.load(open(os.path.join(RAW, "words.json"), encoding="utf-8"))
+            "checker mishears it, put what the checker hears in \"asr\". Then run again (--keep when only \"asr\" changed). "
+            "Nothing was assembled.")
     takes = []
     for L in lines:
         a, sr = sf.read(os.path.join(RAW, L["id"] + ".wav"), dtype="float32")

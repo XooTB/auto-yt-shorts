@@ -14,6 +14,7 @@ SCALE=${SCALE:-1.3333333333333333}   # exactly 4/3: 1440x2560
 TMPDIR=${REMOTION_TMP:+$REMOTION_TMP/$SLUG}; TMPDIR=${TMPDIR:-$PWD/out/remotion-tmp}
 export TMPDIR TEMP="$TMPDIR" TMP="$TMPDIR"; mkdir -p "$TMPDIR" "out/$SLUG"
 if [ "${VOICE:-0}" = "1" ] || [ ! -f voice/voice.wav ]; then "$PY" voice/make_voice.py; fi
+node scripts/framing.mjs > "out/$SLUG/framing.txt" || echo "framing: findings in out/$SLUG/framing.txt (TALK / OFF lines: check them)"
 "$PY" audio/mixdown.py
 mkdir -p public && cp audio/mix.wav public/mix.wav   # Studio preview plays this copy (Studio ignores symlinks)
 npx remotion render src/index.ts "$COMP" "out/$SLUG/video.mp4" --codec h264 --crf 16 --scale "$SCALE" --gl="$GL" --concurrency "$WORKERS" --log=error
