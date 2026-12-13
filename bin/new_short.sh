@@ -19,7 +19,7 @@ DIR=$1; SLUG=$2; COMP=$3; TITLE=$4; FROM=${5:-${NODE_MODULES_FROM:-}}
 case $SLUG in *[!a-z0-9_]*|"") echo "slug: lowercase letters, digits, _ only"; exit 1;; esac
 mkdir -p "$DIR/src/videos/$SLUG/engine" "$DIR/audio" "$DIR/voice" "$DIR/scripts" "$DIR/public" "$DIR/out"
 cp "$T"/project/package.json "$T"/project/package-lock.json "$T"/project/tsconfig.json "$T"/project/build.sh "$T"/project/short.json "$T"/project/.gitignore "$DIR/"
-cp "$T"/project/src/index.ts "$T"/project/src/Root.tsx "$DIR/src/"
+cp "$T"/project/src/index.ts "$T"/project/src/Root.tsx "$T"/project/src/Sheet.tsx "$DIR/src/"
 cp "$T"/engine/* "$DIR/src/videos/$SLUG/engine/"
 cp "$T"/story/*.ts "$DIR/src/videos/$SLUG/"
 cp "$T"/audio/*.py "$DIR/audio/"
@@ -27,7 +27,7 @@ cp "$T"/voice/make_voice.py "$DIR/voice/"; cp "$T"/voice/lines_example.json "$DI
 cp "$T"/scripts/* "$DIR/scripts/"; chmod +x "$DIR/scripts/py"
 cp "$T"/SCRIPT_example.md "$DIR/SCRIPT.md"
 esc() { printf '%s' "$1" | sed 's/[\/&|]/\\&/g'; }
-for f in "$DIR/short.json" "$DIR/src/Root.tsx" "$DIR/SCRIPT.md"; do
+for f in "$DIR/short.json" "$DIR/src/Root.tsx" "$DIR/src/Sheet.tsx" "$DIR/SCRIPT.md"; do
   sed -i "s|__SLUG__|$(esc "$SLUG")|g; s|__COMP__|$(esc "$COMP")|g; s|__TITLE__|$(esc "$TITLE")|g" "$f"
 done
 # node_modules: exactly the versions in package-lock.json (the tested engine). Link them from another project only if

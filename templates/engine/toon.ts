@@ -323,6 +323,17 @@ const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: nu
   if (expr === "nervous") p.ell(hx - 30 * u, hy - 24 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
 };
 
+/** the people's face pieces for an animal head seen from the side (animals.ts): one eye at (ex, ey) with its brow,
+ *  and the expression's mouth at `mouthAt` (omit it for beaks). u = 1 % of the head width; lid 0..1 blinks. */
+export const critterFace = (p: Pen, ex: number, ey: number, u: number, expr: Expr, lid = 0, skin = SKIN, mouthAt?: P2, mk = 0.7) => {
+  const F = FACE[expr], kind = eyeKind(F.eye[1], lid);
+  eye(p, kind, ex, ey, u, 1, 0.6, skin);
+  const by = ey - 20 * u, [dI, dO] = F.brow;
+  if (kind === "shock" || kind === "shockHalf") p.arc(ex, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
+  else taper(p, [ex + 8 * u, by + dI * u], [ex - 7 * u, by - u + dO * u], 5 * u, 2.5 * u);
+  if (mouthAt) mouth(p, F.mouth, mouthAt[0], mouthAt[1], u, mk);
+};
+
 // ---------------- hats ----------------
 const BONNET = "#e9cf8f", BONNET_BRIM = "#d6b46a";
 /** parts of a hat that sit behind the head (bonnet) */

@@ -10,7 +10,7 @@
 // Lessons from the shorts (learnings/picture.md): a side-view animal that must also look at the lens keeps the same
 // body and turns only the head (bird `face`); mirror the whole card for the other direction; runners next to a vehicle
 // go on the lens side of it.
-import { Pen, P2, INK, mul, rad, rnd, curve, blobPts, thickAngle, ellPts } from "./toon";
+import { Pen, P2, INK, Expr, mul, rad, rnd, curve, blobPts, thickAngle, ellPts, critterFace } from "./toon";
 import { Stage, prop, blob, fkey, q } from "./stage";
 
 const TWO = Math.PI * 2;
@@ -39,6 +39,7 @@ export type BirdOpts = {
   /** extra neck length (a lookout) */ tall?: number;
   /** beak open (squawk, honk, cluck) */ open?: boolean;
   /** wings spread up (flapping, alarm) 0..1 */ flap?: number;
+  /** the people's expressions (critterFace); `eye` is the older shorthand: calm = neutral, alert = stern, smug = smile_closed */ expr?: Expr; blink?: number;
   look?: BirdLook; light?: number;
 };
 export const EMU: BirdLook = { body: "#5e4a3a", body2: "#806a54", neck: "#8aa0c4", leg: "#8c8e98", beak: "#3a3438", shaggy: true, crest: 3, crestCol: "#3e3028", tail: "droop" };
@@ -47,18 +48,13 @@ export const GOOSE: BirdLook = { body: "#f4f1ea", body2: "#ffffff", neck: "#f4f1
 export const HEN: BirdLook = { body: "#b5653f", body2: "#d08a5a", neck: "#c47a4c", leg: "#e8c45a", beak: "#e8c45a", bodyR: [130, 110], legs: 0.3, neckLen: 120, neckW: 56, beakL: 40, beakD: 14, crest: 3, crestCol: "#d42f2f", tail: "up" };
 export const HERON: BirdLook = { body: "#9aa4b4", body2: "#c4ccd8", neck: "#dfe4ec", leg: "#8a7a5a", beak: "#e8c45a", bodyR: [120, 80], legs: 0.9, neckLen: 300, neckW: 30, beakL: 110, beakD: 10, crest: 2, crestCol: "#2a2c48", tail: "droop" };
 
-const birdEye = (p: Pen, x: number, y: number, eye: BirdOpts["eye"], k: number, lid: string) => {
-  const r = (eye === "shock" ? 17 : 14) * k;
-  p.ell(x, y, r, r, "#fbf6ea", 5 * k);
-  if (eye === "smug") { p.ell(x, y, r, r, lid, 5 * k, 180, 360); p.arc(x, y + 2 * k, r * 0.8, r * 0.5, 20, 160, 5 * k); return; }
-  p.dot(x + 3 * k, y + 1 * k, (eye === "shock" ? 5 : 7) * k);
-  if (eye === "calm") p.poly(ellPts(x, y, r + 1, r + 1, 180, 360, 0, 16), lid, 5 * k);
-};
+const EYE2EXPR: Record<string, Expr> = { calm: "neutral", alert: "stern", smug: "smile_closed", shock: "shock" };
 
 /** a bird, side view, facing screen right, on a BIRD_W x BIRD_H canvas (feet on y = 890) */
 export const bird = (p: Pen, o: BirdOpts = {}) => {
   const L = o.look ?? EMU, lt = o.light ?? L0;
-  const { phase = 0, run = 0, peck = 0, eye = "calm", face = false, tall = 0, open = false, flap = 0 } = o;
+  const { phase = 0, run = 0, peck = 0, eye = "calm", face = false, tall = 0, open = false, flap = 0, blink = 0 } = o;
+  const expr: Expr = o.expr ?? EYE2EXPR[eye];
   const [R, B] = L.bodyR ?? [150, 104], legs = L.legs ?? 1, neckLen = (L.neckLen ?? 290) + tall, neckW = L.neckW ?? 50;
   const head = L.head ?? L.neck, beakL = L.beakL ?? 58, beakD = L.beakD ?? 13;
   const FOOT = 882;
@@ -70,11 +66,10 @@ export const bird = (p: Pen, o: BirdOpts = {}) => {
     const lift = Math.max(0, Math.cos(TWO * c)) * (20 + 60 * run) * legs * Math.min(1, run * 3 + (phase ? 1 : 0));
     const hip: P2 = [bx + (near ? 20 : -10), by + 70], foot: P2 = [bx + (near ? 30 : -15) + stride * sw, FOOT - lift];
     const ank: P2 = [(hip[0] + foot[0]) / 2 - (34 + 20 * run) * legs, (hip[1] + foot[1]) / 2 + 30 * legs];
-    const col = near ? L.leg : mul(L.leg, [0.72, 0.72, 0.78]);
-    if (L.webbed) p.poly([[foot[0] - 6, foot[1] - 4], [foot[0] + 52, foot[1] - 2], [foot[0] + 46, foot[1] + 8], [foot[0] - 4, foot[1] + 8]], col, 6);
-    else for (const d of [-1, 0, 1]) p.line([foot, [foot[0] + 40 + d * 4, foot[1] + 2 + d * 9]], col, 11);
-    p.line([ank, foot], col, 14 + 6 * legs);
-    p.line([hip, ank], mul(col, [0.95, 0.95, 0.95]), 18 + 18 * legs);
+    const col = near ? L.leg : mul(L.leg, [0.72, 0.72, 0.78]), w0 = 26 + 22 * legs, w2 = 15 + 5 * legs;
+    if (L.webbed) p.poly([[foot[0] - 8, foot[1] - 6], [foot[0] + 58, foot[1] - 2], [foot[0] + 50, foot[1] + 9], [foot[0] - 6, foot[1] + 9]], col, 7);
+    else for (const d of [-1, 0, 1]) p.line([foot, [foot[0] + 42 + d * 4, foot[1] + 3 + d * 9]], col, 13);
+    limb(p, [hip, ank, foot], [w0, w0 * 0.62, w2], col, "paw", col);
   };
   leg(0.5, false);
   p.rot = [-lean, bx, by];
@@ -90,9 +85,9 @@ export const bird = (p: Pen, o: BirdOpts = {}) => {
   }
   p.gradFill(body, L.body2, L.body, lt, 0.15);
   p.clip(body, () => {
-    if (L.shaggy) for (let k = 0; k < 20; k++) {
-      const x = bx - R * 0.8 + R * 1.7 * rnd(7, k), y = by - B * 0.7 + B * 1.45 * rnd(9, k);
-      p.stroke([[x, y], [x - 36, y + 22], [x - 60, y + 48]], 6, mul(L.body, [0.7, 0.68, 0.7]));
+    if (L.shaggy) for (let k = 0; k < 8; k++) {   // a few soft feather flicks, not a scribble
+      const x = bx - R * 0.6 + R * 1.3 * rnd(7, k), y = by - B * 0.3 + B * 0.9 * rnd(9, k);
+      p.stroke([[x, y], [x - 30, y + 20], [x - 48, y + 42]], 7, mul(L.body, [0.82, 0.8, 0.82]));
     } else p.arc(bx - R * 0.1, by - B * 0.05, R * 0.62, B * 0.5, 200, 340, 6, mul(L.body, [0.78, 0.76, 0.8])); // a wing line
   });
   p.inkRing(body, 11, thickAngle(lt));
@@ -114,11 +109,12 @@ export const bird = (p: Pen, o: BirdOpts = {}) => {
     const collar = blobPts(nb[0] - 10, nb[1] + 14, { a: 64, b: 52, nTop: 2.1, nBot: 2.3, egg: 0, asym: 0, rot: 0, noise: 0.05, seed: 5 });
     p.gradFill(collar, L.body2, L.body, lt); p.inkRing(collar, 9, thickAngle(lt));
   }
-  const lid = mul(head, [0.85, 0.85, 0.9]), crestC = L.crestCol ?? mul(L.body, [0.7, 0.7, 0.7]), hr = Math.max(36, neckW * 0.95);
+  const crestC = L.crestCol ?? mul(L.body, [0.7, 0.7, 0.7]), hr = Math.max(36, neckW * 0.95);
   if (face) {
     const H = blobPts(hx, hy, { a: hr * 1.08, b: hr, nTop: 2.2, nBot: 2.3, egg: -0.05, asym: 0, rot: 0, noise: 0.01, seed: 3 });
     p.gradFill(H, head, mul(head, [0.8, 0.82, 0.88]), lt); p.inkRing(H, 9, thickAngle(lt));
-    for (const s of [-1, 1]) birdEye(p, hx + s * hr * 0.46, hy - 8, eye, 0.9, lid);
+    const uf = (2 * hr) / 100;
+    for (const s of [-1, 1]) critterFace(p, hx + s * hr * 0.42, hy - hr * 0.05, uf * 1.4, expr, blink, head);
     const bw = Math.max(14, beakD * 1.25), bl = Math.min(44, beakL * 0.6);
     if (open) { p.poly([[hx - bw, hy + 12], [hx + bw, hy + 12], [hx, hy + 12 + bl * 0.45]], L.beak, 6); p.poly([[hx - bw * 0.85, hy + 14 + bl * 0.5], [hx + bw * 0.85, hy + 14 + bl * 0.5], [hx, hy + 14 + bl]], L.beak, 6); }
     else p.poly([[hx - bw, hy + 12], [hx + bw, hy + 12], [hx, hy + 12 + bl]], L.beak, 6);
@@ -133,132 +129,168 @@ export const bird = (p: Pen, o: BirdOpts = {}) => {
       p.poly([at(b0, -beakD), at(b0 + beakL * 0.95, -beakD * 1.8), at(b0 + 2, 0)], L.beak, 6);
       p.poly([at(b0, beakD * 0.5), at(b0 + beakL * 0.85, beakD * 1.8), at(b0 + 2, beakD)], L.beak, 6);
     } else p.poly([at(b0, -beakD), at(b0 + beakL, 0), at(b0, beakD)], L.beak, 6);
-    birdEye(p, hx + 6 * c, hy - 6, eye, 1, lid);
+    critterFace(p, hx + hr * 0.12 * c, hy - hr * 0.08, (2 * hr) / 100 * 1.6, expr, blink, head);
     for (let k = 0; k < (L.crest ?? 0); k++) p.stroke([[hx - 20 + k * 9, hy - hr * 0.8], [hx - 34 + k * 9, hy - hr * 0.8 - 22]], 6, crestC);
   }
 };
 
 // ---------------------------------------------------------------- four-legged animals
+// Built like the people: a bean body, a big head with the people's ink-dot eye + brow (critterFace), thick tapered
+// limbs with rounded feet, one plum outline. Proportions are cartoon, not anatomy: the head is about as tall as the
+// body, legs are short and sturdy; long legs / necks only where they ARE the animal (horse, camel).
 export const BEAST_W = 900, BEAST_H = 700;
 export type BeastLook = {
-  body: string; body2: string; belly?: string; leg?: string; hoof?: string; nose?: string;
-  /** body length / height (units; horse 230 / 110) */ size?: [number, number];
-  /** 0.4 (pig, dachshund) .. 1.2 (horse, camel): leg length */ legs?: number;
-  /** neck length (0 = head on the shoulders) and how upright (0 = forward, 1 = straight up) */ neck?: number; neckUp?: number;
-  /** head size and snout length (relative 0.5 .. 1.5) */ head?: number; snout?: number;
-  ears?: "point" | "flop" | "round" | "small";
-  tail?: "thin" | "up" | "bushy" | "tuft" | "curl" | "stub";
-  mane?: string; horns?: string; hump?: number; spots?: string; wool?: boolean; whiskers?: boolean;
+  body: string; body2: string; belly?: string; muzzle?: string; leg?: string; hoof?: string; nose?: string; ear?: string;
+  /** body half-length / half-height in units (dog 125 / 82) */ size?: [number, number];
+  /** leg length 0.4 (pig) .. 1.3 (camel), and thickness relative to the body height (0.5 = sturdy) */ legs?: number; legW?: number;
+  /** neck length 0 (head on the shoulders) .. 1.6 (camel), and how upright 0 (forward) .. 1 (up) */ neck?: number; neckUp?: number;
+  /** head radius relative to the body height (1 = as tall as the body) and snout length (0.3 cat .. 1.5 horse) */ head?: number; snout?: number;
+  ears?: "point" | "flop" | "round" | "small" | "long" | "side";
+  tail?: "thin" | "up" | "wag" | "bushy" | "tuft" | "curl" | "stub";
+  /** udder under the belly (cows, goats) */ udder?: string;
+  feet?: "paw" | "hoof";
+  mane?: string; horns?: string; hump?: number; spots?: string; wool?: boolean; whiskers?: boolean; stripes?: string;
 };
 export type BeastOpts = {
-  phase?: number; run?: number; eye?: "calm" | "alert" | "smug" | "shock"; open?: boolean;
+  phase?: number; run?: number; expr?: Expr; blink?: number; open?: boolean;
   /** 0 = head level, 1 = head down to the ground (grazing, sniffing) */ graze?: number;
   look?: BeastLook; light?: number;
 };
-export const DOG: BeastLook = { body: "#b5814f", body2: "#d4a070", belly: "#f0d8b0", size: [160, 78], legs: 0.75, neck: 40, neckUp: 0.6, head: 1.2, snout: 0.95, ears: "flop", tail: "thin", nose: INK };
-export const HORSE: BeastLook = { body: "#8a5434", body2: "#a86c44", size: [240, 110], legs: 1.2, neck: 140, neckUp: 0.75, head: 1.0, snout: 1.5, ears: "point", tail: "bushy", mane: "#3a2a20", hoof: "#3a2e2a" };
-export const COW: BeastLook = { body: "#f4f1ea", body2: "#ffffff", spots: "#2e2a2c", size: [250, 125], legs: 0.8, neck: 50, neckUp: 0.3, head: 1.1, snout: 1.1, ears: "small", tail: "tuft", horns: "#efe6cc", hoof: "#3a2e2a", nose: "#e8a6a0" };
-export const CAMEL: BeastLook = { body: "#c99a5c", body2: "#dcb47a", size: [230, 100], legs: 1.3, neck: 170, neckUp: 0.45, head: 0.9, snout: 1.4, ears: "small", tail: "tuft", hump: 1, hoof: "#8a6a44" };
-export const SHEEP: BeastLook = { body: "#eeeae0", body2: "#ffffff", leg: "#3a3236", size: [170, 95], legs: 0.6, neck: 20, neckUp: 0.5, head: 0.85, snout: 0.9, ears: "flop", tail: "stub", wool: true, nose: "#3a3236" };
-export const PIG: BeastLook = { body: "#f2a6a0", body2: "#f8c4bc", size: [190, 100], legs: 0.45, neck: 0, neckUp: 0.2, head: 1.0, snout: 0.8, ears: "point", tail: "curl", nose: "#e48a86" };
-export const CAT: BeastLook = { body: "#e08a3c", body2: "#f0a85a", belly: "#f8e2c4", size: [140, 58], legs: 0.55, neck: 10, neckUp: 0.9, head: 1.1, snout: 0.3, ears: "point", tail: "up", whiskers: true, nose: "#e8a6a0" };
-export const LION: BeastLook = { body: "#d8a050", body2: "#e8bc70", size: [210, 95], legs: 0.85, neck: 30, neckUp: 0.6, head: 1.05, snout: 0.7, ears: "round", tail: "tuft", mane: "#9a5a2a", whiskers: true, nose: "#5a3a2a" };
+export const DOG: BeastLook = { body: "#c08a52", body2: "#d9a66c", belly: "#f2dcb6", muzzle: "#f2dcb6", ear: "#8a5a34", size: [125, 82], legs: 0.62, legW: 0.5, neck: 0.25, neckUp: 0.7, head: 0.95, snout: 1.1, ears: "flop", tail: "wag", feet: "paw", nose: INK };
+export const HORSE: BeastLook = { body: "#9a5c38", body2: "#b4744a", muzzle: "#c89070", size: [160, 88], legs: 1.15, legW: 0.4, neck: 1.0, neckUp: 0.72, head: 0.8, snout: 1.45, ears: "point", tail: "bushy", feet: "hoof", mane: "#3a2a20", hoof: "#3a2e2a" };
+export const COW: BeastLook = { body: "#f4f1ea", body2: "#ffffff", spots: "#2e2a2c", muzzle: "#f2b8b0", size: [165, 100], legs: 0.72, legW: 0.45, neck: 0.35, neckUp: 0.35, head: 0.85, snout: 0.9, ears: "small", tail: "tuft", feet: "hoof", horns: "#efe6cc", hoof: "#3a2e2a", nose: "#d98a84", udder: "#f2b0a8" };
+export const CAMEL: BeastLook = { body: "#c99a5c", body2: "#dcb47a", muzzle: "#e2c08c", size: [150, 82], legs: 1.3, legW: 0.4, neck: 1.25, neckUp: 0.5, head: 0.72, snout: 1.25, ears: "small", tail: "tuft", feet: "hoof", hump: 1, hoof: "#8a6a44" };
+export const SHEEP: BeastLook = { body: "#efebe2", body2: "#ffffff", leg: "#3a3236", muzzle: "#3a3236", size: [120, 88], legs: 0.5, legW: 0.38, neck: 0.15, neckUp: 0.6, head: 0.72, snout: 0.6, ears: "side", ear: "#3a3236", tail: "stub", feet: "hoof", wool: true, hoof: "#1e1a1c" };
+export const PIG: BeastLook = { body: "#f2a6a0", body2: "#f9c6be", muzzle: "#f7b8b0", size: [135, 92], legs: 0.4, legW: 0.45, neck: 0, neckUp: 0.3, head: 0.85, snout: 0.5, ears: "point", tail: "curl", feet: "hoof", hoof: "#c87870", nose: "#e48a86" };
+export const CAT: BeastLook = { body: "#e08a3c", body2: "#f0a85a", belly: "#f8e2c4", muzzle: "#f8e2c4", size: [105, 66], legs: 0.55, legW: 0.52, neck: 0.1, neckUp: 0.9, head: 1.1, snout: 0.3, ears: "point", tail: "up", feet: "paw", whiskers: true, stripes: "#b8621e", nose: "#e48a86" };
+export const LION: BeastLook = { body: "#d8a050", body2: "#e8bc70", muzzle: "#f2d6a2", size: [150, 88], legs: 0.7, legW: 0.5, neck: 0.2, neckUp: 0.6, head: 0.95, snout: 0.6, ears: "round", tail: "tuft", feet: "paw", mane: "#9a5a2a", whiskers: true, nose: "#5a3a2a" };
 
-/** a four-legged animal, side view, facing screen right, on a BEAST_W x BEAST_H canvas (feet on y = 690) */
+/** a limb as one outlined shape: widths w0 at the top, w1 at the knee, w2 at the foot, then a rounded foot */
+const limb = (p: Pen, pts: [P2, P2, P2], w: [number, number, number], col: string, foot: "paw" | "hoof", footCol: string) => {
+  const L: P2[] = [], Rr: P2[] = [];
+  for (let i = 0; i < 3; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(2, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
+    L.push([pts[i][0] + nx * w[i] / 2, pts[i][1] + ny * w[i] / 2]); Rr.push([pts[i][0] - nx * w[i] / 2, pts[i][1] - ny * w[i] / 2]);
+  }
+  const f = pts[2], fw = w[2];
+  const shape: P2[] = [...L, ...ellPts(f[0] + fw * 0.12, f[1] - fw * 0.05, fw * 0.62, fw * 0.42, 0, 180, 0, 12).reverse(), ...Rr.reverse()];
+  p.poly(shape, col, 7);
+  if (foot === "hoof") p.clip(shape, () => p.poly([[f[0] - fw, f[1] - fw * 0.32], [f[0] + fw, f[1] - fw * 0.32], [f[0] + fw, f[1] + fw], [f[0] - fw, f[1] + fw]], footCol, 0));
+  p.poly(shape, null, 7);
+};
+
+/** a four-legged animal, side view, facing screen right, on a BEAST_W x BEAST_H canvas (feet on y = 684) */
 export const beast = (p: Pen, o: BeastOpts = {}) => {
-  const L = o.look ?? DOG, lt = o.light ?? L0;
-  const { phase = 0, run = 0, eye = "calm", open = false, graze = 0 } = o;
-  const [BL, BH] = L.size ?? [190, 90], legs = L.legs ?? 0.8, FOOT = 684;
-  const legLen = 250 * legs, bob = 8 * Math.abs(Math.sin(TWO * phase)) * (0.3 + run);
-  const bx = 420, by = FOOT - legLen - BH * 0.45 - bob;
+  const L = o.look ?? DOG, lt = o.light ?? L0, th = thickAngle(lt);
+  const { phase = 0, run = 0, expr = "neutral", blink = 0, open = false, graze = 0 } = o;
+  const [BL, BH] = L.size ?? [125, 82], legs = L.legs ?? 0.6, FOOT = 676;
+  const legLen = 230 * legs, lw = BH * 2 * (L.legW ?? 0.45);
+  const bob = 7 * Math.abs(Math.sin(TWO * phase)) * (0.3 + run);
+  const bx = 400, by = FOOT - legLen - BH * 0.55 - bob, legCol = L.leg ?? L.body, foot = L.feet ?? "paw";
+  const far = (c: string) => mul(c, [0.74, 0.73, 0.8]);
   const leg = (hx: number, ph: number, near: boolean, front: boolean) => {
-    const c = (phase + ph) % 1, sw = Math.sin(TWO * c), stride = (40 + 90 * run) * legs;
-    const lift = Math.max(0, Math.cos(TWO * c)) * (14 + 50 * run) * legs * Math.min(1, run * 3 + (phase ? 1 : 0));
-    const hip: P2 = [hx, by + BH * 0.25], foot: P2 = [hx + stride * sw, FOOT - lift];
-    const knee: P2 = [(hip[0] + foot[0]) / 2 + (front ? -8 : 14) * legs, (hip[1] + foot[1]) / 2];
-    const base = L.leg ?? L.body, col = near ? base : mul(base, [0.72, 0.72, 0.78]), w = Math.max(18, BH * 0.32);
-    p.line([hip, knee, foot], col, w);
-    if (L.hoof) p.ell(foot[0], foot[1] - 4, w * 0.55, 9, near ? L.hoof : mul(L.hoof, [0.8, 0.8, 0.8]), 6);
+    const c = (phase + ph) % 1, sw = Math.sin(TWO * c), stride = (34 + 80 * run) * Math.max(0.6, legs);
+    const lift = Math.max(0, Math.cos(TWO * c)) * (12 + 40 * run) * Math.min(1, run * 3 + (phase ? 1 : 0));
+    const hip: P2 = [hx, by + BH * 0.2], ft: P2 = [hx + stride * sw + (front ? 6 : -6), FOOT - lift - lw * 0.18];
+    const knee: P2 = [(hip[0] + ft[0]) / 2 + (front ? -1 : 1) * 10 * legs, (hip[1] + ft[1]) / 2 + 6];
+    const col = near ? legCol : far(legCol), fcol = near ? (L.hoof ?? legCol) : far(L.hoof ?? legCol);
+    limb(p, [hip, knee, ft], [lw * 1.15, lw * 0.82, lw * 0.7], col, foot, fcol);
   };
-  const hx0 = bx + BL * 0.62, hx1 = bx - BL * 0.62;
-  leg(hx0 - 12, 0.5, false, true); leg(hx1 + 12, 0.0, false, false);
-  // tail
-  const tb: P2 = [bx - BL * 0.98, by - BH * 0.35];
+  const fx = bx + BL * 0.55, rx = bx - BL * 0.55;
+  // far legs, tail, neck base: behind the body
+  leg(fx - 14, 0.5, false, true); leg(rx + 14, 0.0, false, false);
+  const tb: P2 = [bx - BL * 0.96, by - BH * 0.3];
+  const tailCol = L.tail === "bushy" || (L.tail === "tuft" && L.mane) ? L.mane ?? L.body : L.body;
   if (L.tail === "thin" || L.tail === "tuft") {
-    const tip: P2 = [tb[0] - 70, tb[1] + (L.tail === "tuft" ? 150 : 40) - 60 * run];
-    p.line(curve(tb, [tb[0] - 50, tb[1] - 40], tip, 10), L.body, L.tail === "thin" ? 16 : 10);
-    if (L.tail === "tuft") p.ell(tip[0], tip[1] + 14, 14, 26, L.mane ?? mul(L.body, [0.6, 0.55, 0.55]), 7);
-  } else if (L.tail === "up") {   // a cat's tail: straight up with a hooked tip
-    p.line(curve(tb, [tb[0] - 40, tb[1] - 120], [tb[0] - 10, tb[1] - 230], 12), L.body, 18);
-    p.line(curve([tb[0] - 10, tb[1] - 228], [tb[0] + 10, tb[1] - 262], [tb[0] + 36, tb[1] - 250], 6), L.body, 18);
+    const tip: P2 = [tb[0] - 60, tb[1] + (L.tail === "tuft" ? 120 : 30) - 50 * run];
+    p.line(curve(tb, [tb[0] - 50, tb[1] - 30], tip, 10), L.body, Math.max(16, BH * 0.18));
+    if (L.tail === "tuft") p.ell(tip[0], tip[1] + 12, 16, 26, L.mane ?? mul(L.body, [0.55, 0.5, 0.5]), 7);
+  } else if (L.tail === "up") {
+    p.line(curve(tb, [tb[0] - 60, tb[1] - 60], [tb[0] - 40, tb[1] - 170], 12), L.body, Math.max(18, BH * 0.28));
+    p.line(curve([tb[0] - 40, tb[1] - 168], [tb[0] - 30, tb[1] - 205], [tb[0] - 2, tb[1] - 200], 6), L.body, Math.max(18, BH * 0.28));
+  } else if (L.tail === "wag") {   // a dog's tail: up and back, tapering, no hook
+    const tw = Math.max(16, BH * 0.22), tip: P2 = [tb[0] - 95, tb[1] - 115];
+    const dx = tip[0] - tb[0], dy = tip[1] - tb[1], n = Math.hypot(dx, dy), nx = -dy / n, ny = dx / n;
+    const tl: P2[] = [[tb[0] + nx * tw, tb[1] + ny * tw], ...curve([tb[0] + nx * tw * 0.5 - 30, tb[1] + ny * tw * 0.5 - 50], [tip[0] + 10, tip[1] + 30], tip, 8), [tb[0] - nx * tw, tb[1] - ny * tw]];
+    p.gradFill(tl, L.body2, L.body, lt); p.inkRing(tl, 8, th);
   } else if (L.tail === "bushy") {
-    p.poly([[tb[0] + 10, tb[1] - 10], [tb[0] - 60, tb[1] + 20], [tb[0] - 70, tb[1] + 180], [tb[0] - 20, tb[1] + 150], [tb[0] + 6, tb[1] + 30]], L.mane ?? L.body, 8);
+    const tl: P2[] = [[tb[0] + 14, tb[1] - 16], ...curve([tb[0] - 40, tb[1] - 20], [tb[0] - 110, tb[1] + 40], [tb[0] - 80, tb[1] + 190], 10), [tb[0] - 40, tb[1] + 180], ...curve([tb[0] - 40, tb[1] + 150], [tb[0] - 50, tb[1] + 40], [tb[0] + 10, tb[1] + 24], 8)];
+    p.gradFill(tl, tailCol, mul(tailCol, [0.8, 0.8, 0.8]), lt); p.inkRing(tl, 8, th);
   } else if (L.tail === "curl") {
-    p.arc(tb[0] - 18, tb[1] - 4, 18, 18, 20, 330, 7, mul(L.body, [0.85, 0.8, 0.8]));
-  } else if (L.tail === "stub") p.ell(tb[0] + 6, tb[1] + 6, 22, 18, L.body2, 7);
-  // body (+ hump)
-  const body: P2[] = [];
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * TWO, sx = Math.cos(a), sy = Math.sin(a);
-    let rx = BL, ry = BH;
-    if (sy < 0 && L.hump) ry *= 1 + 0.9 * L.hump * Math.exp(-((sx + 0.05) ** 2) / 0.06);
-    const wool = L.wool ? 1 + 0.06 * Math.abs(Math.sin(a * 11)) : 1;
-    body.push([bx + rx * sx * wool, by + ry * sy * wool * (sy > 0 ? 1.05 : 1)]);
-  }
-  p.gradFill(body, L.body2, L.body, lt, 0.18);
-  p.clip(body, () => {
-    if (L.belly) p.ell(bx + BL * 0.1, by + BH * 0.95, BL * 0.7, BH * 0.45, L.belly, 0);
-    if (L.spots) for (let k = 0; k < 6; k++) p.ell(bx - BL * 0.7 + BL * 1.4 * rnd(3, k), by - BH * 0.6 + BH * 1.2 * rnd(5, k), 30 + 28 * rnd(8, k), 22 + 20 * rnd(9, k), L.spots, 0, 0, 360, rnd(2, k) * 3);
-  });
-  p.inkRing(body, 11, thickAngle(lt));
-  leg(hx0 + 14, 0.0, true, true); leg(hx1 - 12, 0.5, true, false);
-  // neck and head
-  const sh: P2 = [bx + BL * 0.78, by - BH * 0.35];
-  const nl = L.neck ?? 40, up = (L.neckUp ?? 0.5) * (1 - graze), hs = (L.head ?? 1) * 58;
-  const na = rad(-90 * up + 70 * graze);
-  const hc: P2 = nl > 0 ? [sh[0] + Math.cos(na) * nl + 30, sh[1] + Math.sin(na) * nl + graze * (legLen + BH * 0.3)] : [sh[0] + 30, sh[1] + 20 + graze * legLen * 0.6];
+    p.arc(tb[0] - 16, tb[1] - 6, 18, 18, 30, 330, 7, mul(L.body, [0.85, 0.75, 0.75]));
+  } else p.ell(tb[0] + 8, tb[1] + 4, 24, 20, L.body2, 7);
+  // neck (behind the body and the head)
+  const nl = (L.neck ?? 0.2) * BH * 1.6, up = (L.neckUp ?? 0.6) * (1 - graze);
+  const hs = (L.head ?? 0.9) * BH * 0.9, na = rad(-90 * up - 10 + 75 * graze);
+  const sh: P2 = [bx + BL * 0.72, by - BH * 0.35];
+  const hc: P2 = [sh[0] + Math.cos(na) * nl + hs * 0.35 + graze * hs * 0.9, sh[1] + Math.sin(na) * nl - hs * 0.2 * (1 - graze) + graze * (legLen * 0.75 + BH * 0.2 - nl * 0.3)];
   if (nl > 0 || graze > 0) {
-    p.line([[sh[0] - 30, sh[1] + 20], [(sh[0] + hc[0]) / 2 + 10, (sh[1] + hc[1]) / 2], hc], L.body, Math.max(40, BH * 0.6));
-    if (L.mane && L.ears !== "round") p.line([[sh[0] - 40, sh[1] - 10], [(sh[0] + hc[0]) / 2 - 6, (sh[1] + hc[1]) / 2 - 22], [hc[0] - 12, hc[1] - hs * 0.8]], L.mane, 22);
+    const nw0 = Math.min(BH * 1.25, hs * 1.4), nw1 = hs * 1.05;
+    const dx = hc[0] - sh[0], dy = hc[1] - sh[1], n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
+    const neck: P2[] = [[sh[0] - nx * nw0 / 2 - 20, sh[1] - ny * nw0 / 2 + 10], [hc[0] - nx * nw1 / 2, hc[1] - ny * nw1 / 2], [hc[0] + nx * nw1 / 2, hc[1] + ny * nw1 / 2], [sh[0] + nx * nw0 / 2 - 20, sh[1] + ny * nw0 / 2 + 30]];
+    p.gradFill(neck, L.body2, L.body, lt); p.inkRing(neck, 9, th);
+    if (L.mane && L.ears !== "round") p.line(curve([sh[0] - 50, sh[1] - BH * 0.25], [(sh[0] + hc[0]) / 2 - nx * nw1 * 0.5, (sh[1] + hc[1]) / 2 - ny * nw1 * 0.5], [hc[0] - hs * 0.4, hc[1] - hs * 0.7], 10), L.mane, 26);
   }
-  if (L.mane && L.ears === "round") {   // a lion's ruff around the head
+  // body: a bean (deeper at the chest), with a hump, wool, belly, spots or stripes
+  const body: P2[] = [];
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 120) * TWO, cx = Math.cos(a), sy = Math.sin(a);
+    const se = (v: number) => Math.sign(v) * Math.abs(v) ** 0.8;           // squarer than an ellipse
+    let x = BL * se(cx), y = BH * se(sy) * (1 + 0.1 * cx);
+    if (sy < 0 && L.hump) y -= BH * 0.95 * L.hump * Math.exp(-((cx + 0.05) ** 2) / 0.05);
+    if (L.wool) { const k = 1 + (sy < 0.3 ? 0.09 : 0.04) * Math.abs(Math.sin(a * 9)); x *= k; y *= k; }
+    body.push([bx + x, by + y]);
+  }
+  if (L.udder) { const ux = bx - BL * 0.25, uy = by + BH * 0.95; p.ell(ux, uy, BH * 0.36, BH * 0.3, L.udder, 7); for (const d of [-1, 0, 1]) p.line([[ux + d * BH * 0.18, uy + BH * 0.2], [ux + d * BH * 0.2, uy + BH * 0.42]], L.udder, 12); }
+  leg(fx + 16, 0.0, true, true); leg(rx - 14, 0.5, true, false);   // near legs: tops tuck under the body, no seam
+  p.gradFill(body, L.body2, L.body, lt, 0.2);
+  p.clip(body, () => {
+    if (L.belly) p.ell(bx + BL * 0.1, by + BH * 1.0, BL * 0.75, BH * 0.45, L.belly, 0);
+    if (L.spots) for (let k = 0; k < 5; k++) p.ell(bx - BL * 0.7 + BL * 1.3 * rnd(3, k), by - BH * 0.5 + BH * 1.1 * rnd(5, k), 28 + 26 * rnd(8, k), 20 + 18 * rnd(9, k), L.spots, 0, 0, 360, rnd(2, k) * 3);
+    if (L.stripes) for (let k = 0; k < 4; k++) p.stroke([[bx - BL * 0.5 + k * BL * 0.3, by - BH * 1.05], [bx - BL * 0.55 + k * BL * 0.3, by - BH * 0.45]], 10, L.stripes);
+  });
+  p.inkRing(body, 11, th);
+  // lion's ruff behind the head
+  if (L.mane && L.ears === "round") {
     const ruff: P2[] = [];
-    for (let i = 0; i < 48; i++) { const a = (i / 48) * TWO, r = hs * 1.7 * (1 + 0.12 * Math.abs(Math.sin(a * 7))); ruff.push([hc[0] - 10 + r * Math.cos(a), hc[1] + r * Math.sin(a)]); }
-    p.gradFill(ruff, L.mane, mul(L.mane, [0.8, 0.78, 0.78]), lt); p.inkRing(ruff, 9, thickAngle(lt));
+    for (let i = 0; i < 60; i++) { const a = (i / 60) * TWO, r = hs * 1.55 * (1 + 0.07 * Math.abs(Math.sin(a * 7))); ruff.push([hc[0] - hs * 0.15 + r * Math.cos(a), hc[1] + hs * 0.05 + r * Math.sin(a)]); }
+    p.gradFill(ruff, L.mane, mul(L.mane, [0.8, 0.78, 0.78]), lt); p.inkRing(ruff, 10, th);
   }
-  const tilt = rad(25 * graze + 10 * run);
-  // ears behind the head
+  const tilt = rad(35 * graze + 8 * run), c = Math.cos(tilt), s = Math.sin(tilt);
+  const R2 = (dx: number, dy: number): P2 => [hc[0] + dx * c - dy * s, hc[1] + dx * s + dy * c];
+  const earCol = L.ear ?? L.body;
   const ear = (dx: number, near: boolean) => {
-    const ex = hc[0] + dx * hs, ey = hc[1] - hs * 0.75, c = near ? L.body : mul(L.body, [0.75, 0.75, 0.8]);
-    if (L.ears === "point") p.poly([[ex - hs * 0.28, ey + 10], [ex - hs * 0.05, ey - hs * 0.6], [ex + hs * 0.25, ey + 12]], c, 7);
-    else if (L.ears === "flop") p.poly([[ex - hs * 0.2, ey + 6], [ex - hs * 0.45, ey + hs * 0.6], [ex - hs * 0.05, ey + hs * 0.75], [ex + hs * 0.15, ey + 10]], mul(c, [0.8, 0.75, 0.72]), 7);
-    else if (L.ears === "round") p.ell(ex, ey + 4, hs * 0.26, hs * 0.24, c, 7);
-    else p.ell(ex - hs * 0.25, ey + 16, hs * 0.3, hs * 0.14, c, 7, 0, 360, rad(-20));
+    const col = near ? earCol : far(earCol), e = (pts: [number, number][]) => pts.map(([x, y]) => R2(x * hs, y * hs));
+    if (L.ears === "point") { const pts = e([[dx - 0.38, -0.55], [dx - 0.05, -1.32], [dx + 0.28, -0.6]]); p.poly(pts, col, 8); if (near) p.poly(e([[dx - 0.24, -0.66], [dx - 0.06, -1.1], [dx + 0.14, -0.68]]), mul(col, [1.1, 0.85, 0.85]), 0); }
+    else if (L.ears === "flop") p.poly(e([[dx - 0.25, -0.72], [dx - 0.72, -0.2], [dx - 0.6, 0.28], [dx - 0.25, 0.2], [dx + 0.1, -0.7]]), col, 8);
+    else if (L.ears === "side") { const [ex, ey] = R2((dx - 0.55) * hs, -0.45 * hs); p.ell(ex, ey, hs * 0.42, hs * 0.16, col, 8, 0, 360, tilt + rad(-15)); }
+    else if (L.ears === "long") p.poly(e([[dx - 0.2, -0.7], [dx - 0.35, -1.6], [dx + 0.05, -1.65], [dx + 0.15, -0.7]]), col, 8);
+    else if (L.ears === "round") { const [ex, ey] = R2((dx - 0.05) * hs, -0.82 * hs); p.ell(ex, ey, hs * 0.26, hs * 0.24, col, 8); }
+    else { const [ex, ey] = R2((dx - 0.5) * hs, -0.6 * hs); p.ell(ex, ey, hs * 0.34, hs * 0.15, col, 8, 0, 360, tilt - rad(25)); }
   };
-  ear(-0.1, false);
-  // head + snout
-  const H = blobPts(hc[0], hc[1], { a: hs, b: hs * 0.86, nTop: 2.2, nBot: 2.3, egg: 0, asym: 0.1, rot: tilt, noise: 0.01, seed: 4 });
-  p.gradFill(H, L.body2, L.body, lt); p.inkRing(H, 9, thickAngle(lt));
-  const sn = (L.snout ?? 1) * hs, c = Math.cos(tilt), s = Math.sin(tilt);
-  const sx0 = hc[0] + hs * 0.55 * c, sy0 = hc[1] + hs * 0.25 + hs * 0.55 * s;
-  const snout = blobPts(sx0 + sn * 0.45 * c, sy0 + sn * 0.45 * s, { a: Math.max(hs * 0.42, sn * 0.6), b: hs * 0.48, nTop: 2.3, nBot: 2.3, egg: 0, asym: 0, rot: tilt, noise: 0.01, seed: 6 });
-  p.gradFill(snout, L.belly ?? L.body2, L.body, lt); p.inkRing(snout, 8, thickAngle(lt));
-  const tipx = sx0 + sn * 1.02 * c, tipy = sy0 + sn * 1.02 * s;
-  if (L.nose) p.ell(tipx - 6, tipy - hs * 0.12, hs * 0.16, hs * 0.12, L.nose, 5);
-  else p.dot(tipx - 10, tipy - hs * 0.08, 5);
-  p.stroke([[tipx - sn * 0.5 * c, tipy + hs * 0.22], [tipx - 6, tipy + hs * (open ? 0.42 : 0.24)]], 6);
-  if (open) p.ell(tipx - sn * 0.35, tipy + hs * 0.32, sn * 0.22, hs * 0.14, "#5a1e28", 5);
-  if (L.whiskers) for (const d of [-1, 1]) p.stroke([[tipx - 8, tipy], [tipx + 40, tipy + d * 14]], 3);
-  if (L.horns) for (const d of [0, 1]) p.line([[hc[0] - hs * 0.2 + d * 22, hc[1] - hs * 0.7], [hc[0] - hs * 0.05 + d * 30, hc[1] - hs * 1.25]], d ? L.horns : mul(L.horns, [0.85, 0.85, 0.85]), 14);
-  ear(0.18, true);
-  // eye (deadpan, like the people)
-  const ex = hc[0] + hs * 0.18, ey = hc[1] - hs * 0.2, r = (eye === "shock" ? 15 : 12) * Math.max(0.8, L.head ?? 1);
-  p.ell(ex, ey, r, r, "#fbf6ea", 5);
-  if (eye === "smug") { p.ell(ex, ey, r, r, L.body2, 5, 180, 360); p.arc(ex, ey + 2, r * 0.8, r * 0.5, 20, 160, 5); }
-  else {
-    p.dot(ex + 3, ey + 1, eye === "shock" ? 4 : 6);
-    if (eye === "calm") p.poly(ellPts(ex, ey, r + 1, r + 1, 180, 360, 0, 16), L.body2, 5);
+  ear(-0.25, false);
+  if (L.horns) for (const d of [0, 1]) {   // curved horns that clear the head outline (a cow's silhouette cue)
+    const a0 = R2((-0.1 + d * 0.25) * hs, -0.75 * hs), k1 = R2((-0.35 + d * 0.75) * hs, -1.15 * hs), a1 = R2((-0.2 + d * 0.85) * hs, -1.45 * hs);
+    p.line(curve(a0, k1, a1, 8), d ? L.horns : mul(L.horns, [0.85, 0.85, 0.85]), 18);
   }
+  // head + muzzle
+  const H = blobPts(hc[0], hc[1], { a: hs, b: hs * 0.9, nTop: 2.2, nBot: 2.4, egg: 0.06, asym: 0.05, rot: tilt, noise: 0.01, seed: 4 });
+  p.gradFill(H, L.body2, L.body, lt); p.inkRing(H, 10, th);
+  const sn = (L.snout ?? 0.8) * hs;
+  const mc = R2(hs * 0.55 + sn * 0.45, hs * 0.32), mrx = Math.max(hs * 0.42, sn * 0.62), mry = hs * (L.snout ?? 0.8) > hs * 0.9 ? hs * 0.5 : hs * 0.42;
+  const M = blobPts(mc[0], mc[1], { a: mrx, b: mry, nTop: 2.3, nBot: 2.3, egg: 0, asym: 0, rot: tilt, noise: 0.01, seed: 6 });
+  p.gradFill(M, L.muzzle ?? L.body2, mul(L.muzzle ?? L.body2, [0.86, 0.84, 0.86]), lt); p.inkRing(M, 8, th);
+  const tip = R2(hs * 0.55 + sn * 0.45 + mrx * 0.78, hs * 0.32 - mry * 0.35);
+  if (L.nose) p.ell(tip[0] - 4, tip[1], mry * 0.32, mry * 0.24, L.nose, 5);
+  else { p.dot(tip[0] - mrx * 0.15, tip[1] + 4, 6); }
+  if (L.whiskers) for (const d of [-1, 1]) p.stroke([[tip[0] - 14, tip[1] + 14], [tip[0] + 44, tip[1] + 14 + d * 16]], 3);
+  ear(0.12, true);
+  // face: the people's eye + brow, mouth along the muzzle
+  const u = (2 * hs) / 100;
+  const eyeP = R2(hs * 0.3, -hs * 0.1), mo = R2(hs * 0.55 + sn * 0.45 + mrx * 0.2, hs * 0.32 + mry * 0.55);
+  critterFace(p, eyeP[0], eyeP[1], u * 1.7, open && expr === "neutral" ? "shock" : expr, blink, L.body2, open ? mo : undefined, 0.8);
+  if (!open) p.stroke([[mo[0] - mrx * 0.45, mo[1] - 4], [mo[0] + mrx * 0.25, mo[1] - 6]], 5);
 };
 
 // ---------------------------------------------------------------- on the stage
