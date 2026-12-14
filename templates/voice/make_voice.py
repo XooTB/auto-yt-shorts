@@ -55,6 +55,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 
 VOICE = "am_michael"   # Kokoro voice: one steady male narrator (am_* American, bm_* British; a wrong name lists them all)
 CHAR_VOICE = "bm_george"  # default voice of a character line: it must sound clearly unlike the narrator (accent, pitch
@@ -108,7 +109,7 @@ _SPELL = {"defence": "defense", "offence": "offense", "colour": "color", "colour
           "grey": "gray", "programme": "program", "travelled": "traveled", "travelling": "traveling", "cheque": "check",
           "jewellery": "jewelry", "plough": "plow", "mould": "mold", "realise": "realize", "realised": "realized",
           "organise": "organize", "organised": "organized", "apologise": "apologize", "ok": "okay", "mr": "mister", "mrs": "missus",
-          "dr": "doctor", "st": "saint", "vs": "versus", "percent": "per cent"}
+          "dr": "doctor", "st": "saint", "vs": "versus", "percent": "per cent", "tonne": "ton", "tonnes": "tons"}
 
 
 def _say99(n):
@@ -150,6 +151,7 @@ def _variants(text, cap=256):
     """every word sequence a line can be said as: lower case, no punctuation, hyphens split, 'and' after 'hundred'
     dropped, British spellings folded, each number in every reading"""
     t = text.lower().replace("\u2019", "'").replace("'", "").replace("-", " ").replace("%", " percent ")
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()   # André -> andre (the checker writes no accents)
     t = re.sub(r"(?<=\d),(?=\d{3})", "", t)                      # 10,000 -> 10000
     seqs = [[]]
     for raw in t.split():
