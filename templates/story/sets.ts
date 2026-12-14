@@ -36,6 +36,10 @@ export type SetName = "town";
 export type Sets = Record<SetName, THREE.Group>;
 /** minimum sun-shadow radius (m) per set: big sets keep far shadows in the shadow map (world.ts reads it) */
 export const SHADOW_MIN: Record<string, number> = {};
+/** big structures the story is about (a tower, a palace, a ship): framing.mjs checks that the fog never swallows the
+ *  ground under them (HAZE). base = where it meets the ground; keep it within ~40 % of the light's fog range (day
+ *  ~135 m) from every camera that shows it, and never give scenery `fog: false`. Empty when the story has none. */
+export const LANDMARKS: { name: string; place: SetName; base: [number, number, number] }[] = [];
 export const buildSets = (root: THREE.Object3D): Sets => {
   const s: Sets = { town: new THREE.Group() };
   buildTown(s.town);

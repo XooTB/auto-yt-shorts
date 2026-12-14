@@ -14,7 +14,10 @@
 //            close = biggest face >= 18 % of the frame width, group = 8-30 %, wide = <= 12 % (median over the stretch;
 //            people first, an animal counts as a face of 1/3 its card width when no person is in frame). Also listed:
 //            a shot with no size planned at all.
-// It knows nothing about the sets: a subject hidden behind a wall is not found here (the set check stills do that).
+//   HAZE     a landmark (sets.ts LANDMARKS {name, place, base}: the tower, palace, ship ... the story is about) whose base is in frame but so
+//            far away that the shot's fog has turned the ground under it into sky colour: it floats over the scenery
+//            (or, if its own material is fogged too, fades out). Also warns once when sets.ts exempts materials from fog.
+// It knows nothing about the sets' walls: a subject hidden behind a wall is not found here (the set check stills do that).
 // Head sizes are estimates for the engine's adult build (kids and seated people are smaller): a borderline FACE CUT
 // or TALK size is worth one still, everything else should be fixed before rendering.
 // --all prints every finding, also on background people (crowds walking in and out are normal and hidden by default).
@@ -28,7 +31,10 @@ const STEP = Number(args.find((a, i) => /^\d+$/.test(a) && args[i - 1] !== "--at
 const cfg = JSON.parse(fs.readFileSync("short.json", "utf8"));
 const dir = path.resolve(`src/videos/${cfg.slug}`);
 const hasTalk = fs.existsSync(path.join(dir, "talk.ts"));
+const setsSrc = fs.readFileSync(path.join(dir, "sets.ts"), "utf8");
+const hasMarks = /export const LANDMARKS\b/.test(setsSrc);
 const entry = `export * as S from "./story"; export { stage } from "./scenes"; export * as THREE from "three";
+export { LIGHTS } from "./engine/lights"; ${hasMarks ? 'export { LANDMARKS } from "./sets";' : "export const LANDMARKS = [];"}
 ${hasTalk ? 'export { TALK } from "./talk";' : "export const TALK = [];"}`;
 // the engine makes canvases at import time (texture pool, painted textures): a stub document is enough, nothing is drawn
 const banner = `const __cv = () => ({ width: 2, height: 2, style: {}, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }) }) });
@@ -37,7 +43,7 @@ globalThis.OffscreenCanvas = globalThis.OffscreenCanvas || function () { return 
 const out = await build({ stdin: { contents: entry, resolveDir: dir, loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false,
   logLevel: "error", banner: { js: banner }, loader: { ".png": "empty", ".jpg": "empty", ".glb": "empty" } });
 const M = await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
-const { S, stage, THREE, TALK } = M;
+const { S, stage, THREE, TALK, LIGHTS, LANDMARKS } = M;
 const FPS = S.FPS ?? 30, ASPECT = 9 / 16;
 const cam = new THREE.PerspectiveCamera(40, ASPECT, 0.2, 1500);
 const v = new THREE.Vector3();
@@ -155,6 +161,14 @@ for (const s of S.SHOTS) {
       e.n++; e.inFrame += inF; e.maxW = Math.max(e.maxW, inF ? w : 0); seen.set(k, e);
       if (cam.position.distanceTo(v.set(p.x, p.y, p.z)) < 0.8 && Math.max(p.w, p.h) > 0.3) note(s.id, "CLOSE", who, f, "big card within 0.8 m");
     }
+    // landmarks: the base must stand on ground the fog has not turned into sky
+    const L = LIGHTS?.[s.light];
+    for (const m of L ? LANDMARKS.filter((x) => x.place === s.place) : []) {
+      const B = proj(...m.base);
+      if (B.behind || Math.abs(B.x) > 1.1 || B.y > 1.1 || B.y < -1.1) continue;
+      const d = cam.position.distanceTo(v.set(...m.base)), k = (d - L.fogNear) / (L.fogFar - L.fogNear);
+      if (k > 0.45) note(s.id, "HAZE", m.name, f, `base ${d.toFixed(0)} m away is ${Math.min(100, 100 * k).toFixed(0)} % fogged (${s.light}: fog ${L.fogNear}-${L.fogFar} m): the ground under it reads as sky and it floats; bring it within ~${(L.fogNear + 0.4 * (L.fogFar - L.fogNear)).toFixed(0)} m, or hide its base behind nearer scenery`);
+    }
     if (talking && !speakerFound) note(s.id, "TALK", talking[0], f, `line ${talking[1]}: no card has a talking mouth (pass talk: talkAt(TALK, "${talking[0]}", t))`);
   }
 }
@@ -202,7 +216,9 @@ for (const s of S.SHOTS) {
   if (never.length) console.log(`  OFF      never in frame (staged for nothing, or placed wrong): ${never.map((x) => x.who).join(", ")}`);
   for (const x of r) if (!never.includes(x)) console.log(`  ${x.kind.padEnd(8)} ${x.who}${span(x.fs)}: ${x.extraLast}`);
 }
+if (/fog:\s*false/.test(setsSrc.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""))) console.log("FOGOFF   sets.ts exempts materials from fog: the ground under them still fogs. Check every shot that shows them for where they meet the ground (HAZE needs LANDMARKS).");
+if (!hasMarks) console.log("note     sets.ts exports no LANDMARKS: big structures far from the lens are not checked for HAZE");
 const n = rows.length;
 console.log(n ? `${n} framing finding(s) in ${new Set(rows.map((x) => x.shot)).size} shot(s), checked every ${STEP} frames` :
   `framing: no findings (${S.SHOTS.length} shots, every ${STEP} frames${TALK.length ? `, ${TALK.length} character line(s)` : ""})`);
-process.exit(rows.some((x) => x.kind === "TALK" || x.kind === "OFF") ? 1 : 0);
+process.exit(rows.some((x) => x.kind === "TALK" || x.kind === "OFF" || x.kind === "HAZE") ? 1 : 0);
