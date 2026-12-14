@@ -24,10 +24,12 @@ Fit the story first; differ from the last shorts second.
 - Stings on gag words: <which instrument, not always brass>
 
 ## Script
-| # | Beat | Mood | Line |
-|---|------|------|------|
-| 1 | Hook | comic | ... |
-| 7 | Aside | snide | [<speaker>] "..." (a character line: its own voice, mouth moves) |
+Shot = what the line is about (SKILL.md step 2): close (one face / subject, every character line), group (the subject + 2-4 people of context), wide (the place, a crowd, scale, movement, a big consequence). No quota.
+| # | Beat | Mood | Shot | Line |
+|---|------|------|------|------|
+| 1 | Hook | comic | close | ... |
+| 2 | Setting | comic | wide | ... (the place is introduced) |
+| 7 | Aside | snide | close | [<speaker>] "..." (a character line: its own voice, mouth moves) |
 
 ## Visual sketch
 - One line per beat: what the viewer sees (never what the voice already says).

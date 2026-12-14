@@ -13,9 +13,9 @@ export type ShotDef = Def<SetName>;
 /** light: "day" | "golden" | "storm" (engine/lights.ts). sunAz/sunEl: degrees from the shot camera's forward axis
  *  (~120-150 = warm front light; ~6 = backlit, everything goes purple). place: a key of buildSets() in sets.ts. */
 export const SHOTS: ShotDef[] = [
-  { id: 1, a: 0, b: 120, light: "day", place: "town", sunAz: 125, sunEl: 44 },      // hook: the two of them meet
-  { id: 2, a: 120, b: 210, light: "day", place: "town", sunAz: 130, sunEl: 44 },    // the street, wide
-  { id: 3, a: 210, b: TOTAL, light: "golden", place: "town", sunAz: 145, sunEl: 14 }, // evening: the punchline
+  { id: 1, a: 0, b: 120, light: "day", place: "town", size: "group", sunAz: 125, sunEl: 44 },      // hook: the two of them meet
+  { id: 2, a: 120, b: 210, light: "day", place: "town", size: "wide", sunAz: 130, sunEl: 44 },    // the street, wide
+  { id: 3, a: 210, b: TOTAL, light: "golden", place: "town", size: "close", sunAz: 145, sunEl: 14 }, // evening: the punchline
 ];
 /** crossfades (frames) into a shot at time / place changes; a white 4-frame flash after the hook */
 export const XFADE: Record<number, number> = { 3: 8 };

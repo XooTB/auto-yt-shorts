@@ -19,11 +19,12 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 - `const smooth = (x: number) =>`
 - `const easeOut = (u: number) => 1 - (1 - clamp01(u)) ** 4;`
 - `const glide = (u: number) =>` smootherstep: the glide curve of every camera move
-- `type ShotDef<P extends string = string> = { id: number; a: number; b: number; light: LightName; place: P; sunAz?: number; sunEl?: number;` a shot: frames [a, b), its light preset, which set (sets.ts) is visible, optional sun override (camera-relative degrees)
+- `type ShotSize = "close" | "group" | "wide";` planned shot size, picked per beat by what the line is about (SKILL.md step 2 "Shot" column); framing.mjs checks it: close = one face, a reaction, a character line, a small object · group = the subject plus some context…
+- `type ShotDef<P extends string = string> = { id: number; a: number; b: number; light: LightName; place: P; sunAz?: number; sunEl?: number;`
 - `const shotLayers = (shots: ShotDef[], xfade: Record<number, number>) =>` shotAt / layersAt for a shot list; xfade[id] = crossfade length in frames into shot id (centred on its first frame)
 - `type Cam = { pos: V3; look: V3; fov: number; roll: number };` ---------------- camera ----------------
 - `type Shot = Partial<Cam> & { pos: V3; look: V3 };`
-- `type Key = { f: number; dur?: number; cut?: boolean; s: (f: number) => Shot };` a camera key: from frame f, glide (dur frames, default 24) or cut to the pose s(f)
+- `type Key = { f: number; dur?: number; cut?: boolean; size?: ShotSize; s: (f: number) => Shot };` a camera key: from frame f, glide (dur frames, default 24) or cut to the pose s(f)
 - `const pushK = (f: number, f0: number, rate: number, punch = 0, n = 35) =>` push-in factor since f0: the subject grows ~rate per frame; `punch` raises it for the first n frames
 - `const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>` move the lens toward the look point by factor k (k < 1 = closer)
 - `const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}): Shot =>` keep the lens still and narrow the field of view by factor k (for wides and aerials)

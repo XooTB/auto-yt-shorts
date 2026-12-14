@@ -10,6 +10,10 @@
 //   DOT      an animal or prop that stays under 3 % of the frame width for the whole shot (reads as a speck)
 //   TALK     a character line (talk.ts) whose speaker is missing, off screen, cut, too small to read the mouth
 //            (face under 1/8 of the frame width), or that crosses a cut or a shot change
+//   SIZE     the shot is not the size the plan asks for (SHOTS size, or a camera key's size from its frame on):
+//            close = biggest face >= 18 % of the frame width, group = 8-30 %, wide = <= 12 % (median over the stretch;
+//            people first, an animal counts as a face of 1/3 its card width when no person is in frame). Also listed:
+//            a shot with no size planned at all.
 // It knows nothing about the sets: a subject hidden behind a wall is not found here (the set check stills do that).
 // Head sizes are estimates for the engine's adult build (kids and seated people are smaller): a borderline FACE CUT
 // or TALK size is worth one still, everything else should be fixed before rendering.
@@ -71,12 +75,34 @@ const setCam = (id, f) => {
   const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
   return { right, st: stage(id, f / FPS, { pos: cam.position.clone(), right, sun: new THREE.Vector3(0.5, 0.75, -0.4).normalize() }) };
 };
+// shot size by numbers: the biggest face in frame, as a share of the frame width
+const SIZES = { close: [0.18, 9], group: [0.08, 0.30], wide: [0, 0.12] };
+const sizeName = (w) => w > 0.30 ? "close" : w > 0.12 ? (w >= 0.18 ? "close / group" : "group") : w >= 0.08 ? "group / wide" : "wide";
+const biggestFace = (st) => {
+  let best = 0, beast = 0;
+  for (const p of st.places) {
+    const h = headOf(p), P = proj(...h.c);
+    if (!P.behind && Math.abs(P.x) <= 1 && Math.abs(P.y) <= 1) best = Math.max(best, across(h.c, h.half * 2));
+  }
+  for (const p of st.fx) {
+    if (!/^(bird|beast)\|/.test(p.key)) continue;
+    const P = proj(p.x, p.y, p.z);
+    if (!P.behind && Math.abs(P.x) <= 1.2 && Math.abs(P.y) <= 1.2) beast = Math.max(beast, across([p.x, p.y, p.z], p.w) / 3);
+  }
+  return best || beast || null;
+};
+const plannedSize = (s, f) => {
+  let z = s.size;
+  for (const k of S.CAMS?.[s.id] ?? []) if (k.f <= f && k.size) z = k.size;
+  return z;
+};
 const pct = (P) => P.behind ? "behind the lens" : `x ${(50 + 50 * P.x).toFixed(0)} %, y ${(50 - 50 * P.y).toFixed(0)} %`;
 if (AT) {
   for (const f of AT) {
     const s = S.SHOTS.find((x) => f >= x.a && f < x.b) ?? S.SHOTS[S.SHOTS.length - 1];
     const { st } = setCam(s.id, f);
-    console.log(`frame ${f} (shot ${s.id}, ${s.place}):`);
+    const bf = biggestFace(st), pz = plannedSize(s, f);
+    console.log(`frame ${f} (shot ${s.id}, ${s.place}): ${bf == null ? "no faces" : `biggest face ${(100 * bf).toFixed(1)} % = ${sizeName(bf)}`}${pz ? `, planned ${pz}` : ""}`);
     for (const p of st.places) {
       const h = headOf(p), P = proj(...h.c), w = across(h.c, h.half * 2);
       console.log(`  ${nameOf(p.key).padEnd(14)} face at ${pct(P)}, face ${(100 * w).toFixed(1)} % wide${/"talk":/.test(p.key) ? ", talking" : ""}`);
@@ -90,12 +116,16 @@ if (AT) {
   process.exit(0);
 }
 
+const sizeRuns = new Map();   // "shot|size" -> [biggest face per checked frame]
 for (const s of S.SHOTS) {
   const frames = [];
   for (let f = s.a; f < s.b; f += STEP) frames.push(f);
   if (frames[frames.length - 1] !== s.b - 1) frames.push(s.b - 1);
   for (const f of frames) {
     const { right, st } = setCam(s.id, f);
+    const pz = plannedSize(s, f), bf = biggestFace(st);
+    if (!pz) note(s.id, "SIZE", "-", -1, "no size planned (SHOTS size or a camera key's size: close / group / wide, from the script's Shot column)");
+    else if (bf != null) { const k = `${s.id}|${pz}`; sizeRuns.set(k, [...(sizeRuns.get(k) ?? []), [f, bf]]); }
     const talking = talkFrames.get(f);
     let speakerFound = false;
     for (const p of st.places) {
@@ -133,6 +163,12 @@ const cuts = new Set([...S.SHOTS.map((s) => s.a), ...Object.values(S.CAMS ?? {})
 for (const L of TALK) for (let f = L.f0 + 1; f < L.f0 + L.m.length; f++) if (cuts.has(f)) {
   const sh = S.SHOTS.find((s) => f >= s.a && f < s.b);
   note(sh?.id ?? "?", "TALK", L.speaker, f, `line ${L.id} crosses a cut at frame ${f}`);
+}
+// shot sizes: the median biggest face of each planned stretch against the plan
+for (const [k, list] of sizeRuns) {
+  const [id, pz] = k.split("|"), ws = list.map((x) => x[1]).sort((a, b) => a - b), med = ws[Math.floor(ws.length / 2)];
+  const [lo, hi] = SIZES[pz];
+  if (med < lo || med > hi) note(+id, "SIZE", pz, list[0][0], `planned ${pz}, but the biggest face is ${(100 * med).toFixed(0)} % of the frame width (${sizeName(med)}; ${pz} = ${pz === "close" ? ">= 18" : pz === "group" ? "8-30" : "<= 12"} %): ${med > hi ? "pull the lens back or widen the fov" : "move in or narrow the fov"}, or re-plan the size if the line is about something else`);
 }
 // per-shot summaries: staged but (mostly) not on screen, animals / props that stay specks
 for (const [k, e] of seen) {
