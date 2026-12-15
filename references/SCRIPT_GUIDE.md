@@ -151,6 +151,8 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
 - **Exaggeration jokes, 1-2 per script (not more)**, invented, quick, inside the narration: "that horse lost a race to the milk
   cart, and it was pulling the milk cart"; "he'd lose a race to the saloon against a guy carrying two beers"; "the
   favorite's so far ahead its jockey is waving to his mom". These do not need a source; the mechanism does.
+- **Best: explain with an image already in the story** (the glittering "new stars" ARE the frozen flush water; the
+  shrinking gaps ARE the expanding rails). An outside analogy is the second choice, and then one only.
 - A one-clause "like …" inside the reveal sentence is fine ("…squeeze blood up, like a toothpaste tube"); what reads
   as imitation is a separate decorative comparison bolted onto a sentence that did not need it.
 - **Comparisons come from the viewer's own life, said as an action they did** ("think about the last time your phone
@@ -164,6 +166,8 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
 - Story scripts carry **2-4 quoted lines**: the doubters' ridicule, a gloat, a brush-off, sometimes one cryptic line from
   the hero or a short panic line. They are sarcastic and tied to the prop ("So we're shooting gold into a gold mine?",
   "Did your frogs get hungry again?", "Sir, this is your fifth neck injury this year.").
+- **Short and dumb beats written and clever:** most pro ridicule is 3-8 words ("Completely insane.", "So we're
+  shooting gold into a gold mine?"). A long, crafted jab sounds written.
 - **No puns, no wordplay, no "now?" quips** ("serving them dessert now?", "enjoy the honey, I'll enjoy my corn",
   "you want a barbecue?" all read as written by an imitator). Real ridicule is blunt and plain, what an angry or
   bored person would really say: an outburst ("You're wrecking my railroad!", "Are you insane?"), a dismissive
@@ -189,7 +193,10 @@ The reference uses only these forms. Pick the one that fits; do not invent other
 3. **A paradox:** "X is illegal in Y, yet …", "It's impossible to …, but …", "If your ship got hit by a cannonball, you'd actually be one of the lucky ones."
 4. Rare: "Look at these two X. One's a winner and one's garbage." / a mystery object ("There's a button in the middle of town, and nobody's allowed to press it.") / a direct question.
 - **Never**: a place/date opener ("Strasbourg, 1518."), "Imagine a man…" as sentence 1, "How did we get here", a quote-then-who-said-it, a fragment.
-- The second sentence starts the story at once (often "You see, …"). No throat-clearing.
+- **One hard image, one idea.** Not "He did X and kept doing it until Y, while Z": the pro's hook is "He sawed gaps
+  into a railroad every 39 feet." Put the extra in sentence 2 or 3.
+- The second sentence starts the story at once (often "You see, …"). No throat-clearing; something happens by sentence 3.
+  The setting is ≤2 sentences, never a paragraph of background.
 
 ## 6. "You see," has two jobs
 - **Bridge (≈15 of 35):** right after the hook, it slides into the setting: "He sawed gaps… You see, two companies are racing to build…".
@@ -198,6 +205,10 @@ The reference uses only these forms. Pick the one that fits; do not invent other
   the blind judge noticed. Other reveal openers: "Well, it's called …", "That's because …", "Here's the weird part.", "The catch?".
 
 ## 7. Endings (the last 1-3 sentences)
+- **The mechanism causes the payoff.** No coincidence ("…because the owner happened to find it on the map"), no
+  twist that falls apart when you think about it for a second.
+- **Cut at impact.** The strongest endings stop mid-event ("…kicks sideways like a snake, right as a train rolls onto
+  it."), not after a tidy follow-up count or a returning gag ("pigeon and all", "thirty-nine guards on the gravel").
 - **The payoff is a reversal, not a lesson.** The mechanism must flip something in the story: the hunter becomes the
   hunted (the greedy cashier walks into a police trap), the cure becomes the poison (the calming pink turns a man
   violent after 15 minutes), the mocked toy saves the empire, the "perfect" rail is the one that fails. If the ending

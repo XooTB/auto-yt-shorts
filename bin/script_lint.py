@@ -107,6 +107,7 @@ def main():
     check(6 <= hw <= 32, "FAIL", f"hook is {hw} words: the reference's first sentence is 6-31, median 14, one full "
           "sentence, no place/date opener")
     check(not re.match(r"^[A-Z][a-z]+,? (in )?1[0-9]{3}", hook), "FAIL", "hook opens on a place/date")
+    check(hw <= 22, "WARN", f"hook is {hw} words: the pro's are one hard image, median 14; move the extra to sentence 2")
     if mode != "D":
         hookok = re.match(r"^(He|She|They|A|An|The|Someone|One|If|There|Look|This|When|Every|[A-Z][a-z]+ is)\b", hook)
         check(bool(hookok), "WARN", "hook is not one of the reference forms (He/She did X · If you X, Y · X is ..., "
@@ -128,7 +129,7 @@ def main():
         check(len(spk) >= 1, "FAIL", "no [speaker] character line: the user's rule needs at least one, and it should "
               "be one of the doubters' lines")
         for who, line in spk:
-            check(wc(line) <= 12, "WARN", f"[{who}] line is {wc(line)} words (keep it 2-12)")
+            check(wc(line) <= 10, "WARN", f"[{who}] line is {wc(line)} words: pro ridicule is mostly 3-8, short and blunt")
 
     pos, mid_q = 0, False
     for s, w in zip(S, W):
