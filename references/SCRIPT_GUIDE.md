@@ -24,7 +24,10 @@ Check every draft with `python3 bin/script_lint.py <project>/SCRIPT.md` (numbers
   winning way more often"; not "and sailors really did this" or "an old tomb painting shows exactly this") ("sailors really carried oil for exactly this", "in real life, lotteries noticed …"). **No study
   names, percentages or statistics in the narration** (they belong in the facts list); say the effect as an event.
 - **A real story** (it really happened): call the hero by role ("the king", "the engineer"), or name him once if the
-  name is part of the fun; country and city names are fine; still no years. Everything said must match the sources.
+  name is part of the fun; country and city names are fine; still no years. The events must match the sources; quoted
+  lines are the characters' attitude and may be invented (never a made-up quote pinned on a famous real person).
+  Simplify freely when it does not change the point (two founders → "he"). When sources disagree, tell the
+  best-sourced version and note the dispute in the facts list.
 - **The hook may be bold but not false:** "cars will steer right into it" is fine as the story's claim when the
   mechanism really does that under the story's conditions; note the limits in the facts list.
 - **Picking the mechanism**: it must (1) produce a **visible, physical payoff** (something crashes, flips, explodes,
@@ -123,7 +126,8 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
 - **Long, flowing, spoken sentences, but not too long.** Median 12-16 words (the reference: 14; only 4 of 35 above 17), typical range 6-30. Mix: a few 5-8-word beats between 15-25-word chains. A short sentence (≤4 words) is a punch,
   used once or twice per script (the reference median: 7 % of sentences). **Never stack fragments** ("Charming. Speaks
   five languages. Professional liar." is our old style and is wrong here).
-- **A cause-and-effect chain, not a list.** About half the sentences open on a link word: So, But, Then, And, Because,
+- **A cause-and-effect chain, not a list.** About half the sentences open on a link word (the reference: 33-75 %; above
+  75 % every line sounds like "So … Then … So …"): So, But, Then, And, Because,
   Until, While, Still, Yet, Instead, Meanwhile, Eventually, By (time). Every beat is "but …" or "so …" off the last one.
 - Clauses chain with ", and", ", so", ", but", "until", "while", "right as": "…the pendulum swings into a rod, the rod
   snaps the dragon's jaw open, and the ball drops."
@@ -131,7 +135,8 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
   Second-person scripts stay in the present ("Imagine you …").
 - **Plain, spoken English** with contractions, slang-light ("bucks", "a guy", "pal"), no jargon unless the next clause explains it.
 - **No dates, no years, no full real names** in invented stories. "Back then" or a decade, at most once.
-- **One number that matters, and come back to it** (82 holes → 82 tiny flames → all 82 blast off; 15 minutes → "at
+- **One detail that matters, and come back to it** (a number, or an object: the dot on the map, the black dot in the
+  flower) (82 holes → 82 tiny flames → all 82 blast off; 15 minutes → "at
   15 minutes he's sitting quietly, at 20 he's pacing"). Besides it, at most 2-3 other numbers in the whole script.
   A listener hears it once at speed: "23 boxes, ten metres apart, one then five then 17, the first week, the third
   week, the ninth night" is noise. Time markers are fine without numbers ("Then summer comes", "the next morning").
@@ -146,6 +151,8 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
 - **Exaggeration jokes, 1-2 per script (not more)**, invented, quick, inside the narration: "that horse lost a race to the milk
   cart, and it was pulling the milk cart"; "he'd lose a race to the saloon against a guy carrying two beers"; "the
   favorite's so far ahead its jockey is waving to his mom". These do not need a source; the mechanism does.
+- A one-clause "like …" inside the reveal sentence is fine ("…squeeze blood up, like a toothpaste tube"); what reads
+  as imitation is a separate decorative comparison bolted onto a sentence that did not need it.
 - **Comparisons come from the viewer's own life, said as an action they did** ("think about the last time your phone
   slid off a table. You caught it before you…"), or from inside the story. Not a tacked-on "the way you'd …" / "like
   a table on its legs" at the end of a sentence. One comparison per script, at the reveal.

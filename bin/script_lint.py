@@ -144,6 +144,7 @@ def main():
     rate = starts / max(1, len(S) - 1)
     info.append(f"sentences opening on a link word (so/but/then/and/...): {rate:.0%}")
     check(rate >= 0.25, "FAIL", f"only {rate:.0%} of sentences open on a link word (reference min 33 %)")
+    check(rate <= 0.78, "WARN", f"{rate:.0%} of sentences open on a link word (reference max 75 %): vary the openers")
     check(rate >= 0.33 or rate < 0.25, "WARN", f"only {rate:.0%} of sentences open on a link word: the story should run as a "
           "chain (but / so / then), not a list")
 
