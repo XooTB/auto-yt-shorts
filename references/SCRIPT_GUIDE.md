@@ -1,7 +1,9 @@
 # Script guide: how the reference channel writes a short (measured on all 35 of its story shorts, Dec 2026)
 Study data: `references/reports/scripts.md` (one row per video, the numbers, the differences); transcripts and videos on the studying machine in `~/shorts/research/ricksclips/`. Private study only:
 never copy a script, a story, a character or a joke from it. We copy the **structure and the rhythm**, never the content.
-The quotes below are tiny fragments to show a device; a new script never reuses them.
+The quotes below are tiny fragments to show a device. **Never reuse their wording or their sentence frame** (not even
+with one word swapped: "Wait, what's a ___ going to do?" is the reference's own line). Write the device in fresh words
+that fit your story; `bin/script_lint.py` flags phrases lifted from the reference.
 
 Check every draft with `python3 bin/script_lint.py <project>/SCRIPT.md` (numbers) and the checklist at the end (story).
 
@@ -37,16 +39,18 @@ exactly right, usually at the rival's expense.
 | 4 Stubborn | right after | "But he won't…" / "But he doesn't even look up." He keeps going; maybe one cryptic line of his own ("Trust the oil."). He NEVER explains. |
 | 5 Setback | 25-45 % | The rival / the "normal" way wins first: finishes first, gets the customers, the newspapers mock him, the crowd laughs. |
 | 6 Escalation | 35-65 % | 2-4 beats driven by **time markers and numbers** ("In May… By July…", "race after race… by the fifth…"). The prep gets stranger; the doubters gloat (ridicule 2, often the comeback the ending pays off). Plant the detail the ending needs. |
-| 7 Mystery | 55-75 % | One question that makes the viewer lean in: "Wait, what's a mirror going to do?", "So, what's in there?" (sometimes as the next ridicule line). |
+| 7 Mystery | 55-75 % | One question that makes the viewer lean in, in your own words, aimed at the one thing the viewer can't explain yet (the prop, the rule, the timing). It can be the narrator's, or the next ridicule line. |
 | 8 Reveal | 60-80 % | **"You see,"** + the mechanism in plain words, usually with an everyday analogy ("Ever blown on a bowl of soup?", "think about the last time your phone slid off a table"). One or two sentences, no more. It can be skipped when the payoff image shows it (railroad). |
 | 9 Payoff | last 1-3 sentences | The climax **plays out**: the rival's rail kicks sideways, the wave drops on the pirates' deck, the wire spells out nine. The last sentence is long and lands its image on the final word. Optionally a callback to the ridicule ("…nobody's laughing anymore"). |
+
+**Beat % are a guide to order and proportion, not a timer.** At ~220 words: hook ~15 words, bridge + setting ~25-35, first ridicule by word ~40-70, setback + escalation ~80-100, mystery + reveal ~30-40, payoff ~25-40. If the setting needs a rival plus a plant, the first ridicule can come at ~30 %; what matters is that the doubt is voiced before the setback.
 
 ### B. The hidden scheme (con, trap, betrayal, inside job)
 The viewer follows someone whose plan looks pointless or doomed; the twist reveals who was really playing whom.
 - Hook: a strange act with stakes ("He dug a tunnel under his cell, yet it didn't lead out", "He scanned a winning ticket and said 'not a winner'").
 - Middle: the scheme runs, an obvious danger approaches (the search, the expert, the counter), a red herring (the wife "sitting in the dark"), a mystery beat ("Wait, practiced?").
-- Twist at 75-90 %: the hidden player is revealed (the guards were in on it; the customer was an agent; the buyer was conning the sellers; the burglar is the buyer). A second twist is allowed (she never digs him up).
-- Then "You see," + one or two sentences of why it worked, and the last line is the cold irony ("…the house was all hers", "…that's how the dashcam was invented").
+- Twist in the last ~25 % (≈ the last 40-60 words): the hidden player is revealed (the guards were in on it; the customer was an agent; the buyer was conning the sellers; the burglar is the buyer). A second twist is allowed (she never digs him up).
+- Then "You see," + one or two sentences of why it worked; the last of them IS the ending (the twist, the why and the end share those ~50 words, as in the reference), with the cold irony on its final words ("…the house was all hers", "…that's how the dashcam was invented").
 
 ### C. The strange phenomenon, dramatized
 A place or a group where something keeps going wrong in an absurd way; every fix makes it worse.
@@ -64,6 +68,16 @@ For a mechanism with no natural hero: the viewer is the hero.
 **Avoid:** pure fiction with no real mechanism, and long sentimental stories (the two lowest-performing types).
 
 ## 3. Sentence craft (the biggest gap in our old scripts)
+- **Most sentences are plain plot.** Each one moves the story one step (someone does something, something happens).
+  The reference puts a joke in maybe 2-3 sentences per script, not in every one; a gag in every line (a bystander's
+  joke bet, a joke prop, a joke backstory for each character) is the failure mode of a writer told "be funny". Count
+  them: **1-2 exaggeration jokes + the ridicule quotes, that's all.**
+- **One point of view.** The story follows the person of the hook from start to end (the reference never hands the
+  camera to the robber when the hook was the teller). Second person follows "you".
+- **Pronouns:** "he" (or "she") is the hero only. Everyone else is named by role every time: his boss, the captain,
+  the rival, the guards, his buddy. Never let "he" switch person between sentences.
+- **Plain story logic.** One prop, one rival / doubter group, one clear stake, one mechanism. A viewer hearing it once
+  at speed must follow every step; cut any twist inside the twist that needs a second listen.
 - **Long, flowing, spoken sentences.** Median ~14 words, typical range 6-30. A short sentence (≤4 words) is a punch,
   used once or twice per script (the reference median: 7 % of sentences). **Never stack fragments** ("Charming. Speaks
   five languages. Professional liar." is our old style and is wrong here).
@@ -75,11 +89,12 @@ For a mechanism with no natural hero: the viewer is the hero.
   Second-person scripts stay in the present ("Imagine you …").
 - **Plain, spoken English** with contractions, slang-light ("bucks", "a guy", "pal"), no jargon unless the next clause explains it.
 - **No dates, no years, no full real names** in invented stories. "Back then" or a decade, at most once.
-- **Specific odd numbers and objects** everywhere: 39 feet, 82 holes, 47 scratches, exactly 15 minutes, 300 pounds of
-  tattoos, a white suit. Round numbers sound invented; odd ones sound true.
+- **Specific numbers and objects** at the key points (3-6 per script): a count, a distance, a time, a weight, a
+  colour, one telling object. Precise beats vague ("39 feet", "exactly 15 minutes", "a white suit"); a precise
+  non-round number sounds true where a round one sounds made up. They mark the stakes and the time steps, not every line.
 - **Time markers drive the escalation:** "The first night… By the end of the week… By the end of the month…",
   "One, then two, then 30.", "Five minutes go by, then ten…".
-- **Exaggeration jokes, 1-2 per script**, invented, quick, inside the narration: "that horse lost a race to the milk
+- **Exaggeration jokes, 1-2 per script (not more)**, invented, quick, inside the narration: "that horse lost a race to the milk
   cart, and it was pulling the milk cart"; "he'd lose a race to the saloon against a guy carrying two beers"; "the
   favorite's so far ahead its jockey is waving to his mom". These do not need a source; the mechanism does.
 - **The narrator never comments smugly** ("Big mistake.", "Lesson learned.", "Genius."). The events and the quoted
@@ -96,6 +111,10 @@ For a mechanism with no natural hero: the viewer is the hero.
   ridicule line(s) for it**: the 1-2 sharpest mocking lines become `[speaker]` lines in the script table (their own
   Kokoro voice, step 3); the other quotes stay in the narrator's voice ("…and goes, so someone broke in to move your
   furniture an inch?"). A speaker line is 2-12 words.
+- What counts: words a character says, in quotation marks (the linter counts quotation marks and `[speaker]` lines).
+  The hero's own cryptic line counts. A reported thought or summary ("the captain yells that they'll never survive")
+  does not. A warning from the hero ("Don't touch the tail") is fine as long as it does not explain the plan.
+- In the table, a narrator-said quote is part of the narrator's row (Mood column as usual); a `[speaker]` line gets its own row.
 - A quote is introduced in the flow ("His boss sees the gap and his face goes purple."), never with a stage direction.
 
 ## 5. Hooks (sentence 1, 6-31 words, median 14)
@@ -114,6 +133,10 @@ The reference uses only these forms. Pick the one that fits; do not invent other
 - Use one or both. Other reveal openers: "Well, it's called …", "That's because …", "Here's the weird part.", "The catch?".
 
 ## 7. Endings (the last 1-3 sentences)
+- **Vary the payoff kind.** Not every A ending is the rival humiliated in slapstick: the reference also ends on a
+  disaster the hero escaped, a quiet consequence ("…the game is gone from every store"), the mechanism's last
+  surprising effect, or a callback line. Pick the kind your story earns; check `learnings/shorts.md` so the last 2-3
+  shorts did not all end the same way.
 - **Stop at the peak.** The video ends on the payoff image or the mechanism's last, surprising consequence. No
   aftermath, no moral, no "to this day", no epilogue.
 - **The last sentence is long** (median 17 words, often 20-38) and puts its punch on the final words: "…the perfect
@@ -137,18 +160,39 @@ said as a plain detail, never flagged ("remember this").
 - 10-20 sentences; one idea per sentence; every sentence moves the story.
 
 ## 10. Checklist (judge every draft against it; fix and redraft until all pass)
-1. `python3 bin/script_lint.py SCRIPT.md` shows 0 FAIL; every WARN has a written reason.
+1. `python3 bin/script_lint.py SCRIPT.md` shows 0 FAIL; every WARN has a written reason. Modes: `--mode A` (default;
+   also right for B and C) or `--mode D` (second person: relaxes the hook and ending checks).
 2. The mechanism is real, sourced, produces a visible payoff, and can be said in ≤2 sentences.
 3. Archetype named (A/B/C/D) and its beats are all there, in order, at roughly the right %.
 4. Hook is one of the §5 forms, withholds the why, and would make a scroller stop.
 5. The hero (A) never explains his plan before the reveal; the viewer sees the prep, not the reason.
 6. 2-4 quoted lines; the doubt they voice is what the ending overturns; the sharpest one or two are `[speaker]` lines.
-7. Time markers and specific odd numbers drive the escalation; 1-2 exaggeration jokes.
+7. Time markers and 3-6 specific numbers drive the escalation; **count the jokes: 1-2 exaggeration jokes plus the
+   ridicule quotes, most sentences plain plot.**
 8. One mystery question between 55 % and 75 %.
 9. Something planted early pays off at the end.
-10. Sentences flow (median ~14 words), the chain runs on but/so/then, no fragment stacks, no narrator smugness.
+10. Sentences flow (median ~14 words), the chain runs on but/so/then, no fragment stacks, no narrator smugness;
+    one point of view; "he" is only ever the hero; every other person is named by role.
 11. No dates / years / full names unless the story is really theirs.
 12. The ending stops at the peak, the last sentence is long and lands on its final words; no moral, no epilogue.
 13. Read it aloud in your head at speed: no line that only fills time; nothing the picture would show without the words.
 14. Nothing copied from the reference: different mechanism, story, characters, jokes and lines (compare with
     `references/reports/scripts.md`; a mechanism the channel already did is out).
+
+---
+## 11. Maintaining the guide, the linter and the study corpus
+- **Corpus recipe (re-study the channel or study a new one):** `yt-dlp` only the channel's **story shorts** (joke/movie
+  clips out) with `--write-info-json`, filenames keyed by `view_count` (see `references/reports/scripts.md` for the
+  fields to keep: views, likes, duration, words/s). When YouTube 429s subtitle downloads (`--write-subs`), do not retry
+  them: transcribe the downloaded **audio** instead (faster-whisper `large-v3-turbo`; on the study machine via
+  `/home/xoot/lemo-opuscar/.venv/bin/python`), and before any stats cut whisper's mid-roll ad reads and sign-offs at the
+  **last** occurrence of each CTA phrase (an early cut loses the story to the ad that follows it).
+- **Calibrating `bin/script_lint.py` (or any style linter):** set FAIL outside the corpus's ~90th percentile and WARN
+  outside the interquartile band, from measured percentiles, not by eye — thresholds picked by feel either reject real
+  reference scripts or wave through the old style. Then prove both directions: every reference script passes (`--text`
+  for transcripts, `--mode D` where the archetype applies) and the old scripts being replaced fail.
+- **Changing the script instructions is not done by editing alone:** fresh agents write scripts from the skill alone
+  (no access to the study data), the scripts are scrutinized against the reference and linted, and the instructions get
+  another pass — iterate until a skill-only agent matches the reference structure. The user asked for this loop
+  explicitly; keep its rounds and findings in `learnings/`. Study data stays out of the test agents' reach so the test
+  measures the instructions, not their memory of the examples.

@@ -3,7 +3,8 @@
 
   python3 bin/script_lint.py <project>/SCRIPT.md        (reads the Line column of the script table)
   python3 bin/script_lint.py --text plain.txt           (a plain-text script)
-  python3 bin/script_lint.py --mode D ...               (second-person / explainer mode: relaxes the ending checks)
+  python3 bin/script_lint.py --mode D ...               (second-person / explainer mode: relaxes the hook and ending checks)
+  (default --mode A is also the right mode for archetypes B and C)
 
 Every FAIL must be fixed before the script goes to the user. A WARN needs a reason written in SCRIPT.md.
 The numbers only catch the rhythm and the shape; references/SCRIPT_GUIDE.md's checklist judges the story.
@@ -78,6 +79,8 @@ def main():
     info.append(f"words {N} (~{N/3.7:.0f} s at 3.7 w/s) · sentences {len(S)} · median {med:g} words · "
                 f"<=4-word sentences {frag:.0%} · longest {max(W)}")
     check(140 <= N <= 300, "FAIL", f"length {N} words: the reference runs 112-295 (aim 170-250, ~45-68 s)")
+    check(N <= 250, "WARN", f"{N} words is over the 170-250 aim (reference median ~220): cut the lines that only "
+          "carry a gag or a side character")
     check(N >= 165, "WARN", f"{N} words is short: the reference's sub-45 s videos are its weakest (aim 170-250)")
     msg = (f"median sentence {med:g} words: the reference's median is 14 (most videos 10-20). "
            "Join clipped sentences with so / but / then / and / because / until")
@@ -150,6 +153,21 @@ def main():
     if mode == "A":
         check(bool(past_hook), "WARN", "an oddball hook is usually past tense ('He sawed ...'), then the story "
               "switches to present tense")
+
+    import hashlib, os
+    ref = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references", "ref_5grams.txt")
+    if os.path.exists(ref):
+        hs = {l.strip() for l in open(ref) if l.strip() and not l.startswith("#")}
+        tk = re.findall(r"[a-z0-9']+", t.lower())
+        hits = []
+        for i in range(len(tk) - 4):
+            g = " ".join(tk[i:i + 5])
+            if hashlib.sha1(g.encode()).hexdigest()[:12] in hs:
+                hits.append(g)
+        if hits:
+            msg = f"{len(hits)} five-word runs match the reference transcripts: " + "; ".join(hits[:8])
+            check(len(hits) < 3, "FAIL", msg + " (rewrite in your own words)")
+            check(len(hits) >= 3, "WARN", msg + " (fine if it is a common phrase, else rewrite)")
 
     print("\n".join("  " + i for i in info))
     for f in fails:
