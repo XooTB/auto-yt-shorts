@@ -79,7 +79,7 @@ def main():
     info.append(f"words {N} (~{N/3.7:.0f} s at 3.7 w/s) · sentences {len(S)} · median {med:g} words · "
                 f"<=4-word sentences {frag:.0%} · longest {max(W)}")
     check(140 <= N <= 300, "FAIL", f"length {N} words: the reference runs 112-295 (aim 190-240, ~50-65 s)")
-    check(N <= 245, "WARN", f"{N} words is over the 190-240 aim (reference median ~220): cut the lines that only "
+    check(N <= 240, "WARN", f"{N} words is over the 190-240 aim (reference median ~220): cut the lines that only "
           "carry a gag or a side character")
     check(N >= 165, "WARN", f"{N} words is short: the reference's sub-45 s videos are its weakest (aim 190-240)")
     stud = re.findall(r"\bstud(?:y|ies)\b|\bresearchers?\b|\buniversity\b|\bscientists found\b", t, re.I)

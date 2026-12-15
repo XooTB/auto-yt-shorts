@@ -11,7 +11,7 @@ Last 2-3 shorts (learnings/shorts.md): <archetype / hook form / mechanism family
 - Hook (§5 form): <form> — <the line>
 - Quoted lines (2-4: ridicule / gloat; in D your inner voice + a side character) and which ones are [speaker] lines (voice, why it fits): <...>
 - Plant → payoff: <the detail> → <how the ending cashes it in>
-- Mystery beat (55-75 %): <the line>
+- Mystery beat (short, starting at 45-75 %): <the line>
 - Reveal + analogy: <the line>
 - Ending (stops at the peak): <the last sentence>
 

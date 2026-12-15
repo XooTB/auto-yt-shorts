@@ -18,7 +18,8 @@ Check every draft with `python3 bin/script_lint.py <project>/SCRIPT.md` (numbers
 - Real history is used too (fire-arrow carts, hollow steel observation trees, buying forgiveness), but always told the
   same way: an anonymous man doing one strange thing, with no date and no full name.
 - **Honesty rule (ours):** the facts list in SCRIPT.md holds the real mechanism with a source. When the story is invented,
-  the narration never claims a date, a place or a real person for it. The reveal may say what is real in **one short
+  the narration never claims a date or a real person for it, nor a specific documented event (a general setting is
+  fine: a desert, a harbour, Japan, the Wild West). The reveal may say what is real in **one short
   plain clause** ("sailors really carried oil for exactly this", "in real life, lotteries noticed …"). **No study
   names, percentages or statistics in the narration** (they belong in the facts list); say the effect as an event.
 - **A real story** (it really happened): call the hero by role ("the king", "the engineer"), or name him once if the
@@ -98,8 +99,9 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
 - **One point of view.** The story follows the person of the hook from start to end (the reference never hands the
   camera to the robber when the hook was the teller). Second person follows "you". In C (no hero), "he" is the one
   figure the story follows (the sheriff, the mayor); the side characters are roles.
-- **Pronouns:** "he" (or "she") is the hero only. Everyone else is named by role every time: his boss, the captain,
-  the rival, the guards, his buddy. Never let "he" switch person between sentences.
+- **Pronouns:** "he" (or "she") is the hero. Others are named by role (his boss, the captain, the rival, the guards).
+  Another person's "he" / "his" is fine inside one sentence that already named him ("the rival yanks so hard his men
+  fall over"); never let a bare "he" at the start of a sentence mean anyone but the hero.
 - **Stay consistent with what the viewer knows.** If the hook calls them "empty wooden boxes", nobody in the story
   calls them beehives until the story has shown it. Withholding means the words hide it too.
 - **Sayable sentences.** Long sentences run in a straight line: who does what, then what happens ("He goes 15 miles an
