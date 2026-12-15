@@ -112,6 +112,8 @@ def main():
         check(bool(hookok), "WARN", "hook is not one of the reference forms (He/She did X · If you X, Y · X is ..., "
               "yet Y · Look at these ...)")
 
+    nys = len(re.findall(r"\byou see\b", t, re.I))
+    check(nys <= 1, "WARN", f"'You see' {nys} times: the pro uses it once (only 4/35 twice); twice reads as a template")
     first_ys = re.search(r"\byou see\b", t, re.I)
     check(bool(first_ys), "WARN", "no 'You see,': the reference uses it in 25/35, as the bridge into the setting "
           "right after the hook and/or as the pivot into the reveal")
@@ -132,6 +134,9 @@ def main():
     for s, w in zip(S, W):
         if s.rstrip('"”').endswith("?") and 0.3 <= pos / N <= 0.85:
             mid_q = True
+            q = s.split(",")[-1] if wc(s.split(",")[-1]) >= 3 else s
+            if wc(q) > 10 and not s.lstrip().startswith(('"', '“')):
+                warns.append(f"mystery question is {wc(q)} words: keep it 3-8, no list of props ('{q.strip()[:60]}')")
         pos += w
     check(mid_q, "WARN", "no mystery question between 30 % and 85 % ('Wait, ...?', 'But how?', 'So what's in there?')")
 
@@ -164,6 +169,9 @@ def main():
     if os.path.exists(ref):
         hs = {l.strip() for l in open(ref) if l.strip() and not l.startswith("#")}
         tk = re.findall(r"[a-z0-9']+", t.lower())
+        nums = re.findall(r"\b\d[\d,]*\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand)\b", t.lower())
+        if len(set(nums)) > 5:
+            warns.append(f"{len(set(nums))} different numbers {sorted(set(nums))[:10]}: keep one that matters (and returns) plus 2-3 others")
         hits = []
         for i in range(len(tk) - 4):
             g = " ".join(tk[i:i + 5])

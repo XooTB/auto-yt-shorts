@@ -29,8 +29,16 @@ Check every draft with `python3 bin/script_lint.py <project>/SCRIPT.md` (numbers
   floats safely, gets caught), (2) be counter-intuitive enough that the setup looks stupid or impossible, (3) be
   explainable in one or two sentences with an everyday analogy. "X is good for you" facts with no visible payoff fail.
 
-## 2. Pick the archetype (in this order of preference)
+## 2. Pick the archetype from the mechanism
 Average views per archetype across the 35: **A 15.6 M**, C 8.9 M, D 8.5 M, B 7.4 M, pure fiction 2.3 M.
+- **Let the mechanism choose:** A when a person can deliberately use the mechanism against doubters; B when the
+  mechanism is a trick someone plays on someone; C when it is something that happens to people who don't understand
+  it; D when it is a system or a "what if". A is the strongest, but it is a quarter of the channel, not all of it.
+- **The beat maps are ingredients, not a checklist.** A blind judge spotted our scripts at once because every one ran
+  the same sequence (odd act → "You see" → mock → "But he doesn't answer" → setback → "Meanwhile" → "So why would
+  anyone …?" → "You see" → the rival punished). The pro changes the shape every time: one has no "You see" at all, one
+  builds like a crime story, one escalates like a joke with a side character. Keep the hook, the doubt, the
+  escalation, the reveal and the payoff; skip, merge or reorder the rest so this story reads like itself, not like the table.
 
 ### A. The mocked oddball (DEFAULT; 4 of the top 10)
 A man does something that looks stupid. Everyone mocks him. A rival or the doubters seem to win. The oddity turns out to be
@@ -43,7 +51,7 @@ exactly right, usually at the rival's expense.
 | 4 Stubborn | right after | "But he won't…" / "But he doesn't even look up." He keeps going; maybe one cryptic line of his own ("Trust the oil."). He NEVER explains. |
 | 5 Setback | 25-45 % | The rival / the "normal" way wins first: finishes first, gets the customers, the newspapers mock him, the crowd laughs. |
 | 6 Escalation | 35-65 % | 2-4 beats driven by **time markers and numbers** ("In May… By July…", "race after race… by the fifth…"). The prep gets stranger; the doubters gloat (ridicule 2, often the comeback the ending pays off). Plant the detail the ending needs. |
-| 7 Mystery | 55-75 % | One question that makes the viewer lean in, in your own words, aimed at the one thing the viewer can't explain yet (the prop, the rule, the timing). It can be the narrator's, or the next ridicule line. |
+| 7 Mystery | 45-75 % | One SHORT question (3-8 words) in your own words, about the one thing the viewer can't explain yet. Never re-list the props in it ("So why would anyone tie beehives together like party lights?" is too long). It can be the narrator's, or the next ridicule line. |
 | 8 Reveal | 60-85 % | **"You see,"** + the mechanism in plain words, usually with an everyday analogy ("Ever blown on a bowl of soup?", "think about the last time your phone slid off a table"). One or two sentences, no more. It can be skipped when the payoff image shows it (railroad). |
 | 9 Payoff | last 1-3 sentences | The climax **plays out**: the rival's rail kicks sideways, the wave drops on the pirates' deck, the wire spells out nine. The last sentence is long and lands its image on the final word. Optionally a callback to the ridicule ("…nobody's laughing anymore"). |
 
@@ -94,6 +102,14 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
   the rival, the guards, his buddy. Never let "he" switch person between sentences.
 - **Stay consistent with what the viewer knows.** If the hook calls them "empty wooden boxes", nobody in the story
   calls them beehives until the story has shown it. Withholding means the words hide it too.
+- **Sayable sentences.** Long sentences run in a straight line: who does what, then what happens ("He goes 15 miles an
+  hour with both hands on the wheel and slams right into it."). Never stack modifiers or clauses inside a noun ("a
+  hollow brick of twenties hiding a radio and red dye that the plate kept asleep" cannot be followed on one listen).
+- **Explain in words a ten-year-old gets on one listen.** If the mechanism needs a term ("lower orbit", "magnetic
+  plate"), show it as an action first. Never refer back to something by a bare number or pronoun the listener can't
+  place ("…and it's seven." seven what?).
+- **Every detail must make sense in the story.** No detail invented only so the next beat works ("the kind nobody
+  eats"), no line a character would not really say.
 - **Plain story logic.** One prop, one rival / doubter group, one clear stake, one mechanism. A viewer hearing it once
   at speed must follow every step; cut any twist inside the twist that needs a second listen.
 - **Long, flowing, spoken sentences, but not too long.** Median 12-16 words (the reference: 14; only 4 of 35 above 17), typical range 6-30. Mix: a few 5-8-word beats between 15-25-word chains. A short sentence (≤4 words) is a punch,
@@ -107,14 +123,21 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
   Second-person scripts stay in the present ("Imagine you …").
 - **Plain, spoken English** with contractions, slang-light ("bucks", "a guy", "pal"), no jargon unless the next clause explains it.
 - **No dates, no years, no full real names** in invented stories. "Back then" or a decade, at most once.
-- **Specific numbers and objects** at the key points (3-6 per script): a count, a distance, a time, a weight, a
-  colour, one telling object. Precise beats vague ("39 feet", "exactly 15 minutes", "a white suit"); a precise
-  non-round number sounds true where a round one sounds made up. They mark the stakes and the time steps, not every line.
+- **One number that matters, and come back to it** (82 holes → 82 tiny flames → all 82 blast off; 15 minutes → "at
+  15 minutes he's sitting quietly, at 20 he's pacing"). Besides it, at most 2-3 other numbers in the whole script.
+  A listener hears it once at speed: "23 boxes, ten metres apart, one then five then 17, the first week, the third
+  week, the ninth night" is noise. Time markers are fine without numbers ("Then summer comes", "the next morning").
 - **Time markers drive the escalation:** "The first night… By the end of the week… By the end of the month…",
   "One, then two, then 30.", "Five minutes go by, then ten…".
+- **The humour is mostly people doing things,** not lines: the tow-truck guy who parks a lawn chair by the tree and
+  has never made more money; the sheriff who drives at 15 miles an hour and still hits it; the scammer who buys a nicer
+  car just to crash that one too. Find the side character who reacts to the situation in an absurd but logical way.
 - **Exaggeration jokes, 1-2 per script (not more)**, invented, quick, inside the narration: "that horse lost a race to the milk
   cart, and it was pulling the milk cart"; "he'd lose a race to the saloon against a guy carrying two beers"; "the
   favorite's so far ahead its jockey is waving to his mom". These do not need a source; the mechanism does.
+- **Comparisons come from the viewer's own life, said as an action they did** ("think about the last time your phone
+  slid off a table. You caught it before you…"), or from inside the story. Not a tacked-on "the way you'd …" / "like
+  a table on its legs" at the end of a sentence. One comparison per script, at the reveal.
 - **The narrator never comments smugly** ("Big mistake.", "Lesson learned.", "Genius."). The events and the quoted
   characters carry the attitude.
 - Every sentence must be drawable: a concrete person doing a concrete thing (the picture illustrates every line literally).
@@ -123,6 +146,11 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
 - Story scripts carry **2-4 quoted lines**: the doubters' ridicule, a gloat, a brush-off, sometimes one cryptic line from
   the hero or a short panic line. They are sarcastic and tied to the prop ("So we're shooting gold into a gold mine?",
   "Did your frogs get hungry again?", "Sir, this is your fifth neck injury this year.").
+- **No puns, no wordplay, no "now?" quips** ("serving them dessert now?", "enjoy the honey, I'll enjoy my corn",
+  "you want a barbecue?" all read as written by an imitator). Real ridicule is blunt and plain, what an angry or
+  bored person would really say: an outburst ("You're wrecking my railroad!", "Are you insane?"), a dismissive
+  question about what he sees ("It's a toilet. What's it gonna do?"), a flat brush-off from an official ("Sir, that's
+  impossible."), a gloat that the ending makes wrong. The funny part is that they are confidently wrong.
 - **They are structural:** the doubt they voice is exactly what the ending overturns. Ideally the last sentence calls
   one back.
 - **Our rule (user):** at least one character line in the character's own voice with a moving mouth. **Use the best
@@ -148,16 +176,21 @@ The reference uses only these forms. Pick the one that fits; do not invent other
 ## 6. "You see," has two jobs
 - **Bridge (≈15 of 35):** right after the hook, it slides into the setting: "He sawed gaps… You see, two companies are racing to build…".
 - **Pivot (≈15 of 35):** into the reveal at 60-90 %: "You see, back then, betting rooms didn't find out who won until…".
-- Use one or both. Other reveal openers: "Well, it's called …", "That's because …", "Here's the weird part.", "The catch?".
+- **Use it once.** Only 4 of 35 scripts use it twice, and 10 never use it; twice in every script was the first thing
+  the blind judge noticed. Other reveal openers: "Well, it's called …", "That's because …", "Here's the weird part.", "The catch?".
 
 ## 7. Endings (the last 1-3 sentences)
 - **Vary the payoff kind.** Not every A ending is the rival humiliated in slapstick: the reference also ends on a
   disaster the hero escaped, a quiet consequence ("…the game is gone from every store"), the mechanism's last
   surprising effect, or a callback line. Pick the kind your story earns; check `learnings/shorts.md` so the last 2-3
   shorts did not all end the same way.
+- **The rival does not have to be punished.** The pro ends on the explanation itself, on a flat factual button
+  ("And that's how the X was invented."), on a quiet consequence, or on the hero safe while disaster happens nearby.
+  Pick the ending the story earns; a punished rival every time is predictable.
 - **Stop at the peak.** The video ends on the payoff image or the mechanism's last, surprising consequence. No
   aftermath, no moral, no "to this day", no epilogue.
-- **The last sentence is long** (median 17 words, often 20-38) and puts its punch on the final words: "…the perfect
+- **The last sentence is usually long** (median 17 words, often 20-38) and puts its punch on the final words; a flat
+  short button of fact is the other option ("And that's how …"), never a deadpan joke: "…the perfect
   railroad kicks sideways like a snake, right as a train rolls onto it."
 - Common shapes (the real-fact clause, when used, is part of the reveal, so the reveal may reach ~85 %): the climax plays out after the explanation (storm oil, coaster, samurai bomb) · the explanation itself
   is the payoff (the jar's earthquake, target fixation) · the twist line (the buyer is him; the crime was robbing the
@@ -187,16 +220,19 @@ said as a plain detail, never flagged ("remember this").
 4. Hook is one of the §5 forms, withholds the why, and would make a scroller stop.
 5. The hero (A) never explains his plan before the reveal; the viewer sees the prep, not the reason.
 6. 2-4 quoted lines; the doubt they voice is what the ending overturns; the sharpest one or two are `[speaker]` lines.
-7. Time markers and 3-6 specific numbers drive the escalation; **count the jokes: 1-2 exaggeration jokes plus the
+7. One number that matters (and returns), at most 2-3 others; time markers drive the escalation; **count the jokes: 1-2 exaggeration jokes plus the
    ridicule quotes, most sentences plain plot.**
-8. One mystery question that starts between 45 % and 75 % of the words.
+8. One short mystery question (3-8 words, no prop list) starting between 45 % and 75 % of the words.
 9. Something planted early pays off at the end.
 10. Sentences flow (median ~14 words), the chain runs on but/so/then, no fragment stacks, no narrator smugness;
     one point of view; "he" is only ever the hero; every other person is named by role.
 11. No dates / years / full names unless the story is really theirs.
 12. The ending stops at the peak, the last sentence is long and lands on its final words; no moral, no epilogue.
-13. Read it aloud in your head at speed: no line that only fills time; nothing the picture would show without the words.
-14. Nothing copied from the reference: different mechanism, story, characters, jokes and lines (compare with
+13. Blind-judge test: would a reader who knows the pro's work spot this as an imitation? Look for: the same beat
+    sequence as the table, "You see" twice, pun ridicule, a long mystery question, number noise, a punished rival by
+    reflex, stacked clauses, a tacked-on comparison. Fix every one you find.
+14. Read it aloud in your head at speed: no line that only fills time; nothing the picture would show without the words.
+15. Nothing copied from the reference: different mechanism, story, characters, jokes and lines (compare with
     `references/reports/scripts.md`; a mechanism the channel already did is out).
 
 ---
