@@ -1,5 +1,5 @@
 # __TITLE__ — cartoon 3D short (1080x1920 → 1440x2560)
-Script v0 (fill in, get it approved, then bump the version). Structure: references/SCRIPT_GUIDE.md (examples/cake and examples/bridge predate it: borrow their facts format, not their script style).
+Script v0 (keep this line; bump the version on each approved revision). Structure: references/SCRIPT_GUIDE.md (examples/cake and examples/bridge predate it: borrow their facts format, not their script style).
 
 ## Facts and sources
 - The mechanism, in one or two sentences, with its source. Every claim of fact in the narration is here with a source.
@@ -28,6 +28,7 @@ Fit the story first; differ from the last shorts second.
 
 ## Script
 Shot = what the line is about (SKILL.md step 2): close (one face / subject, every character line), group (the subject + 2-4 people of context), wide (the place, a crowd, scale, movement, a big consequence). No quota.
+Mood: comic, tense, sneaky, snide, eerie, grand, sad, warm, triumphant, chaotic (one per row; it feeds the music brief).
 | # | Beat | Mood | Shot | Line |
 |---|------|------|------|------|
 | 1 | Hook | comic | close | He <did a strange specific thing, past tense, a number or a vivid object>. |

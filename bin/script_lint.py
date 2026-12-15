@@ -78,10 +78,12 @@ def main():
     frag = sum(w <= 4 for w in W) / len(W)
     info.append(f"words {N} (~{N/3.7:.0f} s at 3.7 w/s) · sentences {len(S)} · median {med:g} words · "
                 f"<=4-word sentences {frag:.0%} · longest {max(W)}")
-    check(140 <= N <= 300, "FAIL", f"length {N} words: the reference runs 112-295 (aim 170-250, ~45-68 s)")
-    check(N <= 250, "WARN", f"{N} words is over the 170-250 aim (reference median ~220): cut the lines that only "
+    check(140 <= N <= 300, "FAIL", f"length {N} words: the reference runs 112-295 (aim 190-240, ~50-65 s)")
+    check(N <= 245, "WARN", f"{N} words is over the 190-240 aim (reference median ~220): cut the lines that only "
           "carry a gag or a side character")
-    check(N >= 165, "WARN", f"{N} words is short: the reference's sub-45 s videos are its weakest (aim 170-250)")
+    check(N >= 165, "WARN", f"{N} words is short: the reference's sub-45 s videos are its weakest (aim 190-240)")
+    stats = re.findall(r"\b\d+(?:\.\d+)? ?(?:percent|%)|\bper ?cent\b|\bstud(?:y|ies)\b|\bresearchers?\b|\buniversity\b", t, re.I)
+    check(not stats, "FAIL", f"statistics / studies in the narration {stats}: say the effect as an event, keep the numbers in the facts list")
     msg = (f"median sentence {med:g} words: the reference's median is 14 (most videos 10-20). "
            "Join clipped sentences with so / but / then / and / because / until")
     check(8 <= med <= 28, "FAIL", msg)

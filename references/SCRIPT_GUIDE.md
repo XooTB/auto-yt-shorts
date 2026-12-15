@@ -18,9 +18,13 @@ Check every draft with `python3 bin/script_lint.py <project>/SCRIPT.md` (numbers
 - Real history is used too (fire-arrow carts, hollow steel observation trees, buying forgiveness), but always told the
   same way: an anonymous man doing one strange thing, with no date and no full name.
 - **Honesty rule (ours):** the facts list in SCRIPT.md holds the real mechanism with a source. When the story is invented,
-  the narration never claims a date, a place or a real person for it. The reveal may say what is real in one clause:
-  "sailors really carried oil just for this", "in real life, lotteries noticed …". A real person is named only when the
-  story really happened to them.
+  the narration never claims a date, a place or a real person for it. The reveal may say what is real in **one short
+  plain clause** ("sailors really carried oil for exactly this", "in real life, lotteries noticed …"). **No study
+  names, percentages or statistics in the narration** (they belong in the facts list); say the effect as an event.
+- **A real story** (it really happened): call the hero by role ("the king", "the engineer"), or name him once if the
+  name is part of the fun; country and city names are fine; still no years. Everything said must match the sources.
+- **The hook may be bold but not false:** "cars will steer right into it" is fine as the story's claim when the
+  mechanism really does that under the story's conditions; note the limits in the facts list.
 - **Picking the mechanism**: it must (1) produce a **visible, physical payoff** (something crashes, flips, explodes,
   floats safely, gets caught), (2) be counter-intuitive enough that the setup looks stupid or impossible, (3) be
   explainable in one or two sentences with an everyday analogy. "X is good for you" facts with no visible payoff fail.
@@ -35,12 +39,12 @@ exactly right, usually at the rival's expense.
 |---|---|---|
 | 1 Hook | sentence 1 | **Past tense**, one specific, strange action with a number or a vivid object, reason withheld: "He sawed gaps into a railroad every 39 feet." Optional stake in the same sentence ("…with a pirate ship so close behind them he could hear the pirates laughing"). |
 | 2 Bridge + setting | 5-15 % | **"You see,"** then switch to the **present tense**: the stakes and the rival in 1-2 sentences (two companies racing; an army marching on the fort; a rich buyer coming tomorrow). |
-| 3 Ridicule 1 | 10-25 % | An authority figure (boss, captain, commander, buddy) mocks the act in a **quoted line**, sarcastic and specific to the prop ("are we fighting them or grating cheese?"). |
+| 3 Ridicule 1 | by ~30 % | An authority figure (boss, captain, commander, buddy) mocks the act in a **quoted line**, sarcastic and specific to the prop ("are we fighting them or grating cheese?"). |
 | 4 Stubborn | right after | "But he won't…" / "But he doesn't even look up." He keeps going; maybe one cryptic line of his own ("Trust the oil."). He NEVER explains. |
 | 5 Setback | 25-45 % | The rival / the "normal" way wins first: finishes first, gets the customers, the newspapers mock him, the crowd laughs. |
 | 6 Escalation | 35-65 % | 2-4 beats driven by **time markers and numbers** ("In May… By July…", "race after race… by the fifth…"). The prep gets stranger; the doubters gloat (ridicule 2, often the comeback the ending pays off). Plant the detail the ending needs. |
 | 7 Mystery | 55-75 % | One question that makes the viewer lean in, in your own words, aimed at the one thing the viewer can't explain yet (the prop, the rule, the timing). It can be the narrator's, or the next ridicule line. |
-| 8 Reveal | 60-80 % | **"You see,"** + the mechanism in plain words, usually with an everyday analogy ("Ever blown on a bowl of soup?", "think about the last time your phone slid off a table"). One or two sentences, no more. It can be skipped when the payoff image shows it (railroad). |
+| 8 Reveal | 60-85 % | **"You see,"** + the mechanism in plain words, usually with an everyday analogy ("Ever blown on a bowl of soup?", "think about the last time your phone slid off a table"). One or two sentences, no more. It can be skipped when the payoff image shows it (railroad). |
 | 9 Payoff | last 1-3 sentences | The climax **plays out**: the rival's rail kicks sideways, the wave drops on the pirates' deck, the wire spells out nine. The last sentence is long and lands its image on the final word. Optionally a callback to the ridicule ("…nobody's laughing anymore"). |
 
 **Beat % are a guide to order and proportion, not a timer.** At ~220 words: hook ~15 words, bridge + setting ~25-35, first ridicule by word ~40-70, setback + escalation ~80-100, mystery + reveal ~30-40, payoff ~25-40. If the setting needs a rival plus a plant, the first ridicule can come at ~30 %; what matters is that the doubt is voiced before the setback.
@@ -73,7 +77,8 @@ For a mechanism with no natural hero: the viewer is the hero.
   joke bet, a joke prop, a joke backstory for each character) is the failure mode of a writer told "be funny". Count
   them: **1-2 exaggeration jokes + the ridicule quotes, that's all.**
 - **One point of view.** The story follows the person of the hook from start to end (the reference never hands the
-  camera to the robber when the hook was the teller). Second person follows "you".
+  camera to the robber when the hook was the teller). Second person follows "you". In C (no hero), "he" is the one
+  figure the story follows (the sheriff, the mayor); the side characters are roles.
 - **Pronouns:** "he" (or "she") is the hero only. Everyone else is named by role every time: his boss, the captain,
   the rival, the guards, his buddy. Never let "he" switch person between sentences.
 - **Plain story logic.** One prop, one rival / doubter group, one clear stake, one mechanism. A viewer hearing it once
@@ -141,7 +146,7 @@ The reference uses only these forms. Pick the one that fits; do not invent other
   aftermath, no moral, no "to this day", no epilogue.
 - **The last sentence is long** (median 17 words, often 20-38) and puts its punch on the final words: "…the perfect
   railroad kicks sideways like a snake, right as a train rolls onto it."
-- Common shapes: the climax plays out after the explanation (storm oil, coaster, samurai bomb) · the explanation itself
+- Common shapes (the real-fact clause, when used, is part of the reveal, so the reveal may reach ~85 %): the climax plays out after the explanation (storm oil, coaster, samurai bomb) · the explanation itself
   is the payoff (the jar's earthquake, target fixation) · the twist line (the buyer is him; the crime was robbing the
   priest) · a callback to the ridicule or the planted detail · an origin reveal ("…that's how the X was invented").
 - **D mode only:** a short aphorism ("Because nobody can do nothing forever."), a question to the viewer, or an advice joke.
@@ -155,12 +160,14 @@ footprint" (the tunnel underneath), "the guy in the corner looks happier than an
 said as a plain detail, never flagged ("remember this").
 
 ## 9. Length and pace
-- 170-250 words (≈45-68 s at 3.7 words/s); the reference runs 112-295, median ~220. No length limit (user rule), but
+- **Aim 190-240 words** (≈50-65 s at 3.7 words/s); the reference runs 112-295, median ~220. Write to the aim from the
+  first draft: a draft trimmed down from 350 words to just under the limit keeps its padding. Cut whole beats
+  (a side character, a second gag) before shortening sentences. No length limit (user rule), but
   under 45 s the reference's numbers drop.
 - 10-20 sentences; one idea per sentence; every sentence moves the story.
 
 ## 10. Checklist (judge every draft against it; fix and redraft until all pass)
-1. `python3 bin/script_lint.py SCRIPT.md` shows 0 FAIL; every WARN has a written reason. Modes: `--mode A` (default;
+1. `python3 bin/script_lint.py SCRIPT.md` shows 0 FAIL (paste its last 3 lines into the Checks section); every WARN has a written reason. Modes: `--mode A` (default;
    also right for B and C) or `--mode D` (second person: relaxes the hook and ending checks).
 2. The mechanism is real, sourced, produces a visible payoff, and can be said in ≤2 sentences.
 3. Archetype named (A/B/C/D) and its beats are all there, in order, at roughly the right %.
