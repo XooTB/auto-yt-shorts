@@ -25,7 +25,8 @@ Check every draft with `python3 bin/script_lint.py <project>/SCRIPT.md` (numbers
   names, percentages or statistics in the narration** (they belong in the facts list); say the effect as an event.
 - **A real story** (it really happened): call the hero by role ("the king", "the engineer"), or name him once if the
   name is part of the fun; country and city names are fine; still no years. The events must match the sources; quoted
-  lines are the characters' attitude and may be invented (never a made-up quote pinned on a famous real person).
+  lines are the characters' attitude and may be invented, but give them to unnamed roles (a general, a rider, a
+  guard); never put a made-up quote in a named real person's mouth.
   Simplify freely when it does not change the point (two founders → "he"). When sources disagree, tell the
   best-sourced version and note the dispute in the facts list.
 - **The hook may be bold but not false:** "cars will steer right into it" is fine as the story's claim when the
@@ -108,7 +109,9 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
 - **One point of view.** The story follows the person of the hook from start to end (the reference never hands the
   camera to the robber when the hook was the teller). Second person follows "you". In C (no hero), "he" is the one
   figure the story follows (the sheriff, the mayor); the side characters are roles.
-- **Pronouns:** "he" (or "she") is the hero. Others are named by role (his boss, the captain, the rival, the guards).
+- **Pronouns:** "he" (or "she") is the hero, and only "he": never also "the owner" or "the king" for the same man,
+  and never a role that could be either of two people (two kings → "the Persian king" / "the rich king" every time).
+  The hero is "he". Others are named by role (his boss, the captain, the rival, the guards).
   Another person's "he" / "his" is fine inside one sentence that already named him ("the rival yanks so hard his men
   fall over"); never let a bare "he" at the start of a sentence mean anyone but the hero.
 - **Stay consistent with what the viewer knows.** If the hook calls them "empty wooden boxes", nobody in the story
@@ -142,6 +145,13 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
   week, the ninth night" is noise. Time markers are fine without numbers ("Then summer comes", "the next morning").
 - **Time markers drive the escalation:** "The first night… By the end of the week… By the end of the month…",
   "One, then two, then 30.", "Five minutes go by, then ten…".
+- **Every escalation beat changes something** (a new stake, a new fact, a loss, a clock), never the same scoffing note
+  again: honking trucks → a radio insult → a fox outpacing him → the boss cutting his pay is four beats of one note.
+  The doubters speak at most twice; after that, events (not more mockers) push the story.
+- **Wry attitude lives inside plot sentences**, said as how people behave: "instead of celebrating like a normal person,
+  he gets suspicious", "so he does what any sane person would do". That is the pro's humour voice. A standalone
+  comment ("Big mistake.", "Genius.") is still out, and so is a written-looking gag that needs a second read ("a boat
+  too big for his parking lot").
 - **Every gag moves the plot.** A joke that stops the story to be funny (a side character's gag scene, a crowd-pleasing
   image) is cut; a joke that IS the next step stays ("by midnight he's already bought a boat, a mansion and a whole new
   set of friends, at least in his head" is the greed beat itself).
@@ -173,7 +183,10 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
   bored person would really say: an outburst ("You're wrecking my railroad!", "Are you insane?"), a dismissive
   question about what he sees ("It's a toilet. What's it gonna do?"), a flat brush-off from an official ("Sir, that's
   impossible."), a gloat that the ending makes wrong. The funny part is that they are confidently wrong.
-- **They are structural:** the doubt they voice is exactly what the ending overturns. Ideally the last sentence calls
+- **They are structural:** the doubt they voice is exactly what the ending overturns.
+- **A ridicule line adds something, never just restates the premise** ("Those things carry soup pots, not soldiers!"
+  only repeats the hook). Better: an order, a threat, a bet, a dismissal that raises the stakes ("A bomb that doesn't
+  even explode? Get out of my tent!"). Ideally the last sentence calls
   one back.
 - **Our rule (user):** at least one character line in the character's own voice with a moving mouth. **Use the best
   ridicule line(s) for it**: the 1-2 sharpest mocking lines become `[speaker]` lines in the script table (their own
@@ -207,6 +220,9 @@ The reference uses only these forms. Pick the one that fits; do not invent other
 ## 7. Endings (the last 1-3 sentences)
 - **The mechanism causes the payoff.** No coincidence ("…because the owner happened to find it on the map"), no
   twist that falls apart when you think about it for a second.
+- **Never explain the payoff after it landed, and never tell the viewer how to feel** ("…because once a big price sticks
+  in your head …" after the con is clear; "the ice the loudmouth was so sure about"). The last words are the image or
+  the cold fact.
 - **Cut at impact.** The strongest endings stop mid-event ("…kicks sideways like a snake, right as a train rolls onto
   it."), not after a tidy follow-up count or a returning gag ("pigeon and all", "thirty-nine guards on the gravel").
 - **The payoff is a reversal, not a lesson.** The mechanism must flip something in the story: the hunter becomes the
