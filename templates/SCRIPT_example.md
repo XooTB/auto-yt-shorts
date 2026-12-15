@@ -9,7 +9,7 @@ Script v0 (keep this line; bump the version on each approved revision). Structur
 Last 2-3 shorts (learnings/shorts.md): <archetype / hook form / mechanism family each used>.
 - Archetype: <A mocked oddball (default) / B hidden scheme / C phenomenon / D second person>
 - Hook (§5 form): <form> — <the line>
-- Ridicule lines (2-4) and which ones are [speaker] lines (voice, why it fits): <...>
+- Quoted lines (2-4: ridicule / gloat; in D your inner voice + a side character) and which ones are [speaker] lines (voice, why it fits): <...>
 - Plant → payoff: <the detail> → <how the ending cashes it in>
 - Mystery beat (55-75 %): <the line>
 - Reveal + analogy: <the line>

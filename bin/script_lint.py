@@ -90,7 +90,7 @@ def main():
     msg = (f"median sentence {med:g} words: the reference's median is 14 (most videos 10-20). "
            "Join clipped sentences with so / but / then / and / because / until")
     check(8 <= med <= 28, "FAIL", msg)
-    check(10 <= med <= 20 or not (8 <= med <= 28), "WARN", msg)
+    check(11 <= med <= 17 or not (8 <= med <= 28), "WARN", msg)
     msg = (f"{frag:.0%} of sentences have <=4 words: the reference median is 7 % (max 26 %). No fragment stacks "
            "('Charming. Rich. Bored.'); a short line is a punch, used once or twice")
     check(frag <= 0.27, "FAIL", msg)

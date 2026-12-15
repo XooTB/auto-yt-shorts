@@ -51,7 +51,8 @@ exactly right, usually at the rival's expense.
 
 ### B. The hidden scheme (con, trap, betrayal, inside job)
 The viewer follows someone whose plan looks pointless or doomed; the twist reveals who was really playing whom.
-- Hook: a strange act with stakes ("He dug a tunnel under his cell, yet it didn't lead out", "He scanned a winning ticket and said 'not a winner'").
+- **Point of view: usually the one being fooled** (the greedy cashier, the family whose furniture moves, the buyer of the mine, the town that hears the bell), so the viewer is fooled with them and the twist hits both. Following the schemer works only when his scheme itself looks doomed and the twist is who else was in on it (the prisoner and the guards).
+- Hook: a strange act with stakes (a tunnel that leads into a bank instead of out; a cashier telling a winner "not a winner").
 - Middle: the scheme runs, an obvious danger approaches (the search, the expert, the counter), a red herring (the wife "sitting in the dark"), a mystery beat ("Wait, practiced?").
 - Twist in the last ~25 % (≈ the last 40-60 words): the hidden player is revealed (the guards were in on it; the customer was an agent; the buyer was conning the sellers; the burglar is the buyer). A second twist is allowed (she never digs him up).
 - Then "You see," + one or two sentences of why it worked; the last of them IS the ending (the twist, the why and the end share those ~50 words, as in the reference), with the cold irony on its final words ("…the house was all hers", "…that's how the dashcam was invented").
@@ -64,6 +65,16 @@ A place or a group where something keeps going wrong in an absurd way; every fix
 
 ### D. The second-person walkthrough (systems, laws, science, "what if")
 For a mechanism with no natural hero: the viewer is the hero.
+| Beat | Where | What it does |
+|---|---|---|
+| 1 Hook | sentence 1 | "If you X, Y" or a paradox, present or future tense. |
+| 2 Put you there | 5-20 % | "Imagine …" / "You see, …" + where you are and what you want, concrete (a room, a job, a pod). |
+| 3 It seems fine / you try | 20-45 % | You do the obvious thing; your inner voice in quotes ("Easy, back by lunch."); first odd sign. |
+| 4 It goes wrong, step by step | 40-65 % | 2-3 escalating steps with time markers; a side character's dry line (the `[speaker]` line). |
+| 5 Mystery | 45-75 % | The question you'd ask now, in fresh words. |
+| 6 Reveal | 60-85 % | "Here's the weird part" / "You see," + the mechanism and an analogy, ≤2 sentences. |
+| 7 Payoff | end | A long sentence where the mechanism plays out on you; then optionally ONE short closer (≤15 words): an aphorism, a question back, or an advice joke. |
+Quoted lines in D: your inner voice counts; one side character's line is the `[speaker]` line. A plant is welcome, not required.
 - Hook: a paradox or a dark claim ("X is illegal, yet there's an X hall on every street", "When humans invent X, billions will die and nobody will notice").
 - "Imagine …" / "So you …" in the present tense, step by step; the viewer's **inner voice** in quotes ("And you're thinking, wait, I'm getting paid for this?"); a stranger to follow.
 - "Here's the weird part." / "The catch?" → the reveal → ending: an aphorism (6-10 words is fine here), a question back to the viewer, or a deadpan advice joke. Run the linter with `--mode D`.
@@ -81,9 +92,11 @@ For a mechanism with no natural hero: the viewer is the hero.
   figure the story follows (the sheriff, the mayor); the side characters are roles.
 - **Pronouns:** "he" (or "she") is the hero only. Everyone else is named by role every time: his boss, the captain,
   the rival, the guards, his buddy. Never let "he" switch person between sentences.
+- **Stay consistent with what the viewer knows.** If the hook calls them "empty wooden boxes", nobody in the story
+  calls them beehives until the story has shown it. Withholding means the words hide it too.
 - **Plain story logic.** One prop, one rival / doubter group, one clear stake, one mechanism. A viewer hearing it once
   at speed must follow every step; cut any twist inside the twist that needs a second listen.
-- **Long, flowing, spoken sentences.** Median ~14 words, typical range 6-30. A short sentence (≤4 words) is a punch,
+- **Long, flowing, spoken sentences, but not too long.** Median 12-16 words (the reference: 14; only 4 of 35 above 17), typical range 6-30. Mix: a few 5-8-word beats between 15-25-word chains. A short sentence (≤4 words) is a punch,
   used once or twice per script (the reference median: 7 % of sentences). **Never stack fragments** ("Charming. Speaks
   five languages. Professional liar." is our old style and is wrong here).
 - **A cause-and-effect chain, not a list.** About half the sentences open on a link word: So, But, Then, And, Because,
@@ -176,7 +189,7 @@ said as a plain detail, never flagged ("remember this").
 6. 2-4 quoted lines; the doubt they voice is what the ending overturns; the sharpest one or two are `[speaker]` lines.
 7. Time markers and 3-6 specific numbers drive the escalation; **count the jokes: 1-2 exaggeration jokes plus the
    ridicule quotes, most sentences plain plot.**
-8. One mystery question between 55 % and 75 %.
+8. One mystery question that starts between 45 % and 75 % of the words.
 9. Something planted early pays off at the end.
 10. Sentences flow (median ~14 words), the chain runs on but/so/then, no fragment stacks, no narrator smugness;
     one point of view; "he" is only ever the hero; every other person is named by role.
