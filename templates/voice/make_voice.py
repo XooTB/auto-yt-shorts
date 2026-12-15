@@ -104,7 +104,7 @@ def norm(w):
 _ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 _TENS = "x x twenty thirty forty fifty sixty seventy eighty ninety".split()
 _SPELL = {"defence": "defense", "offence": "offense", "colour": "color", "colours": "colors", "honour": "honor", "favour": "favor",
-          "favourite": "favorite", "harbour": "harbor", "armour": "armor", "labour": "labor", "neighbour": "neighbor",
+          "favourite": "favorite", "harbour": "harbor", "armour": "armor", "armoured": "armored", "armours": "armors", "maths": "math", "labour": "labor", "neighbour": "neighbor",
           "neighbours": "neighbors", "rumour": "rumor", "metre": "meter", "metres": "meters", "centre": "center", "theatre": "theater",
           "grey": "gray", "programme": "program", "travelled": "traveled", "travelling": "traveling", "cheque": "check",
           "jewellery": "jewelry", "plough": "plow", "mould": "mold", "realise": "realize", "realised": "realized",

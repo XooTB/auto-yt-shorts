@@ -5,7 +5,7 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 `node scripts/framing.mjs --at <frames>` (where every card is).
 
 ## Option lists
-- **Hats** (Outfit.hat): bonnet, bush, cap, conical, crown, curls, fez, galea, hair, kufi, peaked, picture, pith, pouf, shako, shako_tall, slouch, tophat, toque, tricorne, turban, turban_big, wig
+- **Hats** (Outfit.hat): bonnet, bush, cap, conical, crown, curls, fez, flyer, galea, hair, kufi, peaked, picture, pith, pouf, shako, shako_tall, slouch, tophat, toque, tricorne, turban, turban_big, wig
 - **Expressions** (FrontOpts.expr): neutral, stern, grin, laugh, whistle, nervous, shock, relief, relief_open, dazed, pained, smile, smile_closed, lick, snide
 - **Held items** (Item): bar, coin, loaf, sack, sackEmpty, sandwich, candy, doll, quill, cake, brioche, coins, pike, fan
 - **Prop poses** (FrontOpts.prop): null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number]
@@ -89,7 +89,7 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 - `type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed" | "pained" | "smile" | "smile_closed" | "lick" | "snide";` ---------------- faces ----------------
 - `const critterFace = (p: Pen, ex: number, ey: number, u: number, expr: Expr, lid = 0, skin = SKIN, mouthAt?: P2, mk = 0.7, talk?: number) =>` the people's face pieces for an animal head seen from the side (animals.ts): one eye at (ex, ey) with its brow, and the expression's mouth at `mouthAt` (omit it for beaks). u = 1 % of the head width; lid 0..1 blinks; ta…
 - `type Arms = [P2[], P2[]];` ---------------- bodies ----------------
-- `type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan" | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster" | "none";` held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck)
+- `type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan" | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster" | "brush" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "none";` held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck)
 - `type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];`
 - `const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) =>` something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top
 - `const ratTail = (p: Pen, pts: P2[], w0: number, u: number, fur = true) =>` a severed rat tail along pts (from the cut end): tapering pink tube, faint rings, a tuft of grey-brown fur at the cut end (what makes it read as a tail and not a worm). w0 = width at the cut, u = line unit
