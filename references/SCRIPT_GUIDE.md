@@ -20,7 +20,8 @@ Check every draft with `python3 bin/script_lint.py <project>/SCRIPT.md` (numbers
 - **Honesty rule (ours):** the facts list in SCRIPT.md holds the real mechanism with a source. When the story is invented,
   the narration never claims a date or a real person for it, nor a specific documented event (a general setting is
   fine: a desert, a harbour, Japan, the Wild West). The reveal may say what is real in **one short
-  plain clause** ("sailors really carried oil for exactly this", "in real life, lotteries noticed …"). **No study
+  plain clause, said as a fact about the world, never as a citation** ("in real life, lotteries noticed clerks were
+  winning way more often"; not "and sailors really did this" or "an old tomb painting shows exactly this") ("sailors really carried oil for exactly this", "in real life, lotteries noticed …"). **No study
   names, percentages or statistics in the narration** (they belong in the facts list); say the effect as an event.
 - **A real story** (it really happened): call the hero by role ("the king", "the engineer"), or name him once if the
   name is part of the fun; country and city names are fine; still no years. Everything said must match the sources.
@@ -41,7 +42,12 @@ Average views per archetype across the 35: **A 15.6 M**, C 8.9 M, D 8.5 M, B 7.4
   builds like a crime story, one escalates like a joke with a side character. Keep the hook, the doubt, the
   escalation, the reveal and the payoff; skip, merge or reorder the rest so this story reads like itself, not like the table.
 
-### A. The mocked oddball (DEFAULT; 4 of the top 10)
+### A. The mocked oddball (strongest; 4 of the top 10)
+**Vary the opposition.** "Two rivals racing, only the first one gets paid" is ONE engine and it gets old fast (our
+test scripts all fell into it). The pro's A videos each have their own: a lone inventor laughed out of court; a sailor
+whose captain thinks he's mad while pirates close in; an engineer whose boss loses the customers to a rival; an
+engineer patching his own ride the night before opening; a gambler mocked by a whole betting room; a city chief against
+an angry crowd. Pick the opposition that the mechanism makes funniest; a race is the last resort.
 A man does something that looks stupid. Everyone mocks him. A rival or the doubters seem to win. The oddity turns out to be
 exactly right, usually at the rival's expense.
 | Beat | Where | What it does |
@@ -52,7 +58,7 @@ exactly right, usually at the rival's expense.
 | 4 Stubborn | right after | "But he won't…" / "But he doesn't even look up." He keeps going; maybe one cryptic line of his own ("Trust the oil."). He NEVER explains. |
 | 5 Setback | 25-45 % | The rival / the "normal" way wins first: finishes first, gets the customers, the newspapers mock him, the crowd laughs. |
 | 6 Escalation | 35-65 % | 2-4 beats driven by **time markers and numbers** ("In May… By July…", "race after race… by the fifth…"). The prep gets stranger; the doubters gloat (ridicule 2, often the comeback the ending pays off). Plant the detail the ending needs. |
-| 7 Mystery | 45-75 % | One SHORT question (3-8 words) in your own words, about the one thing the viewer can't explain yet. Never re-list the props in it ("So why would anyone tie beehives together like party lights?" is too long). It can be the narrator's, or the next ridicule line. |
+| 7 Mystery | 45-75 % | Optional (the pro often just turns with "You see,"). If used, one SHORT question (3-8 words) in your own words, about the one thing the viewer can't explain yet. Never re-list the props in it ("So why would anyone tie beehives together like party lights?" is too long). It can be the narrator's, or the next ridicule line. |
 | 8 Reveal | 60-85 % | **"You see,"** + the mechanism in plain words, usually with an everyday analogy ("Ever blown on a bowl of soup?", "think about the last time your phone slid off a table"). One or two sentences, no more. It can be skipped when the payoff image shows it (railroad). |
 | 9 Payoff | last 1-3 sentences | The climax **plays out**: the rival's rail kicks sideways, the wave drops on the pirates' deck, the wire spells out nine. The last sentence is long and lands its image on the final word. Optionally a callback to the ridicule ("…nobody's laughing anymore"). |
 
@@ -131,6 +137,9 @@ Quoted lines in D: your inner voice counts; one side character's line is the `[s
   week, the ninth night" is noise. Time markers are fine without numbers ("Then summer comes", "the next morning").
 - **Time markers drive the escalation:** "The first night… By the end of the week… By the end of the month…",
   "One, then two, then 30.", "Five minutes go by, then ten…".
+- **Every gag moves the plot.** A joke that stops the story to be funny (a side character's gag scene, a crowd-pleasing
+  image) is cut; a joke that IS the next step stays ("by midnight he's already bought a boat, a mansion and a whole new
+  set of friends, at least in his head" is the greed beat itself).
 - **The humour is mostly people doing things,** not lines: the tow-truck guy who parks a lawn chair by the tree and
   has never made more money; the sheriff who drives at 15 miles an hour and still hits it; the scammer who buys a nicer
   car just to crash that one too. Find the side character who reacts to the situation in an absurd but logical way.
@@ -182,6 +191,10 @@ The reference uses only these forms. Pick the one that fits; do not invent other
   the blind judge noticed. Other reveal openers: "Well, it's called …", "That's because …", "Here's the weird part.", "The catch?".
 
 ## 7. Endings (the last 1-3 sentences)
+- **The payoff is a reversal, not a lesson.** The mechanism must flip something in the story: the hunter becomes the
+  hunted (the greedy cashier walks into a police trap), the cure becomes the poison (the calming pink turns a man
+  violent after 15 minutes), the mocked toy saves the empire, the "perfect" rail is the one that fails. If the ending
+  only confirms "and so the trick worked", find the flip, or a second consequence that turns it.
 - **Vary the payoff kind.** Not every A ending is the rival humiliated in slapstick: the reference also ends on a
   disaster the hero escaped, a quiet consequence ("…the game is gone from every store"), the mechanism's last
   surprising effect, or a callback line. Pick the kind your story earns; check `learnings/shorts.md` so the last 2-3
@@ -194,6 +207,8 @@ The reference uses only these forms. Pick the one that fits; do not invent other
 - **The last sentence is usually long** (median 17 words, often 20-38) and puts its punch on the final words; a flat
   short button of fact is the other option ("And that's how …"), never a deadpan joke: "…the perfect
   railroad kicks sideways like a snake, right as a train rolls onto it."
+- **End on the main line, not on a side gag.** The last image belongs to the hero, the twist or the mechanism; a
+  side character's running gag (the van, the water guy, the hats) does not get the last word.
 - Common shapes (the real-fact clause, when used, is part of the reveal, so the reveal may reach ~85 %): the climax plays out after the explanation (storm oil, coaster, samurai bomb) · the explanation itself
   is the payoff (the jar's earthquake, target fixation) · the twist line (the buyer is him; the crime was robbing the
   priest) · a callback to the ridicule or the planted detail · an origin reveal ("…that's how the X was invented").
@@ -230,7 +245,8 @@ said as a plain detail, never flagged ("remember this").
     one point of view; "he" is only ever the hero; every other person is named by role.
 11. No dates / years / full names unless the story is really theirs.
 12. The ending stops at the peak, the last sentence is long and lands on its final words; no moral, no epilogue.
-13. Blind-judge test: would a reader who knows the pro's work spot this as an imitation? Look for: the same beat
+13. Blind-judge test: would a reader who knows the pro's work spot this as an imitation? Look for: a rivals' race by
+    default, an ending that teaches instead of reversing, a side gag getting the last image, a spoken citation, the same beat
     sequence as the table, "You see" twice, pun ridicule, a long mystery question, number noise, a punished rival by
     reflex, stacked clauses, a tacked-on comparison. Fix every one you find.
 14. Read it aloud in your head at speed: no line that only fills time; nothing the picture would show without the words.

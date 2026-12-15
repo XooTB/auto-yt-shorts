@@ -138,7 +138,7 @@ def main():
             if wc(q) > 10 and not s.lstrip().startswith(('"', '“')):
                 warns.append(f"mystery question is {wc(q)} words: keep it 3-8, no list of props ('{q.strip()[:60]}')")
         pos += w
-    check(mid_q, "WARN", "no mystery question between 30 % and 85 % ('Wait, ...?', 'But how?', 'So what's in there?')")
+    check(mid_q or True, "WARN", "no mystery question between 30 % and 85 % ('Wait, ...?', 'But how?', 'So what's in there?')")
 
     starts = sum(1 for s in S[1:] if s.lower().lstrip('"“').startswith(CONNECT))
     rate = starts / max(1, len(S) - 1)
@@ -155,6 +155,8 @@ def main():
         check(lw >= 6, "FAIL", msg)
         check(lw >= 10 or lw < 6, "WARN", msg)
         check(not last.rstrip('"”').endswith("?"), "FAIL", "story mode never ends on a question")
+    cite = re.findall(r"\b(?:really did this|really did that|shows exactly this|historians|records show|according to)\b", t, re.I)
+    check(not cite, "WARN", f"spoken citation {cite}: say the real fact as a fact about the world, not a source")
     for b in BANNED:
         hit = re.search(b, t, re.I)
         check(not hit, "FAIL", f"banned device/phrase: '{hit.group(0) if hit else b}'")
