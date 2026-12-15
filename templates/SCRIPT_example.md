@@ -1,16 +1,19 @@
 # __TITLE__ — cartoon 3D short (1080x1920 → 1440x2560)
-Script v0 (fill in, get it approved, then bump the version). Full examples: examples/cake/SCRIPT.md, examples/bridge/SCRIPT.md.
+Script v0 (fill in, get it approved, then bump the version). Structure: references/SCRIPT_GUIDE.md (examples/cake and examples/bridge predate it: borrow their facts format, not their script style).
 
 ## Facts and sources
-- One fact per line, each with its source. Every joke is a real fact from this list.
+- The mechanism, in one or two sentences, with its source. Every claim of fact in the narration is here with a source.
+- Real or invented story: <real (who, when, source) / invented around the mechanism (no date, place or real name in the narration)>.
 
-## Story devices (pick from SKILL.md step 2; vary from the last shorts)
-Last 3 shorts (learnings/shorts.md): <hook / turn / explainer / ending each used>.
-- Hook: <device> — <the line>
-- Turn(s): <device> — <the line>
-- Explainer: <device, or "none: the story explains itself">
-- Ending: <device> — <the line>
-- Snide remark (REQUIRED, SKILL.md step 2 "Character lines"; at least one): <speaker> (<voice>, why it fits) — "<the snide aside>" — after which beat
+## Story choices (references/SCRIPT_GUIDE.md; vary from the last shorts)
+Last 2-3 shorts (learnings/shorts.md): <archetype / hook form / mechanism family each used>.
+- Archetype: <A mocked oddball (default) / B hidden scheme / C phenomenon / D second person>
+- Hook (§5 form): <form> — <the line>
+- Ridicule lines (2-4) and which ones are [speaker] lines (voice, why it fits): <...>
+- Plant → payoff: <the detail> → <how the ending cashes it in>
+- Mystery beat (55-75 %): <the line>
+- Reveal + analogy: <the line>
+- Ending (stops at the peak): <the last sentence>
 
 ## Music brief (approved with the script)
 Last 2-3 shorts (learnings/shorts.md): <groove, lead instruments, room each used>. This one must differ in groove AND lead.
@@ -27,9 +30,14 @@ Fit the story first; differ from the last shorts second.
 Shot = what the line is about (SKILL.md step 2): close (one face / subject, every character line), group (the subject + 2-4 people of context), wide (the place, a crowd, scale, movement, a big consequence). No quota.
 | # | Beat | Mood | Shot | Line |
 |---|------|------|------|------|
-| 1 | Hook | comic | close | ... |
-| 2 | Setting | comic | wide | ... (the place is introduced) |
-| 7 | Aside | snide | close | [<speaker>] "..." (a character line: its own voice, mouth moves) |
+| 1 | Hook | comic | close | He <did a strange specific thing, past tense, a number or a vivid object>. |
+| 2 | Bridge + setting | comic | wide | You see, <the stakes and the rival, present tense>. |
+| 3 | Ridicule | snide | close | [<speaker>] "<sarcastic line tied to the prop>" |
+| 4 | Stubborn | comic | close | But he <keeps going without explaining>. |
+
+## Checks
+- `python3 bin/script_lint.py SCRIPT.md`: <paste the summary line; a reason for every WARN>
+- SCRIPT_GUIDE §10 checklist: <1-14, one short line each>
 
 ## Visual sketch
 - One line per beat: what the viewer sees (never what the voice already says).

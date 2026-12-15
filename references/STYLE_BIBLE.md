@@ -10,6 +10,7 @@ Private study only. Videos: vids/ (720p, original EN audio), transcripts: tx/, p
   (OUR RULE: captions on every short from Dec 2026, user's request: engine/captions.tsx, matched to these measurements.)
 
 ## Script formula (20/20 follow it)
+**Superseded (Dec 2026) by `references/SCRIPT_GUIDE.md`, measured on all 35 story shorts: follow that.** The notes below are the first, shorter study.
 1. **Hook = paradox stated as fact, sentence 1, no setup.** A person did something that sounds dumb/impossible with stakes,
    or "If you X, you'd Y", or "X is illegal, yet ...". ~10-16 words.
 2. **Setting in 1-2 lines**, present tense, concrete details (time of day, a named everyman, numbers).
