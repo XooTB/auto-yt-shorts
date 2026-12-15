@@ -82,8 +82,11 @@ def main():
     check(N <= 245, "WARN", f"{N} words is over the 190-240 aim (reference median ~220): cut the lines that only "
           "carry a gag or a side character")
     check(N >= 165, "WARN", f"{N} words is short: the reference's sub-45 s videos are its weakest (aim 190-240)")
-    stats = re.findall(r"\b\d+(?:\.\d+)? ?(?:percent|%)|\bper ?cent\b|\bstud(?:y|ies)\b|\bresearchers?\b|\buniversity\b", t, re.I)
-    check(not stats, "FAIL", f"statistics / studies in the narration {stats}: say the effect as an event, keep the numbers in the facts list")
+    stud = re.findall(r"\bstud(?:y|ies)\b|\bresearchers?\b|\buniversity\b|\bscientists found\b", t, re.I)
+    check(not stud, "FAIL", f"studies in the narration {stud}: say the effect as an event, keep the source in the facts list")
+    pct = re.findall(r"\b\d+(?:\.\d+)? ?(?:percent|%)", t, re.I)
+    check(len(pct) <= 1, "FAIL", f"statistics in the narration {pct}: at most one, said as part of the story")
+    check(not pct, "WARN", f"a percentage {pct}: fine once as a story beat ('gets 90 percent of them right'), never as a study result")
     msg = (f"median sentence {med:g} words: the reference's median is 14 (most videos 10-20). "
            "Join clipped sentences with so / but / then / and / because / until")
     check(8 <= med <= 28, "FAIL", msg)
