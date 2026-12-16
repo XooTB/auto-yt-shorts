@@ -44,6 +44,6 @@ Mood: comic, tense, sneaky, snide, eerie, grand, sad, warm, triumphant, chaotic 
 SKILL.md "Picture rules". One row per script line; approved with the script. Never the same composition twice in a row.
 - Main prop: <the one object the story leans on; how it looks; the lines it appears in>
 - Light per section: <e.g. lines 1-6 day, 7-10 storm, 11-15 golden: follows the mood map>
-| # | Place: near / middle / far | On screen (cast, props) | What moves (on which word) | Camera (angle, height, size) |
+| # | Place: near / middle / far | On screen (each character: faces what, does what; props) | What moves (on which word) | Camera (angle, height, size) |
 |---|----------------------------|-------------------------|----------------------------|------------------------------|
-| 1 | <foreground detail> / <subject's spot> / <deep background> | <who and what> | <the action, timed to its word> | <low / eye / high / POV, close / group / wide> |
+| 1 | <foreground detail> / <subject's spot> / <deep background> | <who: faces the wall, paints it; who: watches from the side> | <the action, timed to its word> | <low / eye / high / POV, close / group / wide> |

@@ -4,7 +4,7 @@
 // unlit cards. Everything lives on NOINK. The story's scenes.ts builds a Stage per shot with the helpers below
 // (person, prop, card, sparkle, poof, blob, lidAt, handAt, beside, walkPhase); world.ts places it.
 import * as THREE from "three";
-import { Pen, bodyFront, Outfit, FrontOpts, fxShadow, fxContact } from "./toon";
+import { Pen, bodyFront, bodySide, Outfit, FrontOpts, SideOpts, Prop, Expr, fxShadow, fxContact } from "./toon";
 import { fxSparkle, fxPoof } from "./fxcards";
 import { FPS, V3, clamp01 } from "./timeline";
 import type { LightName } from "./lights";
@@ -143,6 +143,57 @@ export const person = (out: Stage, cam: CamInfo, who: Who, x: number, y: number,
   const f2: FrontOpts = { mode: "stand", ...fo, light: light2D(cam, flip), seed: ((who.i * 5 + 3) % 7) + 1 };
   out.places.push({ key: `F|${who.okey}|${fkey(f2)}`, x, y, z, scale, mirror: flip, draw: (p) => bodyFront(p, who.o, f2), size: [w, h, k] });
   if (shadow) blob(out, x, y, z, scale);
+};
+/** a side-view person (faces screen-right; faceLeft mirrors it to face screen-left) */
+export const personSide = (out: Stage, cam: CamInfo, who: Who, x: number, y: number, z: number, so: SideOpts, scale = 1, faceLeft = false, shadow = true) => {
+  const d = cam.pos.distanceTo(tmp.set(x, y + 1.2 * scale, z)) / scale;
+  const [w, h, k] = tier(d);
+  const s2: SideOpts = { mode: "stand", ...so, light: light2D(cam, faceLeft), seed: ((who.i * 5 + 3) % 7) + 1 };
+  out.places.push({ key: `S|${who.okey}|${fkey(s2)}`, x, y, z, scale, mirror: faceLeft, draw: (p) => bodySide(p, who.o, s2), size: [w, h, k] });
+  if (shadow) blob(out, x, y, z, scale);
+};
+/** breathing phase for a character (12 steps per ~3.4 s breath, offset per person so a group never breathes in step) */
+export const breath = (t: number, i: number) => q((((t / 3.4) + hh(i, 5)) % 1 + 1) % 1, 12);
+
+/** what an actor is doing this frame; the same options draw the front, three-quarter or side view */
+export type Act = {
+  expr?: Expr; blink?: boolean | number; talk?: number;
+  /** stand (default), walk, run, sit (chair height; the card's y is the floor), kneel */
+  mode?: "stand" | "walk" | "run" | "sit" | "kneel";
+  /** walk / run cycle 0..1 (walkPhase) */ phase?: number;
+  prop?: Prop; reach?: number; point?: number;
+  /** pass the time in seconds to keep the body breathing (breath(t, who.i)); every actor should get it */ t?: number;
+  /** front / three-quarter extras */ headTilt?: number; tilt?: number; cheer?: number; wave?: number; grip?: number;
+};
+export type View = "front" | "three" | "side";
+/** which view an actor at (x, z) facing `face` shows to the lens: a world point to face, or a yaw (radians, 0 = +z).
+ *  front within ~25 deg of the lens, three-quarter to ~60 deg, side beyond (also when facing away: there is no back view). */
+export const viewOf = (cam: CamInfo, x: number, z: number, face: V3 | number): { view: View; left: boolean } => {
+  let hx = Array.isArray(face) ? face[0] - x : Math.sin(face), hz = Array.isArray(face) ? face[2] - z : Math.cos(face);
+  const n = Math.hypot(hx, hz) || 1; hx /= n; hz /= n;
+  const cx = cam.pos.x - x, cz = cam.pos.z - z, cn = Math.hypot(cx, cz) || 1;
+  const c = (hx * cx + hz * cz) / cn, sr = hx * cam.right.x + hz * cam.right.z;
+  return { view: c > 0.9 ? "front" : c > 0.5 ? "three" : "side", left: sr < 0 };
+};
+/** a person who FACES something: give the point they look at or work on (or a yaw), and the view follows the camera:
+ *  a painter at a wall shows in profile from beside the wall, three-quarter from an angle, front only when the
+ *  lens is where they look. Use this for everyone who is doing something; person() is for addressing the viewer. */
+export const actor = (out: Stage, cam: CamInfo, who: Who, x: number, y: number, z: number, face: V3 | number, a: Act, scale = 1, shadow = true): View => {
+  const { view, left } = viewOf(cam, x, z, face), mode = a.mode ?? "stand";
+  const breathe = a.t === undefined || mode === "walk" || mode === "run" ? undefined : breath(a.t, who.i);
+  if (view === "side") {
+    const sm: SideOpts["mode"] = mode === "walk" ? "march" : mode;
+    personSide(out, cam, who, x, y, z, { expr: a.expr, blink: a.blink, talk: a.talk, mode: sm, phase: a.phase, stride: mode === "walk" ? 0.75 : 1,
+      stomp: mode === "walk" ? 0.8 : 1, prop: a.prop, reach: a.reach, point: a.point, breathe }, scale, left, shadow);
+  } else {
+    // the front view has no kneel or run: kneel sits low, run strides
+    const fm: FrontOpts["mode"] = mode === "walk" ? "stroll" : mode === "run" ? "march" : mode === "kneel" ? "sit" : mode;
+    const prop: Prop = a.prop ?? (a.reach !== undefined || a.point !== undefined ? ["give", "none", a.point !== undefined ? 1 : a.reach!] : null);
+    person(out, cam, who, x, y, z, { expr: a.expr, blink: a.blink, talk: a.talk, mode: fm, phase: a.phase, prop, breathe,
+      facing: view === "three" ? 1 : 0, look: view === "three" ? 1 : 0, headTilt: a.headTilt, tilt: a.tilt, cheer: a.cheer, wave: a.wave, grip: a.grip },
+      scale, view === "three" && left, shadow);
+  }
+  return view;
 };
 /** where the prop hand of a person card is, in world space */
 export const handAt = (cam: CamInfo, x: number, y: number, z: number, kind: "raise" | "give" | "hold", scale = 1, flip = false): V3 => {

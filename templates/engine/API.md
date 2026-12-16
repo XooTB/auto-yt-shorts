@@ -54,6 +54,12 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 - `const fkey = (o: object) => JSON.stringify(o, (_k, v) => (typeof v === "number" ? q(v) : v));`
 - `type Who = { i: number; o: Outfit; okey: string };`
 - `const person = (out: Stage, cam: CamInfo, who: Who, x: number, y: number, z: number, fo: FrontOpts, scale = 1, flip = false, shadow = true) =>` a front-view person; flip mirrors the card (the prop arm then points to screen left)
+- `const personSide = (out: Stage, cam: CamInfo, who: Who, x: number, y: number, z: number, so: SideOpts, scale = 1, faceLeft = false, shadow = true) =>` a side-view person (faces screen-right; faceLeft mirrors it to face screen-left)
+- `const breath = (t: number, i: number) => q((((t / 3.4) + hh(i, 5)) % 1 + 1) % 1, 12);` breathing phase for a character (12 steps per ~3.4 s breath, offset per person so a group never breathes in step)
+- `type Act = { expr?: Expr; blink?: boolean | number; talk?: number;` what an actor is doing this frame; the same options draw the front, three-quarter or side view
+- `type View = "front" | "three" | "side";`
+- `const viewOf = (cam: CamInfo, x: number, z: number, face: V3 | number): { view: View; left: boolean } =>` which view an actor at (x, z) facing `face` shows to the lens: a world point to face, or a yaw (radians, 0 = +z). front within ~25 deg of the lens, three-quarter to ~60 deg, side beyond (also when facing away: there is …
+- `const actor = (out: Stage, cam: CamInfo, who: Who, x: number, y: number, z: number, face: V3 | number, a: Act, scale = 1, shadow = true): View =>` a person who FACES something: give the point they look at or work on (or a yaw), and the view follows the camera: a painter at a wall shows in profile from beside the wall, three-quarter from an angle, front only when t…
 - `const handAt = (cam: CamInfo, x: number, y: number, z: number, kind: "raise" | "give" | "hold", scale = 1, flip = false): V3 =>` where the prop hand of a person card is, in world space
 - `const beside = (cam: CamInfo, x: number, y: number, z: number, s: number, back = 0): V3 =>` a point beside (screen offset s metres to the right) a world point
 - `const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1, wide = 1) =>` ground shadow under a card: tight contact pool + (by day) a soft tail away from the sun
@@ -96,7 +102,7 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 - `const tube = (pts: P2[], w0: number, w1: number): P2[] =>` closed outline around a polyline, width w0 -> w1 (tails, cords)
 - `type FrontOpts = { phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;`
 - `const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) =>`
-- `type SideOpts = { phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push"; blink?: boolean | number; stomp?: number; pose?: number;`
+- `type SideOpts = { phase?: number; expr?: Expr; mode?: "march" | "run" | "stand" | "sit" | "kneel" | "swing" | "push"; blink?: boolean | number; stomp?: number; pose?: number;`
 - `const bodySide = (p: Pen, o: Outfit, opts: SideOpts) =>` side view facing screen-right; march footfalls land at phase 0 (near foot) and 0.5 (far foot), like the front view. The stance foot is planted: it slides back at exactly the walking speed while the hip rises and falls o…
 - `const swingKid = (p: Pen, o: Outfit, kick: number, expr: Expr, light = DEF_LIGHT, blink: number = 0) =>` rope + seat + seated kid on a 700 x 2300 canvas; the pivot is design (350, 20); kid drawn at 0.92 scale
 - `const fxNote = (p: Pen, kind: number, col = "#1f2a44") =>` ---------------- effects ----------------

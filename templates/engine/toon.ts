@@ -869,6 +869,8 @@ export type FrontOpts = {
   light?: number; facing?: -1 | 0 | 1; seed?: number;
   /** talking mouth level 0 (shut) .. 3 (wide) for this frame: talkAt(TALK, speaker, t) from engine/talk.ts; undefined = not talking */
   talk?: number;
+  /** breathing phase 0..1 (stage.ts breath(t, i)): the body rises and settles a little; undefined = still */
+  breathe?: number;
 };
 
 const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
@@ -884,7 +886,8 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const tall = (1 + Bd.torso + Bd.legs) * HH, sole = 975;
   // body bob 5 % (march) / 3 % (stroll) of the height, lowest at contact (phase 0 and 0.5)
   const bob = mode === "march" ? 0.025 * tall * Math.cos(2 * two * phase) : mode === "stroll" ? 0.015 * tall * Math.cos(2 * two * phase) : 0;
-  const torsoBot = mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob;
+  const br = opts.breathe === undefined ? 0 : -0.008 * tall * Math.sin(two * opts.breathe);
+  const torsoBot = (mode === "sit" ? sole - 0.2 * HH : sole - Bd.legs * HH + bob) + br;
   const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u;
   const legCol = mix(o.pants, INK, 0.55), armCol = o.sleeves ? mix(o.sleeves, INK, 0.14) : mix(o.jacket, INK, 0.5), footCol = o.boots;
@@ -1115,12 +1118,21 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
 };
 
 export type SideOpts = {
-  phase?: number; expr?: Expr; mode?: "march" | "stand" | "swing" | "push"; blink?: boolean | number; stomp?: number; pose?: number;
+  phase?: number; expr?: Expr; mode?: "march" | "run" | "stand" | "sit" | "kneel" | "swing" | "push"; blink?: boolean | number; stomp?: number; pose?: number;
   /** step length as a multiple of 0.8 m (370 units): matches 1.6 m/s at 2 steps/s; scale by the view's foreshortening */
   stride?: number; light?: number; seed?: number;
   /** talking mouth level 0-3 (engine/talk.ts talkAt); undefined = not talking */ talk?: number;
   /** push mode: where the hands land at pose 1, in final canvas units (e.g. the swing kid's back) */
   hand?: [number, number];
+  /** the near (front) hand: a prop, like the front view's ["hold", item] / ["raise", item, k] (k sweeps the arm: a brush
+   *  stroke, a wave) / ["give", item, k] (0 low .. 1 held straight out); "hammer" is not drawn from the side */
+  prop?: Prop;
+  /** the near arm reaches forward, 0 (hanging) .. 1 (straight out at chest height): pressing, grabbing, touching */
+  reach?: number;
+  /** the near arm points straight, this many degrees above the horizontal (negative = down) */
+  point?: number;
+  /** breathing phase 0..1 (stage.ts breath(t, i)); undefined = still */
+  breathe?: number;
 };
 
 /** two-bone leg, knee bending forward (+x) */
@@ -1136,18 +1148,18 @@ const SWING_HIP = 733;
 /** side view facing screen-right; march footfalls land at phase 0 (near foot) and 0.5 (far foot), like the front view.
  *  The stance foot is planted: it slides back at exactly the walking speed while the hip rises and falls over it. */
 export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
-  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1 } = opts;
+  const { phase = 0, expr = "neutral", mode = "march", blink = false, stomp = 1, pose = 0, stride = 1, light = DEF_LIGHT, seed = 1, prop = null } = opts;
   const Bd = BUILD[o.build ?? "adult"], skin = o.skin ?? SKIN, two = Math.PI * 2, lid = lidOf(blink);
   const H: Blob = { ...headBlob(seed, Bd.a, 1), asym: 0.12, rot: rad(3 + 3 * (rnd(seed, 7) - 0.5)) };
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, sole = 975, ankY = sole - 4 * u;
   const thick = thickAngle(light), ow = 5 * u;
   const legLen = (Bd.legs + 0.12) * HH - 4 * u, l1 = legLen / 2, l2 = legLen / 2;
   const nearCol = mix(o.pants, INK, 0.55), farCol = mix(o.pants, INK, 0.75), footCol = o.boots;
-  type LegS = { ank: P2; pitch: number; near: boolean };
+  type LegS = { ank: P2; pitch: number; near: boolean; knee?: P2 };
   const legs: LegS[] = [];
   let hipY = ankY - legLen * 0.995, lean = 0, nearFwd = 0;
-  if (mode === "march") {
-    const S = 370 * stride, liftH = Math.max(22, 40 + 70 * (stomp - 1));
+  if (mode === "march" || mode === "run") {
+    const run = mode === "run", S = 370 * stride * (run ? 1.12 : 1), liftH = Math.max(22, 40 + 70 * (stomp - 1)) * (run ? 1.5 : 1);
     const st = (ph: number) => {
       const c = (((phase + ph) % 1) + 1) % 1;
       if (c < 0.5) { const s = c / 0.5; return { x: S / 2 - S * s, h: 0, stance: true, s }; }
@@ -1159,7 +1171,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     hipY = ankY - Math.sqrt(Math.max(1, Leff * Leff - stance.x * stance.x));
     for (const [L, near] of [[fL, false], [nL, true]] as const)
       legs.push({ ank: [300 + L.x, ankY - L.h], pitch: L.stance ? 0 : rad(35 * Math.sin(Math.PI * L.s) * (1 - 1.6 * L.s)), near });
-    lean = 4 + 3 * Math.cos(2 * two * phase); // 7 deg at contact, 1 deg at passing
+    lean = 4 + 3 * Math.cos(2 * two * phase) + (run ? 9 : 0); // 7 deg at contact, 1 deg at passing; running leans in
     nearFwd = nL.x / (S / 2);
   } else if (mode === "push") {
     hipY = ankY - 0.87 * legLen;
@@ -1172,13 +1184,21 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
       const knee: P2 = [300 + l1 * 0.98 + dx * u, hipY + 6 * u];
       legs.push({ ank: [knee[0] + l2 * Math.sin(a), knee[1] + l2 * Math.cos(a)], pitch: -a * 0.5, near });
     }
+  } else if (mode === "sit") { // on a chair-height seat (the card's y is the floor): thighs level, shins down
+    hipY = ankY - l2 * 0.98;
+    for (const [dx, near] of [[-6, false], [0, true]] as const) legs.push({ ank: [300 + l1 + 4 * u + dx * u, ankY], pitch: 0, near, knee: [300 + l1 + dx * u, hipY] });
+  } else if (mode === "kneel") { // near knee on the ground, far foot planted forward
+    hipY = ankY - l1 * 0.97;
+    legs.push({ ank: [300 + 0.8 * l1, ankY], pitch: 0, near: false });
+    legs.push({ ank: [300 - 0.92 * l2, ankY], pitch: rad(-12), near: true, knee: [300 + 3 * u, ankY - 4 * u] });
   } else {
     legs.push({ ank: [300 - 4 * u, ankY], pitch: 0, near: false }, { ank: [300 + 4 * u, ankY], pitch: 0, near: true });
   }
+  if (opts.breathe !== undefined && mode !== "march" && mode !== "run") hipY -= 0.012 * HH * Math.sin(two * opts.breathe);
   const torsoBot = hipY + 0.12 * HH, chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hip: P2 = [300, hipY];
   p.rot = null;
   for (const L of legs) {
-    const knee = mode === "swing" ? ([300 + l1 * 0.98 + (L.near ? 0 : -6 * u), hipY + 6 * u] as P2) : ik(hip, L.ank, l1, l2);
+    const knee = L.knee ?? (mode === "swing" ? ([300 + l1 * 0.98 + (L.near ? 0 : -6 * u), hipY + 6 * u] as P2) : ik(hip, L.ank, l1, l2));
     const hp0: P2 = [300 + (L.near ? 0 : -5 * u), hipY];
     p.stroke([hp0, knee, L.ank], 5.8 * u, L.near ? nearCol : farCol);
     const c = Math.cos(L.pitch), s = Math.sin(L.pitch);
@@ -1189,14 +1209,18 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   p.rot = lean ? [rad(lean), 300, hipY] : null;
   const T: Blob = { a: (o.build === "stout" ? 0.36 : 0.31) * W, b: 0.5 * (torsoBot - (chin - 0.25 * HH)), nTop: 2.2, nBot: 2.5, egg: 0.1, asym: 0.06,
     rot: 0, noise: 0.006, seed: seed + 7 };
-  const tcx = 300 + 2 * u, tcy = torsoBot - T.b, tp = blobPts(tcx, tcy, T);
+  if (o.dress && mode !== "sit" && mode !== "kneel" && mode !== "swing") { // the dress from the side: a narrower bell down to the shins, like the front view's
+    const hem = Math.min(ankY - 0.3 * HH, hipY + 0.55 * legLen);
+    Object.assign(T, { a: 0.4 * W, b: 0.5 * (hem - (chin - 0.2 * HH)), nTop: 2.0, nBot: 3.0, egg: 0.35 });
+  }
+  const tcx = 300 + 2 * u, tcy = o.dress && T.egg === 0.35 ? chin - 0.2 * HH + T.b : torsoBot - T.b, tp = blobPts(tcx, tcy, T);
   const armCol = o.sleeves ? mix(o.sleeves, INK, 0.14) : mix(o.jacket, INK, 0.5), farArm = o.sleeves ? mix(o.sleeves, INK, 0.32) : mix(o.jacket, INK, 0.68);
   const S: P2 = [tcx + 0.05 * T.a, chin + 0.14 * HH], aLen = 0.95 * HH;
   const swingArm = (ang: number): [P2, P2, P2] => {
     const e: P2 = [S[0] + Math.sin(ang) * aLen * 0.5, S[1] + Math.cos(ang) * aLen * 0.5], a2 = ang + rad(16) * Math.sign(ang || 1);
     return [S, e, [e[0] + Math.sin(a2) * aLen * 0.5, e[1] + Math.cos(a2) * aLen * 0.5]];
   };
-  const rifle = !!o.rifle && (mode === "march" || mode === "stand");
+  const rifle = !!o.rifle && (mode === "march" || mode === "stand") && !prop && opts.reach === undefined && opts.point === undefined;
   const B0: P2 = [tcx + 0.72 * T.a, chin + 0.58 * HH], B1: P2 = [tcx - 0.95 * T.a - 22 * u, crown - 0.4 * HH];
   let near: [P2, P2, P2], far: [P2, P2, P2] | null;
   if (mode === "swing") { near = [S, [S[0] + 12 * u, S[1] - 0.16 * HH], [300 + 6 * u, chin - 0.3 * HH]]; far = [S, [S[0] + 8 * u, S[1] - 0.18 * HH], [300 + 2 * u, chin - 0.36 * HH]]; }
@@ -1212,7 +1236,24 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     near = [S, [(S[0] + hN[0]) / 2, (S[1] + hN[1]) / 2 + 0.06 * HH], hN];
     far = [S, [(S[0] + hN[0]) / 2 - 4 * u, (S[1] + hN[1]) / 2 - 0.02 * HH], [hN[0] - 6 * u, hN[1] - 0.08 * HH]];
   } else if (rifle) { near = [S, [S[0] - 4 * u, S[1] + 0.42 * HH], B0]; far = mode === "march" ? swingArm(rad(30) * nearFwd) : swingArm(0); }
+  else if (mode === "run") { near = swingArm(rad(-55) * nearFwd + rad(15)); far = swingArm(rad(55) * nearFwd + rad(15)); }
+  else if (mode === "sit" || mode === "kneel") { near = [S, [S[0] + 0.1 * HH, S[1] + 0.4 * HH], [S[0] + 0.38 * HH, hipY - 0.04 * HH]]; far = null; }
   else { near = swingArm(rad(-30) * nearFwd); far = mode === "march" ? swingArm(rad(30) * nearFwd) : null; }
+  // the near hand's job overrides its resting pose (not in swing / push, which pose both arms)
+  if (mode !== "swing" && mode !== "push") {
+    const k = Array.isArray(prop) ? clamp(Number(prop[2] ?? 0), -1, 1) : 0;
+    // a working arm hangs from a shoulder a little lower than the resting one, so raised arms clear the jaw
+    const S2: P2 = [S[0] + 0.03 * HH, S[1] + 0.1 * HH];
+    const arm = (ang: number): [P2, P2, P2] => {
+      const e: P2 = [S2[0] + Math.sin(ang) * aLen * 0.5, S2[1] + Math.cos(ang) * aLen * 0.5], a2 = ang - rad(18);
+      return [S2, e, [e[0] + Math.sin(a2) * aLen * 0.5, e[1] + Math.cos(a2) * aLen * 0.5]];
+    };
+    if (Array.isArray(prop) && prop[0] === "hold") near = [S2, [S2[0] + 0.05 * HH, S2[1] + 0.4 * HH], [S2[0] + 0.48 * HH, S2[1] + 0.42 * HH]];
+    else if (Array.isArray(prop) && prop[0] === "raise") near = arm(rad(100 + 40 * k));
+    else if (Array.isArray(prop) && prop[0] === "give") near = arm(rad(40 + 55 * clamp(k, 0, 1)));
+    else if (opts.point !== undefined) { const a = rad(90 + opts.point); near = [S2, [S2[0] + Math.sin(a) * aLen * 0.5, S2[1] + Math.cos(a) * aLen * 0.5], [S2[0] + Math.sin(a) * aLen, S2[1] + Math.cos(a) * aLen]]; }
+    else if (opts.reach !== undefined) near = arm(rad(25 + 70 * clamp(opts.reach, 0, 1)));
+  }
   if (far) { if (o.sleeves) p.stroke(curve(far[0], far[1], far[2]), 7.6 * u, INK); p.stroke(curve(far[0], far[1], far[2]), 5.2 * u, farArm); p.dot(far[2][0], far[2][1], 5.5 * u); }
   p.gradFill(tp, o.jacket, mul(o.jacket, SH_CLOTH), light);
   p.clip(tp, () => {
@@ -1241,7 +1282,9 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   }
   if (o.fleece) p.ell(tcx + 0.25 * T.a, chin + 0.04 * HH, 0.7 * T.a, 0.12 * HH, o.fleece, ow * 0.8, 0, 360, -12);
   if (o.sleeves) p.stroke(curve(near[0], near[1], near[2]), 7.6 * u, INK);
-  p.stroke(curve(near[0], near[1], near[2]), 5.2 * u, armCol); p.dot(near[2][0], near[2][1], 5.5 * u);
+  p.stroke(curve(near[0], near[1], near[2]), 5.2 * u, armCol);
+  if (Array.isArray(prop) && prop[0] !== "hammer" && mode !== "swing" && mode !== "push") heldItem(p, prop[1] as Item, near[2][0], near[2][1], u);
+  p.dot(near[2][0], near[2][1], 5.5 * u);
   // ---- head ----
   const hx = 300 + 4 * u;
   hatBehind(p, o, H, hx, hc, light, thick, ow, true);

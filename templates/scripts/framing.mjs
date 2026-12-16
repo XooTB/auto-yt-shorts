@@ -14,6 +14,12 @@
 //            close = biggest face >= 18 % of the frame width, group = 8-30 %, wide = <= 12 % (median over the stretch;
 //            people first, an animal counts as a face of 1/3 its card width when no person is in frame). Also listed:
 //            a shot with no size planned at all.
+//   STILL    a character in frame who keeps exactly one pose (blinks, breathing and the mouth aside) for 2.5 s or more:
+//            they stand there; give them something to do (stage.ts actor(): a prop, reach, point, walk, a gesture on the
+//            stressed word), or confirm it is on purpose (a deadpan beat). "no breath" = not even breathing (pass t).
+//   FRONT    a character drawn front-on to the lens (person(), or actor() facing the lens) for a whole shot of 1.5 s or
+//            more: fine when they address the viewer or react to the lens; otherwise stage them with actor() facing
+//            what they look at or work on, so the camera sees them side-on or three-quarter.
 //   HAZE     a landmark (sets.ts LANDMARKS {name, place, base}: the tower, palace, ship ... the story is about) whose base is in frame but so
 //            far away that the shot's fog has turned the ground under it into sky colour: it floats over the scenery
 //            (or, if its own material is fogged too, fades out). Also warns once when sets.ts exempts materials from fog.
@@ -50,11 +56,11 @@ const v = new THREE.Vector3();
 
 // person card: soles at y; adult head centre ~1.44 m, crown ~1.68 m, head ~0.51 m wide (toon.ts BUILD.adult); seated ~0.7x
 const headOf = (p) => {
-  const sc = p.scale ?? 1, sit = /"mode":"sit/.test(p.key) ? 0.7 : 1;
+  const sc = p.scale ?? 1, sit = /"mode":"(sit|kneel)/.test(p.key) ? (p.key.startsWith("S|") ? 0.72 : 0.7) : 1;
   return { c: [p.x, p.y + 1.44 * sc * sit, p.z], top: p.y + 1.68 * sc * sit, half: 0.255 * sc };
 };
 const nameOf = (key) => {
-  if (key.startsWith("F|")) return key.split("|")[1];
+  if (key.startsWith("F|") || key.startsWith("S|")) return key.split("|")[1];
   const k = key.split("|");
   return k[0] === "bird" || k[0] === "beast" ? `${k[0]}:${k[1]}` : k[0];
 };
@@ -69,6 +75,13 @@ const across = (c, metres) => {
 };
 
 const findings = [];            // {shot, kind, who, f}
+const poses = new Map();        // shot|who -> [[frame, pose key, front-on, breathing]] for STILL / FRONT
+const poseOf = (key) => {
+  const i = key.indexOf("|", 2), o = JSON.parse(key.slice(i + 1));
+  const breathing = o.breathe !== undefined;
+  for (const k of ["blink", "talk", "light", "breathe", "seed"]) delete o[k];
+  return { pose: JSON.stringify(o), front: key.startsWith("F|") && !o.facing, breathing };
+};
 const seen = new Map();         // shot|who -> {n, inFrame, maxW, main}
 const note = (shot, kind, who, f, extra = "") => findings.push({ shot, kind, who, f, extra });
 const talkFrames = new Map();   // frame -> [speaker, line id]
@@ -139,6 +152,7 @@ for (const s of S.SHOTS) {
       const inF = !P.behind && Math.abs(P.x) <= 1 && Math.abs(P.y) <= 1;
       const k = `${s.id}|${who}`, e = seen.get(k) ?? { n: 0, inFrame: 0, maxW: 0, kind: "person" };
       e.n++; e.inFrame += inF; e.maxW = Math.max(e.maxW, inF ? w : 0); seen.set(k, e);
+      if (inF && w >= 0.04) { const po = poseOf(p.key); poses.set(k, [...(poses.get(k) ?? []), [f, po.pose + `@${p.x.toFixed(2)},${p.z.toFixed(2)}`, po.front, po.breathing]]); }
       const d = cam.position.distanceTo(v.set(...h.c));
       if (d < 0.8) note(s.id, "CLOSE", who, f, `${d.toFixed(2)} m from the lens`);
       const e6 = 0.6 * h.half;   // the inner 60 % of the head: a rounded cheek or ear clipped in a close-up is fine
@@ -190,6 +204,20 @@ for (const [k, e] of seen) {
   const main = e.maxW >= 0.04 || e.kind !== "person";
   if (share < 0.5 && (main || ALL || share === 0)) note(+id, "OFF", who, -1, share === 0 ? "never in frame in this shot" : `in frame only ${(100 * share).toFixed(0)} % of the shot`);
   if (e.kind !== "person" && e.inFrame && e.maxW < 0.03) note(+id, "DOT", who, -1, `at most ${(100 * e.maxW).toFixed(1)} % of the frame width: a speck`);
+}
+// STILL / FRONT: characters that stand there, or face the lens a whole shot
+for (const [k, list] of poses) {
+  const [id, who] = k.split("|"), sh = S.SHOTS.find((x) => x.id === +id);
+  let best = 0, a = 0, at = list[0][0];
+  for (let i = 1; i <= list.length; i++) {
+    if (i < list.length && list[i][1] === list[a][1] && list[i][0] - list[i - 1][0] <= STEP) continue;
+    const dur = list[i - 1][0] - list[a][0];
+    if (dur > best) { best = dur; at = list[a][0]; }
+    a = i;
+  }
+  if (best >= 2.5 * FPS) note(+id, "STILL", who, at, `one pose for ${(best / FPS).toFixed(1)} s${list.some((x) => x[3]) ? "" : ", no breath"}: give them something to do, or confirm it is on purpose`);
+  const len = (sh.b - sh.a) / FPS;
+  if (len >= 1.5 && list.length >= 0.8 * Math.ceil((sh.b - sh.a) / STEP) && list.every((x) => x[2])) note(+id, "FRONT", who, -1, `front-on to the lens the whole shot (${len.toFixed(1)} s): fine if they address the viewer, else actor() facing what they do`);
 }
 // crowds: a person appearing in many places at once (same outfit key) is reported once per shot
 const groups = new Map();
