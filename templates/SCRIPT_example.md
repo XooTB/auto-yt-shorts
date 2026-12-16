@@ -40,5 +40,10 @@ Mood: comic, tense, sneaky, snide, eerie, grand, sad, warm, triumphant, chaotic 
 - `python3 bin/script_lint.py SCRIPT.md`: <paste the summary line; a reason for every WARN>
 - SCRIPT_GUIDE §10 checklist: <1-14, one short line each>
 
-## Visual sketch
-- One line per beat: what the viewer sees (never what the voice already says).
+## Shot plan
+SKILL.md "Picture rules". One row per script line; approved with the script. Never the same composition twice in a row.
+- Main prop: <the one object the story leans on; how it looks; the lines it appears in>
+- Light per section: <e.g. lines 1-6 day, 7-10 storm, 11-15 golden: follows the mood map>
+| # | Place: near / middle / far | On screen (cast, props) | What moves (on which word) | Camera (angle, height, size) |
+|---|----------------------------|-------------------------|----------------------------|------------------------------|
+| 1 | <foreground detail> / <subject's spot> / <deep background> | <who and what> | <the action, timed to its word> | <low / eye / high / POV, close / group / wide> |
