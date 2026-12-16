@@ -642,7 +642,7 @@ export type Arms = [P2[], P2[]];
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
 export type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan"
   | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster"
-  | "brush" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "none";
+  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "none";
 export type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];
 const GOLD = "#f6c531", GOLD_D = "#d99a1c";
 /** something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top */
@@ -753,8 +753,8 @@ export const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) 
       p.stroke([[hx - 15 * u, y0 + 24 * u], [hx - 19 * u, y0 + 30 * u], [hx - 15 * u, y0 + 33 * u]], 1.6 * u, "#c2525e");
       p.ell(hx, y0 + 44 * u, 8 * u, 8 * u, GOLD, 1.6 * u); p.arc(hx, y0 + 44 * u, 4.5 * u, 4.5 * u, 200, 330, 1.3 * u, "#fff3b0"); break;
     }
-    case "brush": { // house-painter's flat brush held out sideways, bristles dipped red, paint dripping off the tip
-      const RED = "#d8312e", RED_D = "#a31f22", rot = (q: P2[]): P2[] => rotPts(q, rad(62), hx, hy);
+    case "brush": case "brushBlack": case "brushWhite": case "brushGrey": { // house-painter's flat brush held out sideways, bristles dipped red (or black / white / grey), paint dripping off the tip
+      const RED = kind === "brushBlack" ? "#24202a" : kind === "brushWhite" ? "#f8f8f4" : kind === "brushGrey" ? "#8f979e" : "#d8312e", RED_D = kind === "brushBlack" ? "#16121a" : kind === "brushWhite" ? "#d8d8d4" : kind === "brushGrey" ? "#6a7278" : "#a31f22", rot = (q: P2[]): P2[] => rotPts(q, rad(62), hx, hy);
       p.band(rot([[hx, hy + 12 * u], [hx, hy - 34 * u]]), "#b8834c", 5 * u, 1.3 * u, "round");
       p.poly(rot([[hx - 7 * u, hy - 32 * u], [hx + 7 * u, hy - 32 * u], [hx + 8 * u, hy - 44 * u], [hx - 8 * u, hy - 44 * u]]), "#c7ccd3", 1.8 * u);
       const br = rot([[hx - 9 * u, hy - 43 * u], [hx + 9 * u, hy - 43 * u], [hx + 10 * u, hy - 64 * u], [hx - 10 * u, hy - 64 * u]]);
