@@ -863,6 +863,8 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "fall"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number; cheer?: number;
+  /** both hands in front of the chest, 0 (together) .. 1 (wide apart): gripping or pulling one thing with both hands */
+  grip?: number;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
   /** talking mouth level 0 (shut) .. 3 (wide) for this frame: talkAt(TALK, speaker, t) from engine/talk.ts; undefined = not talking */
@@ -940,9 +942,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const rifle = !!o.rifle && (mode === "march" || mode === "stand" || mode === "stroll");
   type Arm = { pts: [P2, P2, P2]; front: boolean };
   const arms: Arm[] = [];
-  if (mode === "sit" && !Array.isArray(prop)) for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });
+  if (mode === "sit" && !Array.isArray(prop) && opts.grip === undefined) for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.1 * T.a + 6 * u), sh(side)[1] + 0.4 * HH], [tcx + side * (1.2 * T.a + 10 * u), torsoBot + 0.04 * HH]], front: false });
   else if (mode === "fall") for (const side of [-1, 1]) arms.push({ pts: [sh(side), [tcx + side * (1.15 * T.a + 12 * u), sh(side)[1] - 0.25 * HH], [tcx + side * (1.3 * T.a + 24 * u), sh(side)[1] - 0.68 * HH]], front: false });
-  else {
+  else if (opts.grip !== undefined) {
+    // both hands held together in front of the chest (gripping one thing with both hands); grip 0..1 = hands apart
+    const g = clamp(opts.grip, 0, 1);
+    for (const side of [-1, 1]) { const S = sh(side); arms.push({ pts: [S, [tcx + side * (1.12 * T.a + 6 * u), S[1] + 0.42 * HH], [tcx + side * (0.45 * T.a + 30 * u * g), S[1] + 0.36 * HH]], front: true }); }
+  } else {
     if (opts.cheer !== undefined) { const S = sh(-1), w = opts.cheer; arms.push({ pts: [S, [tcx - 1.1 * T.a - 10 * u - 3 * u * w, S[1] - 0.22 * HH], [tcx - 1.18 * T.a - 16 * u + 10 * u * w, S[1] - 0.6 * HH]], front: false }); }
     else arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {

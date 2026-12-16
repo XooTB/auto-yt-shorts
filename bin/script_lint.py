@@ -25,6 +25,8 @@ def read_script(path, text_mode):
     col = None
     for row in raw.splitlines():
         if not row.lstrip().startswith("|"):
+            if lines:  # the script table ended: later tables (shot plan) are not script lines
+                break
             continue
         cells = [c.strip() for c in row.strip().strip("|").split("|")]
         if col is None and any(c.lower() == "line" for c in cells):
