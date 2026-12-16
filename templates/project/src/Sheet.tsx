@@ -3,7 +3,8 @@
 //   1. full size, next to a reference person in the house style (the bar every drawing must meet)
 //   2. as a solid silhouette (is it recognisable from the outline alone?)
 //   3. at the size it will have on screen in a wide shot (does it still read on a phone?)
-// Render:  COMP=Sheet node scripts/stills.mjs out/sheet_ 0 1     -> out/sheet_0.jpg
+// Render:  node scripts/drawlab.mjs  (fast, all groups, no size limit). This composition is the slow fallback:
+//          COMP=Sheet node scripts/stills.mjs out/sheet_ 0 1  -> out/sheet_0.jpg (one fixed page, sheet.ts only)
 import React, { useEffect, useRef } from "react";
 import { Pen, bodyFront } from "./videos/__SLUG__/engine/toon";
 import { SHEET, SheetItem } from "./videos/__SLUG__/sheet";

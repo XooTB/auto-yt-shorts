@@ -9,6 +9,9 @@ import { NOINK } from "./ink";
 import { Pool, Actor, Fx, GeoKind, beginStage } from "./stage";
 import { FPS, ShotDef } from "./timeline";
 import { buildSets, Sets, SHADOW_MIN } from "../sets";
+import * as SETS_MODULE from "../sets";
+/** optional story hook: sets.ts may export animate(sets, shotId, t) to move set pieces (vehicles, planes) every frame */
+const animateSets = (SETS_MODULE as { animate?: (sets: Sets, id: number, t: number) => void }).animate;
 import { stage } from "../scenes";
 import { SHOTS, camAt } from "../story";
 
@@ -126,6 +129,7 @@ export class World {
     cam.layers.enable(NOINK);
     // ---- sets ----
     for (const [k, g] of Object.entries(this.sets)) g.visible = s.place === k;
+    animateSets?.(this.sets, id, t);
     // ---- light rig: camera-relative sun frozen per shot, two-tone uniforms, shadow fit ----
     const K = LOOK[s.light], sunDir = this.shotSun(id, s, L);
     this.hemi.color.set(L.sky); this.hemi.groundColor.set(L.ground); this.hemi.intensity = L.hemiI;

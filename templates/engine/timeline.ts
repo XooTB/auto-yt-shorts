@@ -14,7 +14,13 @@ export const glide = (u: number) => { const x = clamp01(u); return x * x * x * (
 
 // ---------------- shots ----------------
 /** a shot: frames [a, b), its light preset, which set (sets.ts) is visible, optional sun override (camera-relative degrees) */
+/** planned shot size, picked per beat by what the line is about (SKILL.md step 2 "Shot" column); framing.mjs checks it:
+ *  close = one face, a reaction, a character line, a small object · group = the subject plus some context, 2-4 people
+ *  (medium / medium-wide) · wide = the place itself, a crowd, scale or distance, movement through space */
+export type ShotSize = "close" | "group" | "wide";
 export type ShotDef<P extends string = string> = { id: number; a: number; b: number; light: LightName; place: P; sunAz?: number; sunEl?: number;
+  /** the planned shot size (a camera key's own size overrides it from that key's frame on) */
+  size?: ShotSize;
   /** night only: a moon disc [az, el, size] (degrees, camera-relative like the sun; size = angular radius, default 3) */
   moon?: number[] };
 /** shotAt / layersAt for a shot list; xfade[id] = crossfade length in frames into shot id (centred on its first frame) */
@@ -34,7 +40,7 @@ export const shotLayers = (shots: ShotDef[], xfade: Record<number, number>) => {
 export type Cam = { pos: V3; look: V3; fov: number; roll: number };
 export type Shot = Partial<Cam> & { pos: V3; look: V3 };
 /** a camera key: from frame f, glide (dur frames, default 24) or cut to the pose s(f) */
-export type Key = { f: number; dur?: number; cut?: boolean; s: (f: number) => Shot };
+export type Key = { f: number; dur?: number; cut?: boolean; size?: ShotSize; s: (f: number) => Shot };
 const mix = (a: Cam, b: Cam, k: number): Cam => ({
   pos: a.pos.map((v, i) => v + (b.pos[i] - v) * k) as V3, look: a.look.map((v, i) => v + (b.look[i] - v) * k) as V3,
   fov: a.fov + (b.fov - a.fov) * k, roll: a.roll + (b.roll - a.roll) * k,
