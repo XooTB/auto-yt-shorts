@@ -27,7 +27,10 @@ the whole file); the picture rules in full are in `references/PICTURE.md`; where
 - The look and the sound never change by accident: `templates/engine/` and `templates/audio/` are locked by
   `sh bin/style_check.sh`; a deliberate change needs the user's OK (`references/look.md`).
 - **Nothing reaches the user until `sh deliver.sh` prints DELIVERABLE.** Never a draft, never "almost".
-- The user approves the script (with its shot plan and music brief); after that, "just do it". Save after every step.
+- **Two stops, no others.** (1) The user approves the script, shot plan and music brief (step 2). (2) The preview
+  before the final render (step 9); the user's OK there starts the final render. Between and after them, never stop
+  to ask for choices, listening or approvals: make the call, write it down in SCRIPT.md, keep going. (A look change
+  needs the user's OK, but a short never makes one.) Save after every step.
 
 ## The gates
 | Gate | Command | Blocks on |
@@ -69,12 +72,12 @@ say so to the user and fix the gate in the skill (step 11), so the next short is
 plan (one row per line, Picture rules 1-5, 7-8: name who is on screen, what they face, what moves on which word), the
 music brief (home sound, mood map, turns, theme). (PIPELINE.md step 2)
 - Gate: script_lint 0 FAIL, a reason under every WARN, the SCRIPT_GUIDE §10 checklist written out.
-- **Checkpoint: the user approves the script, shot plan and music brief.**
+- **Stop 1 of 2: the user approves the script, shot plan and music brief.** After their OK, straight through to step 9.
 
 **3. Voice.** `voice/lines.json` from the script (`say` for spoken spellings; the character line gets `speaker` and a
 voice unlike the narrator's). Run `scripts/py voice/make_voice.py`. (PIPELINE.md step 3)
-- Gate: it finishes with every line OK; it writes words.ts (captions, cue times) and talk.ts (mouths).
-- **Checkpoint: the user listens to the character line in context.**
+- Gate: it finishes with every line OK; it writes words.ts (captions, cue times) and talk.ts (mouths). The user
+  hears the voice (and the character line in context) in the step 9 preview, not now.
 
 **4. Timeline** (`story.ts`). (PIPELINE.md step 4)
 - `SHOTS` with `size` and `subjects` (what the shot-plan row says must be seen), `CAST` (the named characters),
@@ -103,9 +106,13 @@ voice unlike the narrator's). Run `scripts/py voice/make_voice.py`. (PIPELINE.md
 **8. Sound** (`audio/score.py`, `audio/fx.py` from the music brief; `scripts/py audio/mixdown.py`). Cue frames come
 from story.ts: after any timing change re-run the sound. (PIPELINE.md step 8, `references/music.md`)
 
-**9. Builder's look check.** Before the final: the plan sheet (one still per line next to its shot-plan row) and the
-action strips (3 fps across every action line; the main moment first), judged on frames at least 360 px wide.
-(PIPELINE.md step 9) This is your own pass; the gates and the reviewer come after it.
+**9. Builder's look check, then the preview: stop 2 of 2.** First your own pass: the plan sheet (one still per line
+next to its shot-plan row) and the action strips (3 fps across every action line; the main moment first), judged on
+frames at least 360 px wide (PIPELINE.md step 9). Then, with the framing gate passing and the sound mixed, start the
+preview: Remotion Studio in the background (`npm run studio`) and stop. Give the user its URL, the script (SCRIPT.md),
+and anything you decided they may want to change (the character voice, a mishearing you kept).
+- **Stop here and wait for the user's OK.** Their notes: fix at the right step, re-preview, stop again. Their OK:
+  step 10, and from there straight through to delivery.
 
 **10. Final render and review.**
 - `node_modules/.bin/tsc --noEmit -p .`, then `sh build.sh`: voice if missing, state lint, framing gate, mix, 2K
