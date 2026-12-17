@@ -1,5 +1,5 @@
 // ENGINE (project). The drawing lab: a "Sheet" composition that lays out the story's drawings from sheet.ts on one
-// image, for the drawing quality loop (SKILL.md, "Drawing quality loop"). Each entry is shown three ways:
+// image, for the drawing quality loop (references/PIPELINE.md step 6, "Drawing quality loop"). Each entry is shown three ways:
 //   1. full size, next to a reference person in the house style (the bar every drawing must meet)
 //   2. as a solid silhouette (is it recognisable from the outline alone?)
 //   3. at the size it will have on screen in a wide shot (does it still read on a phone?)

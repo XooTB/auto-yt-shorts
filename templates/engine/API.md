@@ -15,6 +15,9 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 ## timeline.ts
 - `const FPS = 30;`
 - `type V3 = [number, number, number];`
+- `const wordTime = (words: VoiceWord[], word: string, line?: string, nth = 1, end = false): number =>` the start (or end) time in s of the nth `word` (punctuation and case ignored), optionally only in `line`
+- `const lineSpan = (words: VoiceWord[], line: string): [number, number] =>` [start, end] in s of a voice line (lines.json id)
+- `const frameOf = (s: number) => Math.round(s * FPS);` seconds to the nearest frame
 - `const clamp01 = (x: number) => Math.max(0, Math.min(1, x));`
 - `const smooth = (x: number) =>`
 - `const easeOut = (u: number) => 1 - (1 - clamp01(u)) ** 4;`
@@ -24,7 +27,7 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 - `const shotLayers = (shots: ShotDef[], xfade: Record<number, number>) =>` shotAt / layersAt for a shot list; xfade[id] = crossfade length in frames into shot id (centred on its first frame)
 - `type Cam = { pos: V3; look: V3; fov: number; roll: number };` ---------------- camera ----------------
 - `type Shot = Partial<Cam> & { pos: V3; look: V3 };`
-- `type Key = { f: number; dur?: number; cut?: boolean; size?: ShotSize; s: (f: number) => Shot };` a camera key: from frame f, glide (dur frames, default 24) or cut to the pose s(f)
+- `type Key = { f: number; dur?: number; cut?: boolean; size?: ShotSize; subjects?: string[]; s: (f: number) => Shot };` a camera key; size / subjects override the shot's from this key's frame on (a cut to a single: its own subjects)
 - `const pushK = (f: number, f0: number, rate: number, punch = 0, n = 35) =>` push-in factor since f0: the subject grows ~rate per frame; `punch` raises it for the first n frames
 - `const dolly = (pos: V3, look: V3, k: number, rest: Partial<Cam> = {}): Shot =>` move the lens toward the look point by factor k (k < 1 = closer)
 - `const zoom = (pos: V3, look: V3, fov: number, k: number, rest: Partial<Cam> = {}): Shot =>` keep the lens still and narrow the field of view by factor k (for wides and aerials)
@@ -59,6 +62,7 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 - `type Act = { expr?: Expr; blink?: boolean | number; talk?: number;` what an actor is doing this frame; the same options draw the front, three-quarter or side view
 - `type View = "front" | "three" | "side";`
 - `const viewOf = (cam: CamInfo, x: number, z: number, face: V3 | number): { view: View; left: boolean } =>` which view an actor at (x, z) facing `face` shows to the lens: a world point to face, or a yaw (radians, 0 = +z). front within ~25 deg of the lens, three-quarter to ~60 deg, side beyond (also when facing away: there is …
+- `const cheat = (cam: CamInfo, x: number, z: number, target: V3, d = 1): V3 =>` cheat to the camera: the point an actor at (x, z) should face to look toward `target` while the lens sees a three-quarter face: 45 deg off the lens, turned to the target's side (a target nearer the lens than 45 deg is f…
 - `const actor = (out: Stage, cam: CamInfo, who: Who, x: number, y: number, z: number, face: V3 | number, a: Act, scale = 1, shadow = true): View =>` a person who FACES something: give the point they look at or work on (or a yaw), and the view follows the camera: a painter at a wall shows in profile from beside the wall, three-quarter from an angle, front only when t…
 - `const handAt = (cam: CamInfo, x: number, y: number, z: number, kind: "raise" | "give" | "hold", scale = 1, flip = false): V3 =>` where the prop hand of a person card is, in world space
 - `const beside = (cam: CamInfo, x: number, y: number, z: number, s: number, back = 0): V3 =>` a point beside (screen offset s metres to the right) a world point
@@ -95,7 +99,7 @@ sets.ts (buildSets, SHADOW_MIN), scenes.ts (stage). Framing by numbers: `node sc
 - `type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed" | "pained" | "smile" | "smile_closed" | "lick" | "snide";` ---------------- faces ----------------
 - `const critterFace = (p: Pen, ex: number, ey: number, u: number, expr: Expr, lid = 0, skin = SKIN, mouthAt?: P2, mk = 0.7, talk?: number) =>` the people's face pieces for an animal head seen from the side (animals.ts): one eye at (ex, ey) with its brow, and the expression's mouth at `mouthAt` (omit it for beaks). u = 1 % of the head width; lid 0..1 blinks; ta…
 - `type Arms = [P2[], P2[]];` ---------------- bodies ----------------
-- `type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan" | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster" | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "none";` held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck)
+- `type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan" | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster" | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "gift" | "none";` held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck)
 - `type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];`
 - `const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) =>` something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top
 - `const ratTail = (p: Pen, pts: P2[], w0: number, u: number, fur = true) =>` a severed rat tail along pts (from the cut end): tapering pink tube, faint rings, a tuft of grey-brown fur at the cut end (what makes it read as a tail and not a worm). w0 = width at the cut, u = line unit

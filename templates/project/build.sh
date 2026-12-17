@@ -3,7 +3,9 @@
 # settings (Python, GL backend, workers, temp folder) from the machine config (scripts/machine.sh).
 #   sh build.sh            the full build, 1440x2560, 30 fps
 #   VOICE=1 sh build.sh    regenerate the narration first (then re-check the word times in story.ts)
-#   SCALE=0.5 sh build.sh  quick half-size draft
+#   SCALE=0.5 DRAFT=1 sh build.sh  quick half-size draft (renders even with framing blockers; never deliverable)
+# It stops on a story file that keeps module-level state (state_lint) and on a render that does not show what the
+# stills show (render_match): both mean the stills you checked are not the video you made.
 set -e
 cd "$(dirname "$0")"
 . scripts/machine.sh
@@ -14,12 +16,21 @@ SCALE=${SCALE:-1.3333333333333333}   # exactly 4/3: 1440x2560
 TMPDIR=${REMOTION_TMP:+$REMOTION_TMP/$SLUG}; TMPDIR=${TMPDIR:-$PWD/out/remotion-tmp}
 export TMPDIR TEMP="$TMPDIR" TMP="$TMPDIR"; mkdir -p "$TMPDIR" "out/$SLUG"
 if [ "${VOICE:-0}" = "1" ] || [ ! -f voice/voice.wav ]; then "$PY" voice/make_voice.py; fi
-node scripts/framing.mjs > "out/$SLUG/framing.txt" || echo "framing: findings in out/$SLUG/framing.txt (TALK / OFF lines: check them)"
+node scripts/state_lint.mjs
+# the framing gate stops the build on a blocker (out/$SLUG/framing.txt, BLOCK lines); DRAFT=1 renders anyway, to look at
+if ! node scripts/framing.mjs > "out/$SLUG/framing.txt"; then
+  grep -E "BLOCK|GATE" "out/$SLUG/framing.txt"
+  if [ "${DRAFT:-0}" = "1" ]; then echo "framing gate failed: DRAFT=1, rendering anyway (this build cannot be delivered)"; else exit 1; fi
+fi
 "$PY" audio/mixdown.py
 mkdir -p public && cp audio/mix.wav public/mix.wav   # Studio preview plays this copy (Studio ignores symlinks)
 npx remotion render src/index.ts "$COMP" "out/$SLUG/video.mp4" --codec h264 --crf 16 --scale "$SCALE" --gl="$GL" --concurrency "$WORKERS" --log=error
 ffmpeg -v error -y -i "out/$SLUG/video.mp4" -i audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -movflags +faststart "$OUTPUT"
 node scripts/shots.mjs
 "$PY" scripts/short_qa.py "$OUTPUT" "out/$SLUG/qa" "out/$SLUG/shots.json"
+# three fresh stills per shot against the same frames of the render (about 3-4 min); fails the build on a mismatch
+"$PY" scripts/render_match.py "out/$SLUG/video.mp4" "out/$SLUG/match" "out/$SLUG/shots.json" --render
 rm -rf "$TMPDIR"
+"$PY" scripts/review_pack.py
 echo "done: $PWD/$OUTPUT"
+echo "next: the independent review (two fresh sub-agents A and B, references/REVIEW.md, out/$SLUG/review/), answers.json, then sh deliver.sh"

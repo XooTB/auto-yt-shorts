@@ -1,4 +1,4 @@
-// ENGINE (project). The fast drawing lab for the drawing quality loop (SKILL.md): renders the story's sheet files in
+// ENGINE (project). The fast drawing lab for the drawing quality loop (references/PIPELINE.md step 6): renders the story's sheet files in
 // ~2-4 s with esbuild + the headless Chrome Remotion already ships, without a Remotion bundle and without type checks
 // (run `node_modules/.bin/tsc --noEmit -p .` once at the end, not per round).
 //

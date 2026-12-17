@@ -5,241 +5,132 @@ description: Make a quick-paced, entertaining vertical cartoon story short (no f
 
 # Cartoon 3D story short (three.js + Remotion)
 
-Proven on **The Bridge That Fell for a Song** (67 s, the 1831 Broughton bridge) and **Let Them Eat Brioche** (61 s, the French Revolution).
-- Style research: `references/`.
+A vertical story short: flat bean-head cartoon cards in a painted 3D world, narration, captions, one snide character
+line, an original score. Every short is its own Remotion project with its own copy of the engine.
 
-## Skill layout (engine vs story)
-Every short is its own Remotion project with its **own copy of the engine** (never a shared import, so improving the engine can never change how an old short renders). `bin/new_short.sh` makes one:
-`sh bin/new_short.sh [--example] <project-dir> <slug> <CompName> "<Title>" [<existing project to hard-link node_modules from>]` (story files go to `starter/` unless `--example`)
-- `templates/engine/` → `src/videos/<slug>/engine/`: the look. world (sky, sun, fog, sets, cast placement), ink, lens blur, grade, lights (day / golden / storm), two-tone shading, painted textures and building builders, the character drawing API with all hats and props (`toon.ts`), generic effect cards (`fxcards.ts`), stage helpers for scenes (`stage.ts`), the timeline machinery (`timeline.ts`: shots, crossfades, camera glides and kicks, depth of field), the burned-in captions (`captions.tsx` + its font), and the composition with the post chain and the blank-frame fix (`Short.tsx`), and `API.md` (the generated cheat sheet: `node bin/api_doc.mjs`). Do not fork it per story.
-- `templates/story/` → `src/videos/<slug>/`: the story, a small working example to replace (3 shots, 1 set, 2 characters). `story.ts` (shots, word times, staging, camera keys, kicks, lens), `sets.ts` (places), `scenes.ts` (who does what per shot), `roles.ts` (outfits and the story's own drawings), `sheet.ts` (the drawings to check on the drawing sheet), `talk.ts` (the mouth tracks of the character lines) and `words.ts` (the caption words and times): both written by voice/make_voice.py, never by hand. The engine reads only these exports: `story.ts` FPS, TOTAL, FLASH_AT, SHOTS, layersAt, camAt, dofAt (plus CAMS and KICKS for QA); `sets.ts` buildSets, SHADOW_MIN; `scenes.ts` stage.
-- `templates/audio/`: engine `dsp.py`, `instruments.py`, `sampled.py` (the instruments), `grooves.py` (one-bar accompaniments in many styles + rooms), `band.py` (score helpers), `sfx_gen.py` (general foley generators), `foley.py` (SFX helpers), `mixdown.py`; story `score.py`, `fx.py` (examples to replace).
-- `templates/project/`: package.json, tsconfig, Root.tsx, `short.json` (slug, composition, title, output file: every script reads it) and `build.sh` (voice → mix → 2K render → mux → QA in one command).
-- `templates/scripts/`: `stills.mjs`, `drawlab.mjs` (drawing sheets in 1-2 s), `framing.mjs` (framing by numbers, no render), `shots.mjs` (shots.json for QA, read from story.ts), `short_qa.py`, `sheet.py`, `sbs_sheet.py`.
-- `examples/cake/`: the full story files of Let Them Eat Brioche on this engine (story, sets with palaces / a Paris street / a fortress / a wheat field, scenes with crowds and marches, roles, score, fx, voice lines, SCRIPT.md). Borrow from it.
-- `examples/bridge/`: the bridge short's original source (before the engine split), its script, its own sounds (`audio/sfx_bridge.py`), cast (`toon.ts`) and town (`build.ts buildTown`); reference only.
-- **Examples are code to borrow, not a shape to copy.** The bridge and cake stories, scripts and scores are one way to do it: a new short picks its own story devices and its own music (steps 2 and 8), different from the last shorts (`learnings/shorts.md`).
-- **An improvement made while working on a short (a new hat, light, builder, effect card, a bug fix) goes back into `templates/engine/` (or `templates/audio/` for band.py / foley.py), so the next short starts with it.** Story-specific code stays in the short.
+**How to use this file.** It is a runbook: do the steps in order. Most steps end in a **gate**: a command that must
+pass before the next step starts. The gates are the quality bar; a step is done when its gate passes, not when it
+looks done. The details of every step are in `references/PIPELINE.md` (read the section of the step you are on, not
+the whole file); the picture rules in full are in `references/PICTURE.md`; where files live is in `references/LAYOUT.md`.
 
-The style reference is a channel studied privately (`references/`: STYLE_BIBLE.md, reports/*.md, frames/).
-- Those videos are private study material. Never upload, publish or send them.
-- Never copy their scripts, characters or shots. Story, characters and voice are always OUR OWN.
-- Never say the channel's name in a voice-over or description.
+## Never break
+- **The reference channel** (`references/`: STYLE_BIBLE.md, reports, frames) is private study material: never upload,
+  publish or send it, never copy its scripts, characters or shots, never say its name. Story, characters and voice
+  are always our own.
+- English only. No length limit: a quick, entertaining story decides it (most land at 190-240 words, ~60 s).
+- Scripts follow `references/SCRIPT_GUIDE.md`. The mechanism and every claim of fact are researched and sourced; the
+  story around it may be invented (never with a fake date, place or real person).
+- **Every short has at least one snide character line**: the character's own voice, a moving mouth, on screen front
+  or three-quarter for the whole line.
+- Burned-in captions (automatic from words.ts), no other on-screen text. Narrator: one steady tone.
+- Mix: music +3 dB, SFX -6 dB, voice light compression only. Final export 1440x2560.
+- The look and the sound never change by accident: `templates/engine/` and `templates/audio/` are locked by
+  `sh bin/style_check.sh`; a deliberate change needs the user's OK (`references/look.md`).
+- **Nothing reaches the user until `sh deliver.sh` prints DELIVERABLE.** Never a draft, never "almost".
+- The user approves the script (with its shot plan and music brief); after that, "just do it". Save after every step.
 
-User rules that apply:
-- No length limit: a good, quick-paced, entertaining story decides the length.
-- Burned-in captions on every new short (user's request, Dec 2026), in the reference style: 1-3 words at a time, white bold sans (Montserrat ExtraBold), thick black outline, lower-middle (text band at 69-72 % of the height), hard swaps on the word. They are automatic (`engine/captions.tsx` reads the story's `words.ts`, which make_voice.py writes). No other labels or on-screen text.
-- Shorts made before captions (bridge, cake, emu, rats) stay without them.
-- English only.
-- Voice: the narrator keeps one steady tone.
-- **Every short includes at least one snide remark**: a character line in the character's own, different voice (the sharpest ridicule / gloat line of the doubters, `references/SCRIPT_GUIDE.md` §4), with a moving mouth (step 2 "Character lines", step 3, step 6 "Talking mouths"). A script without one is not ready to show the user.
-- Scripts follow `references/SCRIPT_GUIDE.md` (the reference structure, user's request Dec 2026). The mechanism and every claim of fact are researched and sourced; the story around it and its exaggeration jokes may be invented (never presented with a fake date, place or real person).
-- Standard mix: music +3 dB, SFX -6 dB. Voice: light compression only (no EQ, no pitch change).
-- Final export 2K vertical: 1440x2560, `--scale 1.3333`.
-- Opus max verifies every check, by looking at the images itself.
-- Save after every step.
-- "Just do it" once the script is approved.
+## The gates
+| Gate | Command | Blocks on |
+|---|---|---|
+| Script | `python3 bin/script_lint.py SCRIPT.md` | any FAIL; every WARN needs a written reason |
+| Voice | `scripts/py voice/make_voice.py` | a line the speech check cannot match to the script |
+| State | `node scripts/state_lint.mjs` | module-level variables in story files (they break the render, not the stills) |
+| Framing | `node scripts/framing.mjs` | the cast (`CAST`) or a shot's planned `subjects`: missing, cut, too close, in big profile, under the captions, idle, front-on; character lines; landmarks in haze; shot sizes off the plan. Extras are notes only |
+| Render match | in `sh build.sh` | the video not showing what fresh stills of the same frames show |
+| Review | two fresh sub-agents, each with `references/REVIEW.md` | a line where BOTH reviewers list a concrete defect (missing subject, no action, cut face, floating, clipping, speaker, big profile, unreadable face); a disputed line or a note without the builder's written answer |
+| Deliver | `sh deliver.sh` | any of the above out of date or failing, not 2K, no audio, no character line, no learnings line |
 
-## Picture rules (every short, every topic)
-The same rules and checks for every short, whatever it is about: they say how a frame must work, never what it shows. Measured on the reference's story shorts (Dec 2026, `research/ricksclips/videos`, frame sheets every 2 s and 3 fps strips of the payoffs) after a short passed every number check and still looked bare (flat walls, empty lawns, a crash that never moved). Speed tips elsewhere never skip these checks.
-1. **A shot plan for every line, approved with the script** (`SCRIPT.md` "Shot plan", step 2): the place with what is near, middle and far; what is on screen (cast, props); **what moves**; the camera (angle, height, size). Two lines in a row never share the same composition: change the angle, the height, the size or the place. Use the whole vocabulary: low ground-level angles, high and overhead views, a character's point of view, over-the-shoulder, inserts of hands and objects.
-2. **What the narration says happens, happens on screen.** Every line with an action verb (falls, breaks, flies, hits, grows, opens, folds, explodes, changes ...) shows that action as motion over roughly 0.5-2 s, timed to its word: the object moves or changes shape, with effects where they fit (smoke, dust, debris, sparks, splashes, glow: `fxcards.ts`) and a camera that follows or kicks. A still pose with the result already in place does not count. **The story's main moment** (the payoff, the mechanism at work) is built and checked first, before the rest of the shots, because the short stands or falls on it.
-3. **Every set, every setting:**
-   - The ground always carries detail (texture plus scattered pieces: whatever that ground is, grass tufts, stones, cracks, boards, rugs, snow drifts), and the camera often sits low enough that it fills the bottom of the frame.
-   - Every shot has a near, a middle and a far layer; give the eye a line that leads into depth (a road, a wall, a row of things, a horizon).
-   - No single plain surface (a wall, a floor, a lawn, the sky) fills more than ~40 % of the frame.
-   - A close-up has a deep, blurred world behind it, never a wall right behind the head.
-   - Interiors are furnished and dressed to the ceiling; exteriors have props and life (people, animals, vehicles, plants) at every distance.
-   - No placeholder ever reaches a render: if the plan names an object, the object is built.
-   - **Never fake a pose by sinking a character into the set.** A card always stands or sits on a real surface at its real height: seated characters use `mode: "sit"` with the seat at seat height (a chair, a bench, a vehicle seat), never a standing card planted on the ground inside a solid. Whatever hides part of a character (a door, a counter, a desk, a wall) is a thin shaped piece with a gap or an interior behind it, never a solid block the card stands inside: from any angle above its top the solid shows as a slab with a head sticking out.
-4. **One main prop per story**, designed big and readable (Tier 1-2 in the drawing loop), shown every time the story leans on it, and staged where the joke or the mechanism happens.
-5. **Light and crowds follow the story**: the light changes with the mood map (day, golden, storm, night: step 2's moods, `lights.ts`), and wherever the story has a group, show the group (crowds of extras out of step, not three figures).
-6. **The same checks before every final** (step 9): (a) the plan sheet: one still per line next to its shot-plan row: the place, the props and the action named are there; (b) the action strips: every action line at 3 fps across the line: the thing visibly happens; (c) a side-by-side with reference frames, judged on the set rules above. A frame that fails goes back to its step; nothing is delivered with a failing row.
-   - **Every check also asks "is anything broken?"**, frame by frame, besides its own question: a body cut, sunk or swallowed by the set, something floating, one thing clipping through another, a face cut by the frame or by scenery, a character missing or doubled, a character standing idle or facing the lens while working on or talking to something else (rule 7). Judge frames at least 360 px wide (crop or split the sheet), never as thumbnails.
-   - **Any edit re-opens the checks of every shot it touches.** A change to sets.ts, scenes.ts, roles.ts, story.ts (cameras, staging, timing) or a light after a check means: framing.mjs again, then re-render and look again at the plan-sheet frames and action strips of every shot that shows the changed thing. A check made before the last edit to its shot does not count.
-7. **Characters act.** Nobody just stands there facing the lens.
-   - **Everyone faces what they are doing or looking at**: the painter faces the wall, the two arguing face each other, the walker faces where they walk. Stage them with `actor()` (stage.ts), which takes the point they face and draws the front, three-quarter or side view the camera actually sees. `person()` (always front-on) is only for someone addressing the viewer or reacting straight to the lens: a hook look, a button line, a stunned stare.
-   - **Everyone on screen is doing something on every line**: a task with a prop (`prop`: hold, raise with a sweeping k for strokes and waves, give), reaching, pointing, walking, running, sitting at something, kneeling at work, a gesture on the line's stressed word, a turn of the head toward a sound. Listeners react (a look, a flinch, a lean), they do not wait.
-   - **Always alive**: pass `t` to `actor()` (or `breathe: breath(t, i)` to person()) so every standing or sitting body breathes; blinks as always.
-   - Pick camera positions that show the action from its best side: work and gestures read in profile or three-quarter, faces and reactions from the front.
-   - framing.mjs reports `STILL` (one pose 2.5 s or longer) and `FRONT` (front-on to the lens a whole shot): fix each or confirm it is on purpose in one line.
+**A gate that is wrong gets fixed, never bypassed.** A blocker that is truly on purpose is waived in story.ts
+`FRAMING_OK` with its reason (the reviewer reads it). If a gate blocks something right, or misses something wrong,
+say so to the user and fix the gate in the skill (step 11), so the next short is checked properly.
 
-## Working fast (measured on the emu and rats builds: ~35-70 min from approved script to draft)
-- **Read `src/videos/<slug>/engine/API.md` instead of grepping the engine**: every export with its signature, the hats, items, expressions, animal presets, lights, grooves, rooms, instruments and SFX helpers in one file. Open an engine file only for a detail API.md does not give.
-- **New projects start without story files**: `new_short.sh` puts the starters in `starter/` (read one for its shape when useful), so story.ts, sets.ts, scenes.ts, roles.ts, score.py, fx.py, SCRIPT.md and voice/lines.json are written fresh.
-- **Framing by numbers before any still**: `node scripts/framing.mjs` (under a second) runs the real cameras and staging and lists subjects off screen, faces cut by the frame, cards too close to the lens, animals / props that stay specks, character lines whose speaker is missing, too small, cut or crossing a cut, and shots whose size does not match the planned `size` (SIZE). `--at <frames>` prints where every card sits (screen %, size) and the size each frame reads as. Fix its OFF / TALK / SIZE findings (or confirm they are on purpose) before rendering stills; stills + vision then only judge what numbers cannot (looks, occlusion by sets, readability).
-- **A/B a camera change on a scratch copy before touching the real project**: `cp -a` the project without `node_modules`, then `cp -al node_modules <copy>/node_modules` (hard links, near-instant), edit only CAMS/DOF in the copy's story.ts, and steer with `node scripts/framing.mjs --at <frames>` — its face/card %-of-frame numbers show how far to pull back. Then render `before_`/`after_` stills of the same frames at scale 0.5 (~1 s each) and read both rows on one PIL sheet. Send the user the sheet before applying the change to the real project: they want visible camera/look changes tested first.
-- **Voice needs one run**: make_voice.py judges numbers, years and British / American spellings fairly, asks a bigger cached speech model for a second opinion, and retries failing lines slower by itself. Write `say` for years and names as usual; `asr` is only for a line that still fails all of that.
-- **Image checks: look yourself.** The agent model (Opus) reads images directly (Claude Code: the Read tool on a .jpg); a separate vision model was slower (15-70 s per call) and gave generic, contradictory critiques. Review frames on PIL contact sheets, one look per sheet, one short line per frame. In the Hermes main session there is no direct image read: one `vision_analyze` per contact sheet (~12 frames), the planned shot list as the question, answers frame by frame. **Never accept "matches the plan / no problems" as a pass**: the vision tool is lenient and answers what it is asked. Ask concrete questions that can fail: for every wide or establishing frame, "where does each building / landmark meet the ground and what is right under it?"; for every close-up, "where is the face (x %, y %) and is anything over the mouth?"; for a gag prop, "what is he holding? (describe it without the caption)". A frame passes only on a concrete answer.
-- **Never idle**: start voice, stills and build.sh in the background and write the next files meanwhile. The drawings go to up to 3 parallel sub-agents (creatures / people / props, "Running it in parallel" under the drawing loop) right after the script is approved; write sets, story.ts, score and fx while they run, and stage the scenes with placeholder cards so framing.mjs can run before the drawings land.
-- **Drawings: `node scripts/drawlab.mjs`** renders every drawing sheet in 1-2 s; tier each drawing and fix in batched rounds (drawing loop, 15-min box).
-- A QA POPS entry at a scene boundary means the camera cut frame and the set change are a few frames apart: align the cut, its cInf and any pushK with the set-change frame.
+## Picture rules (in full: references/PICTURE.md)
+1. A shot-plan row for every line: place (near / middle / far), who is on screen facing what and doing what, what moves, the camera. No two lines in a row with the same composition.
+2. What the narration says happens, happens on screen, as motion on its word. The main moment is built and checked first.
+3. Every set: ground detail, near / middle / far layers, no plain surface over ~40 % of the frame, a deep blurred world behind close-ups, nobody sunk into the set, no placeholders.
+4. One main prop, big and readable, wherever the story leans on it.
+5. Light and crowds follow the story.
+6. Every check also asks "is anything broken?", on frames at least 360 px wide. Any edit re-opens the checks of the shots it touches.
+7. Characters act: everyone faces what they do (`actor()`), everyone does something on every line, everyone breathes.
+8. Faces read at the size they are seen: close and group shots show faces front or three-quarter (`cheat()`), never a big profile; every head combination is checked at its largest size in the film.
 
-## Across machines, sync, style lock (details: references/machines.md)
-- Everything that carries over lives in this skill's git repo: engine, templates, `learnings/`, `style-lock/`. Local memory is only for facts about one machine.
-- **Learnings** (`learnings/*.md`): read them all before a short; add each new one as one tagged line at the end of the right file, never edit or reorder old lines.
-- **The look and the sound never change by accident**: `sh bin/style_check.sh` must pass after any pull that touched the engine and before committing changes to `templates/engine/`, `templates/audio/` or the package lock. A change that moves the look or the sound needs the user's OK, then `--update` in the same commit. It only tests the cake example: template edits also need a throwaway project (`sh bin/new_short.sh --example <dir> ...`, `npx tsc --noEmit -p .`, `scripts/py audio/mixdown.py`).
-- **Verify a changed engine / templates on a full video before committing**: in the throwaway example project, `export TMPDIR=$PWD/out/remotion-tmp`, render video-only at draft scale (`npx remotion render src/index.ts <Comp> out/test.mp4 --codec h264 --crf 18 --scale 0.5` plus machine.sh's `--gl` / `--concurrency`), mux an existing short's mix for real audio (`ffmpeg -i out/test.mp4 -i <old-short>/audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -shortest`), then run `node scripts/shots.mjs` + `scripts/py scripts/short_qa.py` and read one contact sheet for the feature itself. Check new POPS hits against the old short's QA report first: masking bands or rescaling shifts the frame-diff baseline the thresholds are relative to, so a new hit is usually the baseline, not a bug.
-- After any engine change run `node bin/api_doc.mjs` (regenerates `templates/engine/API.md`; the style check warns when it is stale).
-- Pinned packages: never `npm install` / upgrade inside a short. Machine settings live in `~/.config/cartoon-3d-shorts/machine.env` (`sh bin/machine.sh` checks them); run every Python helper through `scripts/py`. Downloads (voice tier, sample packs, whisper models) only with the user's OK.
-- `sh bin/sync.sh pull` before a short; `sh bin/sync.sh push` only when the user agrees.
+## Runbook
 
-## Calibrating the script rules (`references/SCRIPT_GUIDE.md` + `bin/script_lint.py`)
-The script rules are measured on the reference corpus, never invented: `~/shorts/research/ricksclips/` (35 story shorts; `clean/` transcripts, `index.csv` with views / duration / words-per-sec). The corpus was built by downloading audio and transcribing it locally with faster-whisper — yt-dlp `--write-subs` gets rate-limited (429), so transcribe audio, not subtitles. When a rule or threshold changes:
-1. Derive every threshold from the corpus distribution (the word aim = the reference's median ± spread; the sentence-median warn band = where only ~4/35 refs fall outside; timing windows from the measured beat positions). Keep the linter calibrated so all 35 pass (WARNs they genuinely earn) and pre-calibration scripts FAIL; re-run it over the whole corpus after any threshold change, before committing.
-2. Iterate with fresh-agent rounds: 2-3 subagents get ONLY the skill (SKILL.md user rules + Pipeline steps 1-2, `SCRIPT_GUIDE.md`, `templates/SCRIPT_example.md`, `learnings/shorts.md`) — never the corpus, `references/reports/` or past scripts — and each writes one script on an assigned theme, runs the linter to 0 FAIL, and reports anything unclear, contradictory or guessed. Every unclear point becomes a guide fix before the next round. Test agents are exempt from the step-1 dedupe check (they cannot read `reports/scripts.md`); the orchestrator checks the mechanism against it instead.
-3. Blind-judge between rounds: strip quote marks and `[speaker]` tags from candidates (they are style giveaways), shuffle reference transcripts with candidates unlabeled, and have a fresh judge pick the imitations and name the concrete tells. Every tell becomes a rule in `SCRIPT_GUIDE.md` plus a lint check in the same commit — a guide rule without its lint check drifts.
-4. Commit guide, lint and template changes together, then `git add -A && git commit` in the skill repo.
+**0. Project.** `sh bin/sync.sh pull`; `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"`. Read
+`learnings/shorts.md` (what the last shorts did: vary from them) and `learnings/workflow.md`, and the project's
+`src/videos/<slug>/engine/API.md` once. Story files are written fresh (starters in `starter/`;
+`new_short.sh --example` builds the starter, which passes every gate: copy its patterns).
 
-## Pipeline
-0. **Project.** `sh bin/sync.sh pull`, read `learnings/`, then `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"` (see Skill layout; node_modules come from the lock). It leaves the story files out (starters in `starter/`): write them fresh. Read `src/videos/<slug>/engine/API.md` once; the engine folder only changes to port an improvement back to the skill.
-1. **Mechanism and facts.** Pick one real, counter-intuitive **mechanism** (physical, mental, legal, economic: a trick that really works) with a **visible payoff** (something crashes, explodes, floats, gets caught), explainable in ≤2 sentences with an everyday analogy. A real historical episode works too when it has that shape. Not one the reference channel already did (`references/reports/scripts.md`).
-   - Write the facts with their source at the top of `SCRIPT.md`: the mechanism is real and sourced; an invented story around it is allowed (the honesty rule in `references/SCRIPT_GUIDE.md` §1).
-2. **Script** (~3.7 words/s) **and music brief.** **Read `references/SCRIPT_GUIDE.md` in full first: it is the script structure, measured on all 35 of the reference's story shorts, and every script follows it.** No length limit, but the story must be quick and entertaining (aim 190-240 words, where the reference lives); cut any line that only fills time.
-   - **The idea:** an invented story (an anonymous "he" / "a guy" / "you" and roles: his boss, the captain, the rival) built so a real mechanism decides the ending. No dates, years or full names unless the story really happened to them.
-   - **Archetype** (guide §2): **A, the mocked oddball (strongest; use it when a person can deliberately use the mechanism)**: a man does something that looks stupid, is mocked in quoted lines, the rival seems to win, the oddity pays off at the rival's expense · **B** the hidden scheme, twist reveals who played whom · **C** a strange phenomenon where every fix makes it worse · **D** a second-person walkthrough for a mechanism with no natural hero. The beat maps are ingredients, not a checklist: vary the shape so the script reads like this story, not like the table (guide §2).
-   - **Hook** (guide §5): sentence 1, 6-31 words, one of: "He [did a strange specific thing]" (past tense, then the story switches to the present) · "If you X, you'll Y" · a paradox ("X is illegal, yet …"). Never a place/date opener or a fragment.
-   - **Sentences** (guide §3): long and spoken (median ~14 words), chained on so / but / then / and / because; a ≤4-word sentence at most once or twice; never fragment stacks; one number that matters (and returns), time markers drive the escalation; sayable straight-line sentences a ten-year-old follows on one listen; humour from what people do, 1-2 exaggeration jokes; no narrator smugness.
-   - **"You see,"** (guide §6): once, as the bridge into the setting right after the hook or as the pivot into the reveal.
-   - **Quoted lines** (guide §4): 2-4 (the doubters' ridicule, a gloat, a brush-off), blunt and plain, never puns; the doubt they voice is what the ending overturns.
-   - **Mystery beat** optional, starting at 45-75 % (a short question in your own words), **a plant** early that the ending cashes in (guide §8), the **reveal** in ≤2 sentences with an analogy, and the **ending is a reversal that stops at the peak** on a long last sentence (guide §7). Vary the opposition: a rivals' race is the last resort. Retired: Luckily / Unluckily, short deadpan buttons, "how did we get here", "still felt today".
-   - **Variety:** read `learnings/shorts.md`; the new short uses a different mechanism family, archetype or hook form from the last 2-3, and a different groove + lead instruments + room. Write the choices into `SCRIPT.md` and get them approved with the script.
-   - **Character lines: REQUIRED, at least one per short, written into the first draft.** The 1-2 sharpest ridicule / gloat lines become `[speaker]` lines: the character speaks in its own voice (lines.json `speaker`, step 3), the other quotes stay in the narrator's voice. Rules:
-     - 2-12 words, one sentence, sarcastic and tied to the prop ("So we're … ?"). It mocks; it never carries a fact the story needs.
-     - The narrator stops, a short pause (the stitch adds it), the line, straight back to the narrator.
-     - Write it in the script table with the speaker (`[captain] "…"`) and its mood, so it is approved with the script.
-     - The shot: the speaker is on screen for the whole line, face big enough to see the mouth (a medium shot or closer; the face at least ~1/8 of the frame width), and the line never crosses a cut. Cut to the speaker 2-6 frames before the line, give it a snide expression (`snide`, `smile`, `stern`), and cut or glide away after it.
-   - **Before showing the user:** `python3 bin/script_lint.py <project>/SCRIPT.md` (archetypes A, B, C: default mode; D: `--mode D`) must show 0 FAIL, every WARN gets a written reason, and the guide's §10 checklist passes item by item (write the pass list under the script in SCRIPT.md). Iterate by rewriting the failing lines in one scripted pass per round (2-3 rounds from a first draft), not row-at-a-time patches; reword rather than restructure the stock phrases the five-word-run check flags ("by the end of the month" and the like match the reference transcripts). Verify each WARN against the script before obeying it: the A-mode hook-tense check matches a fixed verb list plus *ed, so an irregular past-tense hook ("He shut down ...") warns falsely — record the false positive as the reason, never rewrite a correct hook to silence it.
-   - Never describe on screen what the viewer already sees; every sentence must be drawable.
-   - **Shot plan** (SCRIPT.md, approved with the script; Picture rules 1-5 and 7): one row per line with the place (near / middle / far), what is on screen (each character with what they face and what they do), what moves and the camera, plus the main prop and the light per section. A line whose row cannot name something that moves or changes needs a new picture idea, or a rewrite.
-   - **Shot size per beat** (the Shot column in SCRIPT.md, approved with the script): pick it from **who or what the line is about**, never from a ratio. **close**: one face or one subject (a reaction, a reveal, every character line, a small object; head-and-shoulders to waist-up). **group**: the subject plus some context, 2-4 people in a medium-wide ("And Tycho?" at the banquet: Tycho with his neighbours, not the whole hall). **wide**: only when the line is about the scene itself: the place being introduced, a crowd, scale or distance, movement through space, a big consequence ("At a party.", "falls all the way down the stairs", "owns an entire island"). A short that is all close and group shots feels congested; a wide on a line about one person wastes it.
-   - **Music brief** (in SCRIPT.md, approved with the script). **The music serves the story first; being different from the last shorts comes second** (if the best fit repeats a groove, change the lead instruments, key, tempo or room instead).
-     - **Home sound:** the genre / feel that fits the setting (place, era, culture), its main groove, lead instruments and room. This is what ties the film together.
-     - **Mood map:** a story's mood changes, so the music does too. Give every script beat a mood (the Mood column in SCRIPT.md: comic, tense, sad, triumphant, sneaky, grand, warm, eerie ...), then group the beats into music sections. One short can be cheerful, then tense, then sad, then triumphant: each section gets the colour of its mood (the mood guide in step 8) while keeping the home sound's instruments and theme where it can, so it stays one score.
-     - **Turns:** for every point where the mood changes, say how the music gets there (the turn tools in step 8), and land it on the word or the cut that causes the change.
-     - **Theme:** the one tune that comes back, and how it changes with the mood (major when happy, minor and slower when sad, full and loud at the triumph).
-     - Plus the stings on gag words (which instrument; not always brass). March only when the story really marches: it was the default for the first three shorts and they sound alike because of it.
-3. **Voice** (`voice/make_voice.py` in the project, from `templates/voice/`).
-   - Write the script as `voice/lines.json`, one entry per line (`lines_example.json` shows the format). `say` holds the spoken spelling when it differs from the script (years and numbers in words, a name respelled).
-   - **Character lines:** add `"speaker": "<key>"` (the same key scenes.ts uses, e.g. `"friend"`) and a `"voice"` that sounds clearly unlike the narrator (`am_michael`): another accent, pitch or sex (`bm_george`, `bm_lewis`, `bm_fable`, `bf_emma`, `af_bella`, `af_nicole`, `am_puck`). Pick it for the character (a pompous official: `bm_george`; a dry bystander: `bf_emma`) and keep the same voice on all its lines; every speaker gets its own. Without `voice` it gets `CHAR_VOICE`. A snide line can run slower than the narration (`"speed": 1.0-1.1`) so the attitude lands. The script refuses a speaker with the narrator's voice.
-   - **Stitching** (automatic, so a character line sits in the narration without a bump): every character take is level-matched to the narrator's median line, every take gets 5 ms fades (no click at a join), and a change of speaker gets a `TURN_GAP` pause (0.24 s: the beat before the comeback and the breath after it) unless the line sets its own `gap`. The run prints each character line's level shift: more than ±6 dB means the take is odd (shouted, whispered): listen, or try another speed. `gain` (dB) on a line nudges it after the match; use it only when the user hears a jump.
-   - The music ducks under the character line exactly like under the narration (mixdown reads every word in words.json), so nothing changes in `mixdown.py`. Leave the score room around it too: no sting or groove hit on the comeback itself; a sting goes right AFTER it, on the button.
-   - Run `scripts/py voice/make_voice.py`. It generates one take per line (Kokoro, offline), then transcribes every take and compares it with the script.
-   - Before a line counts as `DIFF` the script tries three things by itself, and prints each: a fair comparison (`OK~`: 1932 = nineteen thirty-two, 10,000 = ten thousand, defence = defense, and the line's `text` as well as its `say`), a second opinion from the best bigger speech model already cached (`WHISPER_RECHECK`; never downloads), and, without `--keep`, up to two slower takes (`SPEED_STEP` 0.08, not below `MIN_SPEED` 1.1; the speed that passed is written into lines.json). So do not pre-fill `asr`.
-   - A line that fails all of that stops the run and nothing is assembled. It is usually a real slip ("pop out of" → "pop our"): fix it with `say` or a comma and run again. You cannot listen: if it looks like a mishearing, ask the user to judge `voice/raw/<id>.wav`, and put what the checker hears in `asr` only for a take the user OKs (then `--keep`).
-   - Output: `voice.wav` (48 kHz mono, unprocessed), `words.json` (`[{w, s, e, line, speaker?}]`, seconds), the story's `words.ts` (the captions: the script's `text` words, not `say`, timed from words.json; after hand-fixing words.json run `make_voice.py --captions` to rewrite it) and the story's `talk.ts` (the mouth tracks of the character lines, step 6 "Talking mouths"). talk.ts is rewritten on every run: never edit it by hand. `--recorded` writes no mouth tracks (it does not know who says what): generate the character lines with Kokoro. It also prints the pace and the total of silences: the style wants 3.5-4.1 words per second and almost no pauses. The default `SPEED` 1.2 gives about 3.3; a faster voice swallows more consonants, so raise it only with the user listening.
-   - Own recording instead: `scripts/py voice/make_voice.py --recorded take.wav` writes the same two files and lists where the take differs from the script.
-   - Hand-fix the word timings. Everything is timed to words.json.
-   - **Ask the user to listen to the character line in context** (`voice.wav` around it), not alone: does the voice fit the character, is the join smooth (same loudness, no click, a natural beat before and after)? You cannot hear it, so this is the user's call; adjust `voice`, `speed`, `gap` or `gain` and run again (`--keep` when only `gap` / `gain` changed: the takes stay).
-4. **Shot plan** in `src/videos/<slug>/story.ts` (the project comes from step 0; replace the example story, keep the exports the engine reads).
-   - `SHOTS`: id, a/b frames, light day/golden/storm, place (a set from sets.ts), `size` (close / group / wide, from the Shot column), optional sunAz/sunEl.
-   - `XFADE`: crossfades at place/time changes.
-   - `FLASH_AT`: a white flash after the hook.
-   - `CAMS`: per-shot keys `{f, dur?, cut?, s: f => {pos, look, fov, roll}}`.
-   - `KICKS`: impact flip-shakes.
-   - `DOF`/`dofAt`: lens blur per beat.
-   - `FOREGROUND`: near framing props.
-   - Every visual reaction lands 0-3 frames before its word.
-   - **Action lines move** (Picture rule 2): set pieces and vehicles move in sets.ts `animate(sets, shotId, t)` (called every frame), people and prop cards move in scenes.ts per frame (position, rotation, squash, swap of drawing states for something that bends, breaks or opens), effects come from `fxcards.ts` (smoke, poof, steam, sparkle), and impacts get a `KICKS` entry. Build the main moment first and check its strip (step 9) before staging the other shots.
-   - Keep faces and key action out of the caption band (about 64-78 % of the height): the captions sit over the characters' lower bodies, as in the reference. A face in that band gets covered.
-   - **Shot size comes from the beat, not a quota** (user rule): every SHOTS entry gets `size` (`"close" | "group" | "wide"`, from the script's Shot column), and a camera key that changes size mid-shot (a push-in to a face) gets its own `size`. Match the plan with framing.mjs's SIZE line and `--at` (it prints the biggest face and the size it reads as): close = biggest face >= 18 % of the frame width, group = 8-30 %, wide = <= 12 % with every subject of the line in frame. Never pad a wide in front of a close-up for variety: the inserted wide is wasted seconds in a fast short. When a camera moves much further back, revisit its DOF entry: wides stay sharp (cInf 0), blur tuned for the old distance fogs the wide.
-   - Once scenes.ts stages the cast (placeholder cards are fine), run `node scripts/framing.mjs` and fix what it lists before rendering any still: it is the by-numbers check of every shot (subjects off the narrow 9:16 frame, faces cut, cards on the lens, specks, character lines). `--at <frames>` tells where each card sits on screen. build.sh writes its report to `out/<slug>/framing.txt`.
-   - **Read the framing report by subject, not line by line.** Findings key on the person's `okey` and on prop keys, so give every staged figure a distinct key (`d0..d7` for a crowd) and first filter the deliberate spill: `node scripts/framing.mjs | grep -v "FACE CUT d\|OFF      d[0-9]"`. Crowd extras cut by the frame edges or half out of frame in wides are by design; the same finding on a named cast member or prop is a real fault. `OFF never in frame (staged for nothing, or placed wrong)` = that shot's scene case stages someone its camera never sees: drop them from the case or move the camera. A CLOSE finding (< ~0.8 m from the lens) on a face or a big prop card: back the camera's start off to a metre or more. Top-edge face cuts and CLOSE hits on a tight shot that stages many crowd rows: stage only the rows that shot needs.
-5. **World** (story: `sets.ts`; engine files in `engine/`).
-   - `sets.ts` (story): one THREE.Group per place, built with the engine builders; `SHADOW_MIN` per big set. **The setting decides the set**: research what the real place looked like (era, climate, building style, ground, plants) and build that, instead of reusing the green European town of the first shorts.
-   - **Set rules: distance, fog and ground** (the Eiffel short's tower floated over the roofs because these were missing):
-     - **Know the fog range of every light** (`engine/lights.ts` LIGHTS fogNear-fogFar: day 25-300 m, golden 50-380, storm 14-190, night 20-240). Past about 40 % of that range (day ~135 m, golden ~180 m) the ground turns into sky colour.
-     - **Anything the story is about** (the tower, the palace, the ship, the bridge) stands within that 40 % of every camera that shows its base. To fit a tall landmark in the frame, build it at cartoon scale (smaller) or move the camera, never push it further away. A vertical frame shows a height of 2 x distance x tan(fov/2) at the subject (fov 40: ~0.73 x the distance).
-     - **Never exempt scenery from fog** (`fog: false` on a material). The landmark stays crisp, but the ground under it still fogs, so it hangs in the air. Only sky, sun and cloud cards may skip the fog.
-     - **Everything big meets visible ground** in every shot that shows its base, or its base is hidden on purpose behind nearer scenery (roofs, trees, a wall).
-     - **Export `LANDMARKS`** from sets.ts: `[{ name, place, base: [x, 0, z] }]`, one entry per big structure the story is about (base = where it meets the ground, place = its SetName). `framing.mjs` then reports HAZE for every frame whose fog swallows a landmark's ground, and FOGOFF when sets.ts uses `fog: false`. Both must be fixed before any still is rendered.
-   - `lights.ts`: LIGHTS plus the LOOK sky/river/cloud palette per light.
-   - `shade.ts`: two-tone shading and `untone()`.
-   - `build.ts`: Batch / quad / boxGeo / lam, the European gabled `house` (towns like 1831 England or Paris), the general set kit (`box`, `ground`, `flat`, `front`, `hill`, `fence`, `windpump`, `waterTank`, `shed`, `flatHouse` for flat-roofed plaster or mud-brick houses with arches and roof beams, `hut` for round thatched huts), Kenney CC0 kit props (trees, lanterns, stalls ...), and sight-line culling (`setSight`). A building style the kit lacks (a pagoda, a log cabin, an igloo) is built in the story's sets.ts from these pieces; if it is reusable, port it back.
-   - `paint.ts` grounds: `grassHD`, `cobbleHD`, `stoneHD` (towns), `dryGrassHD` (paddock, savanna), `cropHD` (fields), `dirtHD` (roads, yards, any soil colour), `sandHD` (desert, beach); water textures for rivers, harbours, seas.
-   - `paint.ts`: HD Canvas2D painted textures with seams painted in as dark tints.
-   - `world.ts`: sky shader, fog = horizon colour, per-frame posing, sun frozen per shot and camera-relative.
-   - **Set check before any character is staged.** Once the shot plan and the sets exist, render the planned frames with the stage empty (`node scripts/stills.mjs out/<slug>/set_ <frames> 0.5`), tile them into a contact sheet (`scripts/py scripts/sheet.py out/<slug>/sheet.jpg 6 <the frame files, in shot order>` — pass explicit paths or shell globs, never command-substituted directory listings: their headers land in the argument list and crash the script), and read it with vision crops, row by row. Look for: a foreground prop filling a frame edge at a medium shot, the camera inside or right against geometry, flat un-painted panels, stray seam lines, a subject's spot hidden by scenery, **a building or landmark not standing on visible ground** (ask the image check exactly that: "where does each big structure meet the ground, and what is right under it?"). Fix the staging by moving the subject, not by pushing the camera into scenery — and a subject's spot is named in several places (its position constant, the camera path's end, the focus target): move them all together, or the camera glides to where the subject used to be. Keep a frame-edge occluder only when it is there to frame the shot.
-   - **Any change to a set, a light, fog or a material after the set check re-opens it**: run `node scripts/framing.mjs` again, then re-render the empty-set stills of every shot that shows the changed thing and ask the grounding question again. A fix made after a check was never checked: the floating tower came from an untested fog fix.
-   - **At the set check, judge every empty-set frame against Picture rule 3**, one line per frame: ground detail, near / middle / far layers, the largest plain surface (under ~40 %), depth behind the close-ups, dressing. Fix a failing set before staging anyone in it.
-   - **Dress a set for its wide beats, not only its close-ups**: a set built and checked just at medium range shows bare walls and empty ceiling the moment a wide pulls back to show the whole room. When the shot plan gains wides, check their frames' walls, ceiling and table ends for dressing (tapestries, props, extras) at the set check before rendering them for real.
-6. **Characters** (story: `roles.ts`, `scenes.ts`; engine: `toon.ts`, `stage.ts`, `fxcards.ts`, `cardshade.ts`).
-   - `toon.ts`: the Canvas2D `Pen` drawing API, 600x1000 design canvas, soles at y = 975, bean heads, stick limbs, plum variable-width outline, face library, hats, held props.
-   - `stage.ts`: the canvas pool, camera-facing billboards, `actor()` (faces a point or a yaw; picks front / three-quarter / side from the camera; modes stand, walk, run, sit, kneel; prop, reach, point; breathes when given t), `person()` (front-on only), `personSide()`, `breath()`, `viewOf()`, `prop()` / `card()`, blinks, walk phases, ground shadows. All billboards go on the `NOINK` layer.
-   - **Side view** (`bodySide`): every outfit, dress included, the props of the front view (hold / raise / give), reach, point, run, sit (chair height, the card's y is the floor) and kneel, talking mouths. A new side or three-quarter pose for a story is Tier 1 in the drawing loop.
-   - `scenes.ts` (story): `stage(id, t, cam)` returns who and what is on screen per shot; stage crowd dancers out of step (per-index phase offset, `((t * rate + i * 0.37) % 1)` per dancer), never in lockstep; `roles.ts` (story): outfits and story drawings.
-   - **The cast comes from the story**: its people (era, place, job, clothes from research) and its animals. The engine has no default cast; the bridge's riflemen live in `examples/bridge/toon.ts`.
-   - `animals.ts`: animals built like the people (bean bodies, big heads, the people's eyes, brows and expressions through `critterFace`, chunky tapered limbs, one plum outline). `bird` (presets EMU, OSTRICH, GOOSE, HEN, HERON: long or short legs and neck, crest, webbed feet, flapping wing, head turned to the lens) and `beast` (DOG, HORSE, COW, CAMEL, SHEEP, PIG, CAT, LION: body size, legs, neck, snout, ears, tail, mane, horns, hump, udder, spots, stripes, wool, grazing), both walking / running by `phase` / `run`, any `expr` the people have. Each preset passed the drawing quality loop (recognised unlabelled, from its silhouette and at wide-shot size; 8-9 / 10 against the reference person). `animal(out, key, "bird" | "beast", opts, x, y, z, metres, dir)` puts one on the stage. Tune a preset (`{ ...DOG, body: "#3a3236" }`) for a new breed; a creature far from both (a fish, an elephant, a dragon) is drawn in roles.ts with the Pen API and, if reusable, ported back.
-   - `cardshade.ts`: cards lit by the scene light, no emissive.
-   - **Talking mouths** (`engine/talk.ts`, the story's `talk.ts` from step 3): a character line's mouth flaps with its own voice. make_voice.py turns the take's loudness into one mouth level per frame (0 shut, 1 small oval, 2 open "D" with teeth, 3 wide with tongue), 1 frame ahead of the sound, without one-frame flicker, shut at both ends. In scenes.ts pass it to the speaker's card: `person(out, cam, who, x, 0, z, { expr: "snide", talk: talkAt(TALK, "friend", t), ... })`. `talkAt` is undefined outside the speaker's lines, so the expression's own mouth comes back by itself; `linesOf(TALK, speaker)` gives the lines' [start, end] in seconds for cuts, expression swaps and camera holds. `talk` works on front (`bodyFront`) and side (`bodySide`) people and on `beast` / `bird` animals (the beak opens). A smirking expression talks out of the side of its mouth; an open-mouthed one (grin, laugh) closes to its shut form between syllables.
-   - Never hand-animate a mouth that talks, and never open a mouth on a narrator line: only the speaker of a character line talks. Listeners react (a blink on the line's start, a look toward the speaker).
-   - Check it like any drawing: put the speaker at mouth levels 0-3 on the sheet (`bodyFront(p, outfit, { expr: "snide", talk: 2 })`), then render 4-6 frames across the line at final framing: the mouth must read at that size, and the levels must change over the line (the make_voice report says how much of the line the mouth is open: under ~40 % or over ~85 % means the track or the take is off).
-   - **Every new drawing goes through the drawing quality loop below** before it is used in a shot, at the depth its tier asks for.
+**1. Mechanism and facts.** One real, counter-intuitive mechanism with a visible payoff, not one in
+`references/reports/scripts.md`. Facts with sources at the top of SCRIPT.md. (PIPELINE.md step 1)
 
-### Drawing quality loop (time box: 15 min wall-clock)
-Measured on the rats and moose shorts: the old loop took 46-47 min, almost all of it in ~25 one-tweak cycles (fix one thing → render → one image check) and 40-50 image checks; the main agent sat idle ~33 min waiting. The rules below cut that to rounds, not tweaks.
+**2. Script, shot plan, music brief.** Read `references/SCRIPT_GUIDE.md` in full, then write SCRIPT.md from
+`starter/SCRIPT_template.md`: the script table (beat, mood, shot size per line, with the `[speaker]` line), the shot
+plan (one row per line, Picture rules 1-5, 7-8: name who is on screen, what they face, what moves on which word), the
+music brief (home sound, mood map, turns, theme). (PIPELINE.md step 2)
+- Gate: script_lint 0 FAIL, a reason under every WARN, the SCRIPT_GUIDE §10 checklist written out.
+- **Checkpoint: the user approves the script, shot plan and music brief.**
 
-The bar is "does this look good in a polished cartoon short, next to our people?", never "the code runs". Judge it yourself as a demanding art director.
+**3. Voice.** `voice/lines.json` from the script (`say` for spoken spellings; the character line gets `speaker` and a
+voice unlike the narrator's). Run `scripts/py voice/make_voice.py`. (PIPELINE.md step 3)
+- Gate: it finishes with every line OK; it writes words.ts (captions, cue times) and talk.ts (mouths).
+- **Checkpoint: the user listens to the character line in context.**
 
-**Tiers (decide per drawing before drawing anything):**
-- **Tier 0, no loop:** an outfit / colour / hat variant of the existing person, an existing hat, item, expression or animal preset used as is, mouth levels on a person. It only appears on the final sheet once.
-- **Tier 1, one round:** a new hat, held item, prop card, expression, or a tuned preset (`{ ...DOG, body: ... }`).
-- **Tier 2, up to 3 rounds:** a new creature or body shape, or a new view (side / back) of a character that so far only existed from the front. These start with research (below).
+**4. Timeline** (`story.ts`). (PIPELINE.md step 4)
+- `SHOTS` with `size` and `subjects` (what the shot-plan row says must be seen), `CAST` (the named characters),
+  `FRAMING_OK` (empty), `XFADE`, `FLASH_AT`, `CAMS` (a cut to a single gets its own `size` and `subjects`), `KICKS`, `DOF`.
+- **Every time comes from the voice**: `wordTime(WORDS, word)`, `lineSpan(WORDS, id)`, `frameOf(s)`; never type a
+  time in. Reactions land 0-3 frames before their word; the cut to the speaker comes 2-6 frames before the line.
+- Faces stay out of the caption band (64-78 % of the height). Build the main moment's shot first.
 
-**Tools:**
-- **`node scripts/drawlab.mjs [group ...] [--crops]`** renders the sheets in about 1-2 s (esbuild + the Chrome Remotion already ships; no Remotion bundle, no type check): `out/lab/<group>.jpg`, each drawing numbered next to the reference person, then silhouettes, then wide-shot size; the page grows to fit. `--crops` also writes one full-size PNG per drawing (`out/lab/<group>/NN-name.png`) for close looks. Never build your own render harness.
-- Sheet files: `src/videos/<slug>/sheet.ts` (group "sheet", or an entry's `group` field), or one `sheet_<group>.ts` per group (exports `SHEET`), so parallel workers never edit the same file.
-- **Look at the images yourself**: the agent model (Opus) reads the .jpg directly (Claude Code: the Read tool on the image). No separate vision model, no "describe literally" probes, one look per sheet per round.
-- Type-check once at the end (`node_modules/.bin/tsc --noEmit -p .`), not per round: esbuild does not need it. Call `node_modules/.bin/tsc` directly, `npx tsc` can hang for minutes.
+**5. World** (`sets.ts`). Research the real place and build it with the engine kit. (PIPELINE.md step 5)
+- Moving pieces move in `animate(sets, id, t)`, reached through `sets` (`group.userData`), every pose a pure function
+  of (shot, t): no state outside the built objects. A big piece the story is about is a `LANDMARKS` entry (with
+  `at(shotId, t)` if it moves) so the gate can see it.
+- Set check: empty-set stills of the planned frames on a contact sheet, judged against Picture rule 3, one line per
+  frame; "where does each big structure meet the ground?".
+- Gate: `node scripts/state_lint.mjs`.
 
-**Steps:**
-1. **Research (Tier 2 only, ≤2 min).** One or two web searches; write down the 2-4 features that make it that thing (a camel: the hump, the long curved neck, knobbly knees, droopy lips). The drawing exaggerates those and simplifies everything else. Check `learnings/picture.md` first: many subjects already have their recipe (moose, rat, emu, wings, metal, held props).
-2. **Design everything in one pass, in the house style**, built like the people: blob / bean shapes, a big head that carries the expression, the people's ink-dot eyes and brows (`critterFace` in toon.ts), one plum outline, two-tone shading (`gradFill` + `inkRing`), chunky tapered limbs with rounded ends, no anatomy detail lines. Start from the nearest existing drawing (an `animals.ts` preset, a person outfit or pose) and extend it; never invent a second style. Write ALL the drawings of your group before the first render.
-3. **Put every pose, angle and direction (mirrored too) on the sheet and render once** (`node scripts/drawlab.mjs`).
-4. **Judge the whole sheet in one look**, against this checklist, and write one line per drawing: `N. reads as <what> · score · top fix`. Ask "what does this read as?" first, as if you did not know; judge against the reference person, not against realism (no "add a ribcage"). House conventions are not faults: lidded deadpan eyes, white shock eyes, ink-dot hands, no noses, flat two-tone shading.
-   - Reads as the right thing at a glance, and from the silhouette row.
-   - Still reads at the wide-shot row.
-   - Matches the reference person: line weight, shading, face style, amount of detail.
-   - Construction: nothing detached or floating, no outline crossing what should be one shape, feet on the ground line, nothing clipped by the canvas.
-   - Appeal: clear silhouette, head big enough for the expression, a deadpan face with charm.
-   Pass = 8+. Zoom with `--crops` only on a drawing you cannot judge from the sheet.
-5. **Fix in batches.** Fix EVERY failing drawing's top issues in one edit pass, re-render once, judge once. That is one round. Never re-render after a single tweak. Stop at: all 8+, or the tier's round cap, or 15 min. A drawing at 7 after its cap ships if it reads correctly: note it in the report; the in-shot check (step 7) decides. Only ask the user if a key drawing still misreads.
-6. **Optional cold second opinion (Tier 2 only, once, at the end):** one fresh sub-agent gets the sheet without labels or context and answers in ≤100 words what each numbered drawing reads as. Use it when you are unsure a new creature reads; skip it otherwise.
-7. **Check it in the shot.** Render the real frames (`node scripts/stills.mjs`) at the final framing: light, scale, overlaps and the crop can break a drawing that passed on the sheet. A drawing missing from a frame is almost always outside the narrow 9:16 view (visible half-width = distance x tan(fov/2) x 0.5625, about 1 m at 5 m), not an engine fault.
-8. **Keep it.** A reusable drawing (an animal, a hat, a pose, a prop) goes back into the engine (`animals.ts`, `toon.ts`, `fxcards.ts`), and the one thing that made it read goes into `learnings/picture.md` so the next short skips its rounds.
+**6. Characters** (`roles.ts`, `scenes.ts`). (PIPELINE.md step 6 and its drawing quality loop)
+- Stage everyone with `actor()` facing what they do; in close and group shots face `cheat(cam, x, z, target)`.
+  `person()` (front-on) only for addressing the viewer. Give every staged figure a distinct key.
+- New drawings go through the drawing quality loop (tiers, `node scripts/drawlab.mjs --crops`); every view of every
+  named head is judged as a crop at its largest size in the film.
+- Gate: `node scripts/framing.mjs` prints `framing gate ok`.
 
-**Running it in parallel (the main agent never waits idle):** right after the script is approved, list every drawing with its tier, then start up to 3 sub-agents at once, split by the files they own:
-- **creatures**: `engine/animals.ts` + `sheet_creatures.ts`
-- **people**: `engine/toon.ts` (hats, held items, expressions) + `roles.ts` outfits + `sheet_people.ts`
-- **props**: `props.ts` (the story's prop cards, Pen API; scenes.ts imports them) + `sheet_props.ts`
-Skip any worker with no Tier 1-2 drawings (Tier 0 needs none). Brief each one with: the project path, its owned files (and "never edit any other file"), its drawing list with tiers, this section of SKILL.md, `learnings/picture.md`, `engine/API.md`, the 15-min box, and the reply format (≤150 words: the exports with their names and canvas sizes, the scores, open issues). Meanwhile the main agent writes sets, story.ts, score and fx, and stages scenes with placeholder cards so `framing.mjs` runs before the drawings land.
+**7. Post.** Nothing to write: the engine's post chain (`references/look.md`).
 
-7. **Post** (`engine/Short.tsx` + `ink.ts` + `lensblur.ts` + `grade.ts`).
-   - Composer order: ink → lens pre → lens main → bloom → NEUTRAL tone map → grade (MSAA 4).
-   - Every pixel parameter scales with output height / 1920.
-8. **Sound** (`audio/`: write the story's `score.py` and `fx.py`; the rest is engine). Run `scripts/py audio/mixdown.py`.
-   - `fx.py`: synthesized SFX on picture frames and words, with the `foley.py` helpers (beds, crowds, poofs, steps, camera whooshes ...) and the general generators in `sfx_gen.py` (creaks, clinks, rattles, whooshes, cracks, splashes, water, voices, nature). A sound only this story needs is written in its own `fx.py` (or a module next to it); `examples/bridge/audio/sfx_bridge.py` shows how, on the same primitives.
-   - `score.py`: an original score written from the **music brief** (step 2), ducked under the voice. Both call `start(seconds, seed)` first.
-   - **Music toolkit**: the grooves (`comp(b, name, t0, q, chords, until=...)`), rooms, the mood guide (how to colour comic / tense / sad / sneaky / triumphant / eerie / chaotic sections), the turn tools and the sampled instrument families are in `references/music.md`; the exact names in API.md. Read it when writing the brief's score. Before using a new groove or instrument, level-check it against the others; to let the user judge grooves or instruments, hand them ONE loudness-matched demo mp3.
-   - March only when the story really marches. Change mood on the beat the script changes mood, never halfway through a line.
-   - The voice gets a light compressor in `mixdown.py` (`compress` in dsp.py) and nothing else. Generated speech has tall peaks, and without it quiet word endings sink under the band.
-   - Output: mix.wav (48 kHz, exact length), stems and cues.md. cues.md lists the recordings' credit lines: copy any CC BY line into the video description (the two default packs are CC0, so none is required).
-   - Lock the picture's time constants before the sound is made. Any later timing change means re-running the sound — and because fx.py's cut / fade / glide frame lists are hand-copied from story.ts, re-copy the lists too: nothing errors when they drift, the whooshes just land on the wrong frames.
-   - `BAND=synth scripts/py audio/mixdown.py` renders the old all-synthesized band for comparison (delete `audio/_cache/` between the two).
-9. **Look checks.** Stills show the captions; pass `{ post: { captions: false } }` as inputProps for set checks and look-match stills. `node scripts/framing.mjs` first (no findings left that are not on purpose), then `node scripts/stills.mjs out/<slug>/x_ 100,400 0.5`.
-   - A character line: render every 2nd frame across it at final size (`node scripts/stills.mjs out/<slug>/talk_ <f0>,<f0+2>,... 1.3333`, f0 from the talk.ts track: at the 0.5 draft size a medium-shot mouth is ~10 px and levels 2 and 3 look alike), crop the speaker's face and look at the strip: the speaker in frame the whole time, the mouth readable, opening and closing with the syllables, shut before and after. In the final mp4, check that the cut onto the speaker comes before the first word.
-   - **Plan sheet** (Picture rule 6a): one still per script line (its middle frame), tiled in line order (`scripts/py scripts/sheet.py`), checked row by row against the shot plan: one line per frame, `N. place ✓/✗ · props ✓/✗ · action ✓/✗ · set rules ✓/✗`. Two neighbouring frames that look alike fail.
-   - **Action strips** (Picture rule 6b): for every action line, render frames at 3 fps across the line (`node scripts/stills.mjs out/<slug>/act_ <f0>,<f0+10>,<f0+20>,... 0.5`), tile them in one row per line and answer: does the thing the line names visibly happen, and does it land on its word? And is anything broken (Picture rule 6)? The main moment's strip is checked first, right after it is built.
-   - Set `ENTRY=src/sandboxes/<n>/index.tsx` to render a sandbox copy.
-   - Make side-by-sides against reference frames with `scripts/py scripts/sbs_sheet.py out.jpg --ours ... --ref ...`.
-   - Send them to an Opus max verifier: 1-3 images, a ≤200-word verdict.
-10. **Final render.** `sh build.sh` (voice if missing → `audio/mixdown.py` → 2K render → mux → `scripts/shots.mjs` → QA). `SCALE=0.5 sh build.sh` for a quick draft. Type-check first (`node_modules/.bin/tsc --noEmit -p .`): the render bundles without type checking, so a story-file type error never stops the build — it renders wrong instead.
-    - Render: `npx remotion render src/index.ts <Comp> out/<slug>/video.mp4 --codec h264 --crf 16 --scale 1.3333` plus the machine's `--gl` and `--concurrency` (build.sh adds them).
-    - Mux with `-map 0:v:0 -map 1:a:0` (Remotion writes a silent audio track).
-    - QA: `scripts/py scripts/short_qa.py final.mp4 out/<slug>/qa out/<slug>/shots.json` checks every frame for black, white, frozen and pop frames, plus loudness and sheets (the caption band is masked out of the numbers, so caption swaps are not pops). Read one contact sheet to check the captions follow the voice. `node scripts/shots.mjs` writes shots.json from story.ts (shots, crossfades, flash, planned cuts and kicks).
-    - Fix anything it finds, then run a deep Opus audit. The audit re-runs the plan sheet and the action strips on the final mp4 (`ffmpeg ... -vf fps=3` across each action line) and fails the delivery on any ✗. It asks both questions of every frame (what the plan says, and is anything broken: Picture rule 6), on frames at least 360 px wide, and it runs after the last edit: any edit after it re-opens it.
-    - Before delivering, confirm the snide remark is in: lines.json has a `speaker` line, talk.ts has its track, and in the final mp4 the speaker is on screen with the mouth moving for the whole line.
-11. **Deliver.** Give the user the final mp4 (its full path, or a file-sending tool if the harness has one). Add the short's line to `learnings/shorts.md` (devices, grooves, lead instruments, room), make sure every learning of this short is in `learnings/`, port reusable engine improvements to `templates/` (style check), commit, and offer `sh bin/sync.sh push`.
+**8. Sound** (`audio/score.py`, `audio/fx.py` from the music brief; `scripts/py audio/mixdown.py`). Cue frames come
+from story.ts: after any timing change re-run the sound. (PIPELINE.md step 8, `references/music.md`)
 
-## The look (details: references/look.md)
-The final look values (lights, albedos, ink, lens, post, characters, camera), the reference look targets and the look-match loop used to reach them are in `references/look.md`. The values live in `templates/engine/` and are locked by the style check: a short never changes them, and a deliberate look change needs the user's OK.
+**9. Builder's look check.** Before the final: the plan sheet (one still per line next to its shot-plan row) and the
+action strips (3 fps across every action line; the main moment first), judged on frames at least 360 px wide.
+(PIPELINE.md step 9) This is your own pass; the gates and the reviewer come after it.
+
+**10. Final render and review.**
+- `node_modules/.bin/tsc --noEmit -p .`, then `sh build.sh`: voice if missing, state lint, framing gate, mix, 2K
+  render, mux, QA, render match, review pack. It stops on any failing gate. (`SCALE=0.5 DRAFT=1 sh build.sh` for a
+  look-only draft: never deliverable.)
+- Read every QA contact sheet (`out/<slug>/qa/`): frames of the real render.
+- **Independent review**: start two fresh sub-agents in parallel (reviewer "A" fills `verdict_a.json`, "B"
+  `verdict_b.json`), each with `references/REVIEW.md` (this skill) and the pack folder `out/<slug>/review/` as its whole
+  brief. They list **defects** (concrete faults, a fixed set of kinds) and **notes** (taste and degree). Never fill or
+  edit a verdict yourself.
+  - A defect both reviewers find on a line blocks: fix it at its step, rebuild, review again (verdicts name their
+    video by sha1).
+  - A defect only one reviewer finds is disputed: look at the frames yourself; fix it, or write in `answers.json` why
+    it is not a defect (key `"<line>/dispute"`).
+  - Every note gets a written answer in `answers.json` (done, or why not). Fixing notes is your call; answering is not.
+
+**11. Deliver and keep what was learned.**
+- Add the short's line to `learnings/shorts.md` and every lesson to the right `learnings/*.md` (one tagged line each).
+- `sh deliver.sh` must print `DELIVERABLE`; give the user that file. Then commit the skill and offer `sh bin/sync.sh push`.
+- An improvement to the engine or a gate goes back into `templates/` (`references/MAINTAIN.md`): `sh bin/style_check.sh`
+  passes, `node bin/api_doc.mjs` regenerates API.md, and the starter (`new_short.sh --example`, `sh build.sh`,
+  reviewed, `sh deliver.sh` apart from its learnings line) still passes every gate.
+
+## Changing this skill
+- A new lesson becomes a gate check (a script that exits 1) when it can be checked, or one line in `learnings/`.
+  It does not become another paragraph here: this file stays a runbook.
+- Every gate change is calibrated on real shorts (the bad case fails, good shorts pass) before it lands.
+- Maintenance (machines, sync, style lock, script-rule calibration): `references/MAINTAIN.md`.

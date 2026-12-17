@@ -39,7 +39,9 @@ export const SHADOW_MIN: Record<string, number> = {};
 /** big structures the story is about (a tower, a palace, a ship): framing.mjs checks that the fog never swallows the
  *  ground under them (HAZE). base = where it meets the ground; keep it within ~40 % of the light's fog range (day
  *  ~135 m) from every camera that shows it, and never give scenery `fog: false`. Empty when the story has none. */
-export const LANDMARKS: { name: string; place: SetName; base: [number, number, number] }[] = [];
+export const LANDMARKS: { name: string; place: SetName; base: [number, number, number]; at?: (shotId: number, t: number) => [number, number, number] }[] = [];
+// A big piece that moves (a car, a ship) and that a shot's `subjects` names: give it `at`, the point the camera must see
+// at (shot, t), so the gate checks it is in frame.
 export const buildSets = (root: THREE.Object3D): Sets => {
   const s: Sets = { town: new THREE.Group() };
   buildTown(s.town);

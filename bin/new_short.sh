@@ -23,20 +23,20 @@ DIR=$1; SLUG=$2; COMP=$3; TITLE=$4; FROM=${5:-${NODE_MODULES_FROM:-}}
 [ -e "$DIR/src" ] && { echo "$DIR already has a src/ folder: not overwriting"; exit 1; }
 case $SLUG in *[!a-z0-9_]*|"") echo "slug: lowercase letters, digits, _ only"; exit 1;; esac
 mkdir -p "$DIR/src/videos/$SLUG/engine" "$DIR/audio" "$DIR/voice" "$DIR/scripts" "$DIR/public" "$DIR/out"
-cp "$T"/project/package.json "$T"/project/package-lock.json "$T"/project/tsconfig.json "$T"/project/build.sh "$T"/project/short.json "$T"/project/.gitignore "$DIR/"
+cp "$T"/project/package.json "$T"/project/package-lock.json "$T"/project/tsconfig.json "$T"/project/build.sh "$T"/project/deliver.sh "$T"/project/short.json "$T"/project/.gitignore "$DIR/"
 cp "$T"/project/src/index.ts "$T"/project/src/Root.tsx "$T"/project/src/Sheet.tsx "$DIR/src/"
 cp "$T"/engine/* "$DIR/src/videos/$SLUG/engine/"
 cp "$T"/story/*.ts "$DIR/src/videos/$SLUG/"
 cp "$T"/audio/*.py "$DIR/audio/"
 cp "$T"/voice/make_voice.py "$DIR/voice/"; cp "$T"/voice/lines_example.json "$DIR/voice/lines.json"
 cp "$T"/scripts/* "$DIR/scripts/"; chmod +x "$DIR/scripts/py"
-cp "$T"/SCRIPT_example.md "$DIR/SCRIPT.md"
+if [ $EXAMPLE = 1 ]; then cp "$T"/story/SCRIPT_starter.md "$DIR/SCRIPT.md"; else cp "$T"/SCRIPT_example.md "$DIR/SCRIPT.md"; fi
 if [ $EXAMPLE = 0 ]; then
   mkdir -p "$DIR/starter"
   for f in story sets scenes roles; do mv "$DIR/src/videos/$SLUG/$f.ts" "$DIR/starter/$f.ts.txt"; done
   mv "$DIR/audio/score.py" "$DIR/starter/score.py.txt"; mv "$DIR/audio/fx.py" "$DIR/starter/fx.py.txt"
   mv "$DIR/voice/lines.json" "$DIR/starter/lines_example.json"
-  mv "$DIR/SCRIPT.md" "$DIR/starter/SCRIPT_template.md"
+  mv "$DIR/SCRIPT.md" "$DIR/starter/SCRIPT_template.md"; cp "$T"/story/SCRIPT_starter.md "$DIR/starter/SCRIPT_starter.md"
 fi
 esc() { printf '%s' "$1" | sed 's/[\/&|]/\\&/g'; }
 for f in "$DIR/short.json" "$DIR/src/Root.tsx" "$DIR/src/Sheet.tsx" "$DIR/SCRIPT.md" "$DIR/starter/SCRIPT_template.md"; do

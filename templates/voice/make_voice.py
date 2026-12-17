@@ -551,7 +551,7 @@ def generated(keep):
                   f"mouth open {sum(c != '0' for c in T['m']) / len(T['m']):.0%} of the line")
     else:
         print("WARNING: no character line (no \"speaker\" in lines.json). Every short needs at least one snide remark in a "
-              "character's own voice (SKILL.md step 2, \"Character lines\"): add it to the script before going on.")
+              "character's own voice (SKILL.md \"Never break\", references/PIPELINE.md step 2 \"Character lines\"): add it to the script before going on.")
 
 
 def recorded(path):

@@ -6,6 +6,26 @@ import type { LightName } from "./lights";
 export const FPS = 30;
 export type V3 = [number, number, number];
 
+// ---------------- voice timing ----------------
+// Read every time the picture reacts to from the story's words.ts (make_voice.py writes it), never copy numbers by
+// hand: a new voice take then moves the shots, cuts and reactions with it. A cue whose word is gone throws, loudly.
+type VoiceWord = [string, number, number, string, string?];
+const normWord = (s: string) => s.toLowerCase().replace(/[^a-z0-9']/g, "");
+/** the start (or end) time in s of the nth `word` (punctuation and case ignored), optionally only in `line` */
+export const wordTime = (words: VoiceWord[], word: string, line?: string, nth = 1, end = false): number => {
+  let k = 0;
+  for (const w of words) if ((!line || w[3] === line) && normWord(w[0]) === normWord(word) && ++k === nth) return end ? w[2] : w[1];
+  throw new Error(`wordTime: "${word}"${line ? ` in ${line}` : ""} #${nth} is not in words.ts: the voice changed, update this cue`);
+};
+/** [start, end] in s of a voice line (lines.json id) */
+export const lineSpan = (words: VoiceWord[], line: string): [number, number] => {
+  const ws = words.filter((w) => w[3] === line);
+  if (!ws.length) throw new Error(`lineSpan: line "${line}" is not in words.ts`);
+  return [ws[0][1], ws[ws.length - 1][2]];
+};
+/** seconds to the nearest frame */
+export const frameOf = (s: number) => Math.round(s * FPS);
+
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export const smooth = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
 export const easeOut = (u: number) => 1 - (1 - clamp01(u)) ** 4;
@@ -21,6 +41,9 @@ export type ShotSize = "close" | "group" | "wide";
 export type ShotDef<P extends string = string> = { id: number; a: number; b: number; light: LightName; place: P; sunAz?: number; sunEl?: number;
   /** the planned shot size (a camera key's own size overrides it from that key's frame on) */
   size?: ShotSize;
+  /** what the shot plan says must be seen in this shot: cast okeys, prop card keys or LANDMARKS names. framing.mjs
+   *  blocks the build when one of them is not staged or is out of frame for most of the shot (MISSING). */
+  subjects?: string[];
   /** night only: a moon disc [az, el, size] (degrees, camera-relative like the sun; size = angular radius, default 3) */
   moon?: number[] };
 /** shotAt / layersAt for a shot list; xfade[id] = crossfade length in frames into shot id (centred on its first frame) */
@@ -40,7 +63,8 @@ export const shotLayers = (shots: ShotDef[], xfade: Record<number, number>) => {
 export type Cam = { pos: V3; look: V3; fov: number; roll: number };
 export type Shot = Partial<Cam> & { pos: V3; look: V3 };
 /** a camera key: from frame f, glide (dur frames, default 24) or cut to the pose s(f) */
-export type Key = { f: number; dur?: number; cut?: boolean; size?: ShotSize; s: (f: number) => Shot };
+/** a camera key; size / subjects override the shot's from this key's frame on (a cut to a single: its own subjects) */
+export type Key = { f: number; dur?: number; cut?: boolean; size?: ShotSize; subjects?: string[]; s: (f: number) => Shot };
 const mix = (a: Cam, b: Cam, k: number): Cam => ({
   pos: a.pos.map((v, i) => v + (b.pos[i] - v) * k) as V3, look: a.look.map((v, i) => v + (b.look[i] - v) * k) as V3,
   fov: a.fov + (b.fov - a.fov) * k, roll: a.roll + (b.roll - a.roll) * k,

@@ -246,19 +246,20 @@ const eyeKind = (k: EyeK, lid: number): EyeK =>
   lid >= 1 && k !== "happy" && k !== "squeeze" && k !== "spiral" ? "dash" : lid > 0 ? halfLid(k) : k;
 const lidOf = (b: boolean | number | undefined) => (b === true ? 1 : Number(b) || 0);
 
-const eye = (p: Pen, kind: EyeK, x: number, ey: number, u: number, side: number, look: number, skin: string) => {
-  const lx = x + look * 3 * u, lw = 3.8 * u;
+const eye = (p: Pen, kind: EyeK, x: number, ey: number, u: number, side: number, look: number, skin: string, sx = 1) => {
+  // sx < 1: the far eye of a three-quarter face, foreshortened (horizontal sizes only)
+  const w = u * sx, lx = x + look * 3 * u, lw = 3.8 * u;
   switch (kind) {
-    case "dot": p.ell(lx, ey, 3.8 * u, 5.5 * u, INK, 0); break;
-    case "small": p.ell(lx, ey, 3 * u, 4.4 * u, INK, 0); break;
-    case "lid": p.ell(lx, ey - u, 7 * u, 6 * u, INK, 0, 0, 180); p.stroke([[x - 9 * u, ey - u], [x + 9 * u, ey - u]], lw); break;
-    case "slit": p.ell(lx, ey, 7 * u, 2.6 * u, INK, 0, 0, 180); p.stroke([[x - 9 * u, ey], [x + 9 * u, ey]], lw); break;
-    case "happy": p.arc(x, ey + 3 * u, 8 * u, 6 * u, 200, 340, lw); break;
-    case "dash": p.stroke([[x - 8.5 * u, ey], [x + 8.5 * u, ey]], lw); break;
-    case "squeeze": p.stroke([[x + 6 * u * side, ey - 5 * u], [x - 6 * u * side, ey], [x + 6 * u * side, ey + 5 * u]], lw); break;
+    case "dot": p.ell(lx, ey, 3.8 * w, 5.5 * u, INK, 0); break;
+    case "small": p.ell(lx, ey, 3 * w, 4.4 * u, INK, 0); break;
+    case "lid": p.ell(lx, ey - u, 7 * w, 6 * u, INK, 0, 0, 180); p.stroke([[x - 9 * w, ey - u], [x + 9 * w, ey - u]], lw); break;
+    case "slit": p.ell(lx, ey, 7 * w, 2.6 * u, INK, 0, 0, 180); p.stroke([[x - 9 * w, ey], [x + 9 * w, ey]], lw); break;
+    case "happy": p.arc(x, ey + 3 * u, 8 * w, 6 * u, 200, 340, lw); break;
+    case "dash": p.stroke([[x - 8.5 * w, ey], [x + 8.5 * w, ey]], lw); break;
+    case "squeeze": p.stroke([[x + 6 * w * side, ey - 5 * u], [x - 6 * w * side, ey], [x + 6 * w * side, ey + 5 * u]], lw); break;
     case "shock": case "shockHalf":
-      p.ell(x, ey, 11 * u, 11 * u, WHITE, 2.6 * u); p.dot(lx - side * 1.5 * u, ey + 1.5 * u, 3 * u);
-      if (kind === "shockHalf") { p.ell(x, ey, 11 * u, 11 * u, skin, 0, 180, 360); p.stroke([[x - 11 * u, ey], [x + 11 * u, ey]], 2.6 * u); }
+      p.ell(x, ey, 11 * w, 11 * u, WHITE, 2.6 * u); p.dot(lx - side * 1.5 * u, ey + 1.5 * u, 3 * u);
+      if (kind === "shockHalf") { p.ell(x, ey, 11 * w, 11 * u, skin, 0, 180, 360); p.stroke([[x - 11 * w, ey], [x + 11 * w, ey]], 2.6 * u); }
       break;
     default: {
       const s: P2[] = [];
@@ -310,22 +311,25 @@ const talkMouth = (p: Pen, kind: MouthK, lvl: number, mx: number, my: number, u:
   else dmouth(p, x, my - 2.5 * u, 11 * u * k, 10.5 * u, u, true);
 };
 
-/** face v2 (front / 3-4). u = 1 % of the head path width W. Eyes 26u apart on the centre line, brows 20u up, mouth 20u
- *  down, everything slid toward the facing side. No blush, no catchlights. */
+/** face v3 (front / 3-4). u = 1 % of the head path width W. Front: eyes 26u apart on the centre line, brows 20u up,
+ *  mouth 20u down. Three-quarter (facing +-1): everything slides 18u toward the facing side, so it reads as turned at
+ *  close-up size (v2 slid 7u and read as front-on: Dec 2026); the far eye and brow are foreshortened (72 % wide) and
+ *  closer in, the mouth narrower. No blush, no catchlights. */
 const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing: number, look: number, lid: number, brim: boolean,
   skin: string, moustache?: string, stout = false, talk?: number) => {
-  const u = W / 100, F = FACE[expr], fx = cx + 7 * u * facing;
+  const u = W / 100, F = FACE[expr], fx = cx + 18 * u * facing;
   const ex = (F.eye[0] === "shock" ? 12 : 13) * u, ey = cy;
   for (const side of [-1, 1]) {
-    const x = fx + side * ex;
+    const far = facing !== 0 && side !== facing, sx = far ? 0.72 : 1;
+    const x = fx + side * ex * (far ? 0.8 : 1);
     const kind = eyeKind(F.eye[(facing ? side === facing : side > 0) ? 1 : 0], lid);
-    eye(p, kind, x, ey, u, side, look, skin);
+    eye(p, kind, x, ey, u, side, look, skin, sx);
     const [dI, dO] = F.brow, by = ey - (brim ? 17 : 20) * u;
-    if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
-    else taper(p, [x - side * 8.5 * u, by + dI * u], [x + side * 8.5 * u, by + dO * u], 5 * u, 2.5 * u);
+    if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u, 9 * u * sx, 3 * u, 200, 340, 4 * u);
+    else taper(p, [x - side * 8.5 * u * sx, by + dI * u], [x + side * 8.5 * u * sx, by + dO * u], 5 * u, 2.5 * u);
   }
-  const mx = cx + 8 * u * facing, my = cy + 20 * u;
-  if (talk === undefined) mouth(p, F.mouth, mx, my, u); else talkMouth(p, F.mouth, talk, mx, my, u);
+  const mx = cx + 19 * u * facing, my = cy + 20 * u, mk = facing ? 0.82 : 1;
+  if (talk === undefined) mouth(p, F.mouth, mx, my, u, mk); else talkMouth(p, F.mouth, talk, mx, my, u, mk);
   if (moustache) for (const s of [-1, 1])
     taper(p, [mx + s * 1.5 * u, cy + 12.5 * u], [mx + s * (stout ? 19 : 15) * u, cy + (stout ? 10.5 : 15) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
   if (expr === "nervous") p.ell(cx + 40 * u * (facing || 1), cy - 22 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
@@ -636,13 +640,13 @@ export type Arms = [P2[], P2[]];
 //   lady's wide hat with ribbon Outfit.jewel, flowers, feather; hair puffs in Outfit.hair) | "flyer" (1940s leather flying
 //   helmet: ear flaps, chin straps, goggles pushed up on the forehead; leather colour Outfit.cap)
 // airfield items: "brush" (paintbrush dripping red paint), "wrench" (big spanner), "cane" (officer's swagger stick; point
-//   with ["raise", "cane", k]), "clipboard", "mug" (enamel tin mug), "bucket" (red paint pot hanging from its bail)
+//   with ["raise", "cane", k]), "clipboard", "mug" (enamel tin mug), "bucket" (red paint pot hanging from its bail), "gift" (red box, gold ribbon)
 // rat-hunt items: "tail" (one rat tail held up by its cut end, dangling), "tails" (a bunch), "scissors", "cage" (a small
 //   bamboo rat cage hanging from the hand), "poster" (a bounty sheet: a rat + a coin, no words)
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
 export type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan"
   | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster"
-  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "none";
+  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "gift" | "none";
 export type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];
 const GOLD = "#f6c531", GOLD_D = "#d99a1c";
 /** something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top */
@@ -679,6 +683,10 @@ export const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) 
     case "quill":
       p.ell(hx + 10 * u, hy - 26 * u, 6 * u, 26 * u, "#fbfaf6", 1.8 * u, 0, 360, 25);
       p.stroke([[hx + 1 * u, hy + 2 * u], [hx + 18 * u, hy - 48 * u]], 1.6 * u); break;
+    case "gift": // a red box with a gold ribbon and bow, sitting on the hand
+      p.poly([[hx - 17 * u, hy + 2 * u], [hx + 17 * u, hy + 2 * u], [hx + 17 * u, hy - 28 * u], [hx - 17 * u, hy - 28 * u]], "#e2453c", 2.2 * u);
+      p.poly([[hx - 3.5 * u, hy + 2 * u], [hx + 3.5 * u, hy + 2 * u], [hx + 3.5 * u, hy - 28 * u], [hx - 3.5 * u, hy - 28 * u]], GOLD, 0);
+      p.ell(hx - 7 * u, hy - 33 * u, 7.5 * u, 5 * u, GOLD, 1.8 * u); p.ell(hx + 7 * u, hy - 33 * u, 7.5 * u, 5 * u, GOLD, 1.8 * u); break;
     case "cake": // two pink tiers + cherry
       p.poly([[hx - 20 * u, hy - 2 * u], [hx + 20 * u, hy - 2 * u], [hx + 20 * u, hy - 16 * u], [hx - 20 * u, hy - 16 * u]], "#f4a6c0", 2 * u);
       p.poly([[hx - 13 * u, hy - 16 * u], [hx + 13 * u, hy - 16 * u], [hx + 13 * u, hy - 28 * u], [hx - 13 * u, hy - 28 * u]], "#fbe3ea", 2 * u);

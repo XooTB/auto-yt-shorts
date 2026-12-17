@@ -26,6 +26,17 @@
 // It knows nothing about the sets' walls: a subject hidden behind a wall is not found here (the set check stills do that).
 // Head sizes are estimates for the engine's adult build (kids and seated people are smaller): a borderline FACE CUT
 // or TALK size is worth one still, everything else should be fixed before rendering.
+//   PROFILE  a cast member's face drawn in side view while it is 12 % of the frame width or more (group / close size): the house head has no
+//            nose, chin or ear, so a big profile does not read. Face a point with stage.ts cheat() (three-quarter), or move the camera.
+//   CAPTION  a face (>= 4 % of the frame width) whose eyes-to-mouth sit in the caption band (64-78 % of the height): the
+//            burned-in captions cover it. Frame the face higher (look point lower, or the camera higher / tilted down).
+//   MISSING  a shot's planned subject (SHOTS `subjects`: cast okeys, prop card keys, LANDMARKS names) not staged, or
+//            in frame for under half of the frames it is staged in.
+// GATE. Findings about the story's named cast (story.ts `export const CAST = ["hero", "boss"]`, the okeys) and about a
+// shot's planned subjects are BLOCKERS, as are TALK, HAZE, MISSING and SIZE: the script exits 1 and build.sh stops.
+// A blocker that is truly on purpose is waived in story.ts, one line each, with the reason the reviewer will read:
+//   export const FRAMING_OK: Record<string, string> = { "7|STILL|boss": "deadpan beat: he waits for the punchline" };
+// (key = shot|KIND|who, as printed). Findings about extras (anyone not in CAST or subjects) are notes, counted only.
 // --all prints every finding, also on background people (crowds walking in and out are normal and hidden by default).
 import fs from "node:fs";
 import path from "node:path";
@@ -50,6 +61,7 @@ const out = await build({ stdin: { contents: entry, resolveDir: dir, loader: "ts
   logLevel: "error", banner: { js: banner }, loader: { ".png": "empty", ".jpg": "empty", ".glb": "empty" } });
 const M = await import("data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text).toString("base64"));
 const { S, stage, THREE, TALK, LIGHTS, LANDMARKS } = M;
+const CAST = new Set(S.CAST ?? []), WAIVE = S.FRAMING_OK ?? {};
 const FPS = S.FPS ?? 30, ASPECT = 9 / 16;
 const cam = new THREE.PerspectiveCamera(40, ASPECT, 0.2, 1500);
 const v = new THREE.Vector3();
@@ -110,6 +122,11 @@ const biggestFace = (st) => {
   }
   return best || beast || null;
 };
+const plannedSubjects = (s, f) => {
+  let z = s.subjects ?? [];
+  for (const k of S.CAMS?.[s.id] ?? []) if (k.f <= f && k.subjects) z = k.subjects;
+  return z;
+};
 const plannedSize = (s, f) => {
   let z = s.size;
   for (const k of S.CAMS?.[s.id] ?? []) if (k.f <= f && k.size) z = k.size;
@@ -136,6 +153,7 @@ if (AT) {
 }
 
 const sizeRuns = new Map();   // "shot|size" -> [biggest face per checked frame]
+const subj = new Map();       // "shot|subject" -> {n, staged, inFrame}
 for (const s of S.SHOTS) {
   const frames = [];
   for (let f = s.a; f < s.b; f += STEP) frames.push(f);
@@ -160,6 +178,8 @@ for (const s of S.SHOTS) {
       const T = proj(h.c[0], h.c[1] + 0.6 * (h.top - h.c[1]), h.c[2]);   // brow line: a hat or crown cut by the top edge is fine
       const cut = inF && (Math.min(L.x, R.x) < -1 || Math.max(L.x, R.x) > 1 || T.y > 1);
       if (cut && w >= 0.04) note(s.id, "FACE CUT", who, f, Math.min(L.x, R.x) < -1 ? "left edge" : Math.max(L.x, R.x) > 1 ? "right edge" : "top edge");
+      if (inF && w >= 0.04 && !P.behind && 50 - 50 * P.y >= 62 && 50 - 50 * P.y <= 80) note(s.id, "CAPTION", who, f, `face at y ${(50 - 50 * P.y).toFixed(0)} % sits under the captions (band 64-78 %): frame it higher`);
+      if (inF && w >= 0.12 && p.key.startsWith("S|")) note(s.id, "PROFILE", who, f, `face ${(100 * w).toFixed(0)} % of the frame width drawn in side view: face cheat(cam, x, z, target) instead of the target (three-quarter), or move the camera 30-55 deg off the facing line`);
       if (/"talk":/.test(p.key)) {
         speakerFound = true;
         if (!inF) note(s.id, "TALK", who, f, "speaker's face off screen");
@@ -183,6 +203,19 @@ for (const s of S.SHOTS) {
       const d = cam.position.distanceTo(v.set(...m.base)), k = (d - L.fogNear) / (L.fogFar - L.fogNear);
       if (k > 0.45) note(s.id, "HAZE", m.name, f, `base ${d.toFixed(0)} m away is ${Math.min(100, 100 * k).toFixed(0)} % fogged (${s.light}: fog ${L.fogNear}-${L.fogFar} m): the ground under it reads as sky and it floats; bring it within ~${(L.fogNear + 0.4 * (L.fogFar - L.fogNear)).toFixed(0)} m, or hide its base behind nearer scenery`);
     }
+    // planned subjects: cast cards, prop cards or landmarks named in SHOTS subjects
+    for (const name of plannedSubjects(s, f)) {
+      const k = `${s.id}|${name}`, e = subj.get(k) ?? { n: 0, staged: 0, inFrame: 0 };
+      e.n++;
+      const card = st.places.find((p) => nameOf(p.key) === name) ?? st.fx.find((p) => nameOf(p.key) === name);
+      // a held item (prop ["hold" | "raise" | "give", name, ...]) is on screen where its holder's hands are
+      const holder = card ? null : st.places.find((p) => p.key.includes(`"prop":["`) && new RegExp(`"prop":\\["(hold|raise|give)","${name}"`).test(p.key));
+      const mark = LANDMARKS.find((m) => m.name === name && m.place === s.place);
+      const hand = (p) => { const h = headOf(p); return [h.c[0], h.c[1] - 0.55 * (p.scale ?? 1), h.c[2]]; };
+      const at = card ? (st.places.includes(card) ? headOf(card).c : [card.x, card.y, card.z]) : holder ? hand(holder) : mark ? (mark.at ? mark.at(s.id, f / FPS) : mark.base) : null;
+      if (at) { e.staged++; const P = proj(...at); if (!P.behind && Math.abs(P.x) <= 1 && Math.abs(P.y) <= 1) e.inFrame++; }
+      subj.set(k, e);
+    }
     if (talking && !speakerFound) note(s.id, "TALK", talking[0], f, `line ${talking[1]}: no card has a talking mouth (pass talk: talkAt(TALK, "${talking[0]}", t))`);
   }
 }
@@ -191,6 +224,11 @@ const cuts = new Set([...S.SHOTS.map((s) => s.a), ...Object.values(S.CAMS ?? {})
 for (const L of TALK) for (let f = L.f0 + 1; f < L.f0 + L.m.length; f++) if (cuts.has(f)) {
   const sh = S.SHOTS.find((s) => f >= s.a && f < s.b);
   note(sh?.id ?? "?", "TALK", L.speaker, f, `line ${L.id} crosses a cut at frame ${f}`);
+}
+for (const [k, e] of subj) {
+  const [id, name] = k.split("|");
+  if (!e.staged) note(+id, "MISSING", name, -1, "planned subject never staged (no card with that key, nobody holding it as a prop item, no LANDMARKS entry with that name in this place)");
+  else if (e.inFrame / e.staged < 0.5) note(+id, "MISSING", name, -1, `planned subject in frame only ${(100 * e.inFrame / e.staged).toFixed(0)} % of the frames it is staged in`);
 }
 // shot sizes: the median biggest face of each planned stretch against the plan
 for (const [k, list] of sizeRuns) {
@@ -236,17 +274,31 @@ const span = (fs) => {
   out.push(a === b ? `${a}` : `${a}-${b}`);
   return ` f${out.slice(0, 6).join(",")}${out.length > 6 ? ",..." : ""}`;
 };
-const rows = [...groups.values()].sort((a, b) => a.shot - b.shot || a.kind.localeCompare(b.kind));
+const all = [...groups.values()].sort((a, b) => a.shot - b.shot || a.kind.localeCompare(b.kind));
+// severity: the gate blocks on what the story is about, and only notes the extras
+const ALWAYS = new Set(["TALK", "HAZE", "MISSING", "SIZE"]);
+const keyOf = (x) => `${x.shot}|${x.kind}|${x.who}`;
+for (const x of all) {
+  const sh = S.SHOTS.find((s) => s.id === x.shot);
+  const subject = [...(sh?.subjects ?? []), ...(S.CAMS?.[x.shot] ?? []).flatMap((k) => k.subjects ?? [])].includes(x.who), named = CAST.has(x.who) || subject;
+  // OFF is a note: MISSING already blocks a planned subject that is out of frame (per camera key: a cut to a single
+  // leaves the other cast member out on purpose)
+  x.block = ALWAYS.has(x.kind) || (x.kind !== "OFF" && named);
+  x.waived = x.block && typeof WAIVE[keyOf(x)] === "string" && WAIVE[keyOf(x)].trim().length >= 10;
+}
+const rows = all.filter((x) => x.block || ALL);
 for (const s of S.SHOTS) {
   const r = rows.filter((x) => x.shot === s.id);
   if (r.length) console.log(`shot ${s.id} (f${s.a}-${s.b - 1}, ${s.place}):`);
-  const never = r.filter((x) => x.kind === "OFF" && x.extraLast.startsWith("never"));
-  if (never.length) console.log(`  OFF      never in frame (staged for nothing, or placed wrong): ${never.map((x) => x.who).join(", ")}`);
-  for (const x of r) if (!never.includes(x)) console.log(`  ${x.kind.padEnd(8)} ${x.who}${span(x.fs)}: ${x.extraLast}`);
+  for (const x of r) console.log(`  ${x.waived ? "waived" : x.block ? "BLOCK " : "note  "} ${x.kind.padEnd(8)} ${x.who}${span(x.fs)}: ${x.waived ? `OK: ${WAIVE[keyOf(x)]}` : x.extraLast}${x.block && !x.waived ? `   [${keyOf(x)}]` : ""}`);
 }
 if (/fog:\s*false/.test(setsSrc.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""))) console.log("FOGOFF   sets.ts exempts materials from fog: the ground under them still fogs. Check every shot that shows them for where they meet the ground (HAZE needs LANDMARKS).");
 if (!hasMarks) console.log("note     sets.ts exports no LANDMARKS: big structures far from the lens are not checked for HAZE");
-const n = rows.length;
-console.log(n ? `${n} framing finding(s) in ${new Set(rows.map((x) => x.shot)).size} shot(s), checked every ${STEP} frames` :
-  `framing: no findings (${S.SHOTS.length} shots, every ${STEP} frames${TALK.length ? `, ${TALK.length} character line(s)` : ""})`);
-process.exit(rows.some((x) => x.kind === "TALK" || x.kind === "OFF" || x.kind === "HAZE") ? 1 : 0);
+if (!CAST.size) console.log("BLOCK    story.ts exports no CAST (the okeys of the named characters): the gate cannot tell the cast from extras");
+const noSubj = S.SHOTS.filter((s) => !(s.subjects ?? []).length).map((s) => s.id);
+if (noSubj.length) console.log(`BLOCK    shots without subjects (SHOTS subjects: what the shot plan says must be seen): ${noSubj.join(", ")}`);
+const blockers = all.filter((x) => x.block && !x.waived).length + (CAST.size ? 0 : 1) + (noSubj.length ? 1 : 0);
+const notes = all.filter((x) => !x.block).length, waived = all.filter((x) => x.waived).length;
+console.log(blockers ? `framing GATE FAILED: ${blockers} blocker(s); ${waived} waived, ${notes} note(s) on extras (--all lists them). Fix each blocker, or waive a deliberate one in story.ts FRAMING_OK with its reason.`
+  : `framing gate ok (${S.SHOTS.length} shots, every ${STEP} frames; ${waived} waived, ${notes} note(s) on extras)`);
+process.exit(blockers ? 1 : 0);

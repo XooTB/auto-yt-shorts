@@ -175,6 +175,19 @@ export const viewOf = (cam: CamInfo, x: number, z: number, face: V3 | number): {
   const c = (hx * cx + hz * cz) / cn, sr = hx * cam.right.x + hz * cam.right.z;
   return { view: c > 0.9 ? "front" : c > 0.5 ? "three" : "side", left: sr < 0 };
 };
+/** cheat to the camera: the point an actor at (x, z) should face to look toward `target` while the lens sees a
+ *  three-quarter face: 45 deg off the lens, turned to the target's side (a target nearer the lens than 45 deg is faced
+ *  directly). Always three-quarter, wherever the actor stands (the old "halfway to the lens" rule gave front faces for
+ *  targets near the lens and side views for targets behind: Dec 2026). Use it for every close or group shot where people
+ *  face each other or a thing, and for watchers in a crowd: a big profile of the house head does not read (framing.mjs
+ *  PROFILE). */
+export const cheat = (cam: CamInfo, x: number, z: number, target: V3, d = 1): V3 => {
+  let tx = target[0] - x, tz = target[2] - z; const tn = Math.hypot(tx, tz) || 1; tx /= tn; tz /= tn;
+  let cx = cam.pos.x - x, cz = cam.pos.z - z; const cn = Math.hypot(cx, cz) || 1; cx /= cn; cz /= cn;
+  const a = Math.atan2(cx * tz - cz * tx, cx * tx + cz * tz);          // signed angle from the lens to the target
+  const th = Math.sign(a || 1) * Math.min(Math.abs(a), Math.PI / 4), c = Math.cos(th), s = Math.sin(th);
+  return [x + (cx * c - cz * s) * d, target[1], z + (cx * s + cz * c) * d];
+};
 /** a person who FACES something: give the point they look at or work on (or a yaw), and the view follows the camera:
  *  a painter at a wall shows in profile from beside the wall, three-quarter from an angle, front only when the
  *  lens is where they look. Use this for everyone who is doing something; person() is for addressing the viewer. */

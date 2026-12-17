@@ -32,6 +32,9 @@ rm -rf "$RUN"
 sh "$K/bin/new_short.sh" "$RUN" cake CakeShort "Let Them Eat Brioche" "$BASE" >/dev/null
 cp "$K"/examples/cake/*.ts "$RUN/src/videos/cake/"
 cp "$K"/examples/cake/audio/*.py "$RUN/audio/"
+# the cake short predates captions and character lines: no starter words or mouths may leak into the lock frames
+printf 'import type { Word } from "./engine/captions";\nexport const WORDS: Word[] = [];\n' > "$RUN/src/videos/cake/words.ts"
+printf 'import type { Talk } from "./engine/talk";\nexport const TALK: Talk[] = [];\n' > "$RUN/src/videos/cake/talk.ts"
 cd "$RUN"
 npx tsc --noEmit -p .
 mkdir -p out/lock

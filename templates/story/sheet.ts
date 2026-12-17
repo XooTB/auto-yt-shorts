@@ -1,4 +1,4 @@
-// STORY. The drawings to check on the drawing sheet (src/Sheet.tsx, SKILL.md "Drawing quality loop"): every new
+// STORY. The drawings to check on the drawing sheet (src/Sheet.tsx, references/PIPELINE.md step 6 "Drawing quality loop"): every new
 // character, animal, prop, pose or angle this story needs, BEFORE it goes into a shot. Add the story's own drawings
 // from roles.ts here (import them); keep the entries that are still being worked on.
 //   name: label · cw, ch: the drawing's canvas size · draw: the drawing · scale: its size relative to a person
