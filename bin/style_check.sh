@@ -29,7 +29,7 @@ if ! node "$K/bin/lockcheck.mjs" "$BASE/package-lock.json" "$BASE/node_modules" 
   else (cd "$BASE" && npm ci --no-audit --no-fund); fi
 fi
 rm -rf "$RUN"
-sh "$K/bin/new_short.sh" "$RUN" cake CakeShort "Let Them Eat Brioche" "$BASE" >/dev/null
+SKIP_DRIFT=1 sh "$K/bin/new_short.sh" "$RUN" cake CakeShort "Let Them Eat Brioche" "$BASE" >/dev/null
 cp "$K"/examples/cake/*.ts "$RUN/src/videos/cake/"
 cp "$K"/examples/cake/audio/*.py "$RUN/audio/"
 # the cake short predates captions and character lines: no starter words or mouths may leak into the lock frames

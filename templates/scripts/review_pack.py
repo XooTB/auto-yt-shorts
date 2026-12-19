@@ -1,9 +1,11 @@
 """Review pack: what the independent reviewer judges, cut from the FINAL video (never from stills).
 
-usage: scripts/py scripts/review_pack.py            (reads short.json; run after build.sh)
+usage: scripts/py scripts/review_pack.py            (reads short.json; build.sh runs it, the draft build too)
 Writes out/<slug>/review/:
-  line_NN.jpg   one image per script line: 4 frames of the final video across the line (10 / 37 / 63 / 90 %), each
-                360 x 640, so nothing can be judged as a thumbnail
+  line_NN.jpg   one image per script line, 360 x 640 per frame so nothing is judged as a thumbnail:
+                row 1: 4 frames across the line (10 / 37 / 63 / 90 %);
+                row 2 (MOTION): 3 frames 3 apart (0.1 s) at the line's middle, so what turns, rolls, walks or
+                flaps can be seen moving (stills of spread-out moments never show a wheel that does not turn)
   brief.md      per line: the words, the times, its script row and its shot-plan row (from SCRIPT.md)
   verdict_a.json, verdict_b.json  the forms two independent reviewers fill (defects + notes per line), tied to the
                 video by its sha1
@@ -56,7 +58,7 @@ md = open("SCRIPT.md").read() if os.path.exists("SCRIPT.md") else ""
 script = table(md, "| # | Beat")
 plan = table(md, "| # | Place")
 fps = fps_of(video)
-brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: 4 frames of the final video across the line.",
+brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion).",
          "Judge every line with references/REVIEW.md. Plan columns below are what must be on screen.", ""]
 verdict = {"video": video, "sha1": sha1(video), "reviewer": "", "lines": {}}
 for n, L in enumerate(lines, 1):
@@ -64,18 +66,21 @@ for n, L in enumerate(lines, 1):
     if not ws: print(f"no words for line {L['id']}"); continue
     s, e = ws[0]["s"], ws[-1]["e"]
     frames = [int(round((s + (e - s) * k) * fps)) for k in (0.10, 0.37, 0.63, 0.90)]
-    sheet = Image.new("RGB", (W * 4, H + 28), "black")
+    mid = int(round((s + e) / 2 * fps)); motion = [mid - 3, mid, mid + 3]
+    sheet = Image.new("RGB", (W * 4, 2 * H + 56), "black")
     d = ImageDraw.Draw(sheet)
     d.text((6, 6), f"line {n} ({L['id']}{', speaker ' + L['speaker'] if L.get('speaker') else ''})  {s:.2f}-{e:.2f} s  frames {frames}", fill="white")
     for i, f in enumerate(frames): sheet.paste(grab(video, f), (i * W, 28))
+    d.text((6, H + 34), f"MOTION: frames {motion} (0.1 s apart): wheels must turn, walkers' feet move, a moving thing changes place", fill="yellow")
+    for i, f in enumerate(motion): sheet.paste(grab(video, f), (i * W, H + 56))
     img = os.path.join(out, f"line_{n:02d}.jpg"); sheet.save(img, quality=88)
     sr, pr = script.get(n, {}), plan.get(n, {})
-    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]}: `{img}`", "",
+    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`", "",
               f"- Words: {L['text']}" + (f"  (character line, speaker **{L['speaker']}**: on screen, mouth moving, front or three-quarter)" if L.get("speaker") else ""),
               *(f"- {k}: {v}" for k, v in sr.items() if k not in ("#", "Line")),
               *(f"- Plan, {k}: {v}" for k, v in pr.items() if k != "#"), ""]
     if not pr: brief.append("- (no shot-plan row for this line in SCRIPT.md: judge from the words)\n")
-    verdict["lines"][L["id"]] = {"plan": "", "action": "", "broken": "", "defects": None, "notes": ""}
+    verdict["lines"][L["id"]] = {"plan": "", "action": "", "broken": "", "motion": "", "defects": None, "notes": ""}
 open(os.path.join(out, "brief.md"), "w").write("\n".join(brief))
 for name in ("verdict_a.json", "verdict_b.json"):
     vp = os.path.join(out, name)

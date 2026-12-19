@@ -15,7 +15,7 @@ const clip = (s, n = 190) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 const ORDER = ["timeline.ts", "stage.ts", "toon.ts", "animals.ts", "fxcards.ts", "talk.ts", "build.ts", "paint.ts", "lights.ts",
   "world.ts", "shade.ts", "cardshade.ts", "ink.ts", "lensblur.ts", "grade.ts", "Short.tsx"];
-const STORY_FACING = new Set(["timeline.ts", "stage.ts", "toon.ts", "animals.ts", "fxcards.ts", "talk.ts", "build.ts", "paint.ts", "lights.ts"]);
+const STORY_FACING = new Set(["timeline.ts", "stage.ts", "wheels.ts", "toon.ts", "animals.ts", "fxcards.ts", "talk.ts", "build.ts", "paint.ts", "lights.ts"]);
 
 function exportsOf(src) {
   const L = src.split("\n"), out = [];

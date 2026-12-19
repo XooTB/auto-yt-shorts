@@ -40,7 +40,8 @@ the whole file); the picture rules in full are in `references/PICTURE.md`; where
 | State | `node scripts/state_lint.mjs` | module-level variables in story files (they break the render, not the stills) |
 | Framing | `node scripts/framing.mjs` | the cast (`CAST`) or a shot's planned `subjects`: missing, cut, too close, in big profile, under the captions, idle, front-on; character lines; landmarks in haze; shot sizes off the plan. Extras are notes only |
 | Render match | in `sh build.sh` | the video not showing what fresh stills of the same frames show |
-| Review | two fresh sub-agents, each with `references/REVIEW.md` | a line where BOTH reviewers list a concrete defect (missing subject, no action, cut face, floating, clipping, speaker, big profile, unreadable face); a disputed line or a note without the builder's written answer |
+| Review | two fresh sub-agents, each with `references/REVIEW.md`, on the draft (step 9) and again on the final (step 10) | a line where BOTH reviewers list a concrete defect (missing subject or state, no action, wrong pose, sliding wheels, unclear shot, cut face, floating, clipping, speaker, big profile, unreadable face); a disputed line or a note without the builder's written answer |
+| Preview | `sh deliver.sh --preview` | the same, on the half-size draft: the user never sees a preview the reviewers have not passed |
 | Deliver | `sh deliver.sh` | any of the above out of date or failing, not 2K, no audio, no character line, no learnings line |
 
 **A gate that is wrong gets fixed, never bypassed.** A blocker that is truly on purpose is waived in story.ts
@@ -59,7 +60,9 @@ say so to the user and fix the gate in the skill (step 11), so the next short is
 
 ## Runbook
 
-**0. Project.** `sh bin/sync.sh pull`; `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"`. Read
+**0. Project.** `sh bin/sync.sh pull`; `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"` (it refuses
+while the skill has uncommitted learnings or engine changes, or the last short's engine changes never came back to
+`templates/`: finish that short's step 11 first, so every short starts from everything learned). Read
 `learnings/shorts.md` (what the last shorts did: vary from them) and `learnings/workflow.md`, and the project's
 `src/videos/<slug>/engine/API.md` once. Story files are written fresh (starters in `starter/`;
 `new_short.sh --example` builds the starter, which passes every gate: copy its patterns).
@@ -106,20 +109,28 @@ voice unlike the narrator's). Run `scripts/py voice/make_voice.py`. (PIPELINE.md
 **8. Sound** (`audio/score.py`, `audio/fx.py` from the music brief; `scripts/py audio/mixdown.py`). Cue frames come
 from story.ts: after any timing change re-run the sound. (PIPELINE.md step 8, `references/music.md`)
 
-**9. Builder's look check, then the preview: stop 2 of 2.** First your own pass: the plan sheet (one still per line
-next to its shot-plan row) and the action strips (3 fps across every action line; the main moment first), judged on
-frames at least 360 px wide (PIPELINE.md step 9). Then, with the framing gate passing and the sound mixed, start the
-preview: Remotion Studio in the background (`npm run studio`) and stop. Give the user its URL, the script (SCRIPT.md),
-and anything you decided they may want to change (the character voice, a mishearing you kept).
-- **Stop here and wait for the user's OK.** Their notes: fix at the right step, re-preview, stop again. Their OK:
-  step 10, and from there straight through to delivery.
+**9. Draft, independent review, then the preview: stop 2 of 2.** The user's time is the most expensive check:
+nothing reaches them that the reviewers have not passed.
+- Your own pass first: the plan sheet (one still per line next to its shot-plan row) and the action strips (3 fps
+  across EVERY line with a moving thing, not only the main moment), judged on frames at least 360 px wide
+  (PIPELINE.md step 9). For each frame write what you see without the caption ("a round black tire"), then compare it
+  with the words. Fix what you find before rendering.
+- `SCALE=0.5 DRAFT=1 sh build.sh` (the framing gate must pass even though DRAFT lets it render), then read every QA
+  contact sheet, then the **independent review** on the draft exactly as in step 10 (two fresh sub-agents A and B,
+  `references/REVIEW.md`, `out/<slug>/review/`). Agreed defects: fix at their step, rebuild the draft, review again.
+  Disputes and notes: answer in answers.json.
+- Gate: `sh deliver.sh --preview` prints `PREVIEW OK`. Then start Remotion Studio in the background (`npm run studio`)
+  and stop. Give the user its URL, the script (SCRIPT.md), and anything you decided they may want to change (the
+  character voice, a mishearing you kept).
+- **Stop here and wait for the user's OK.** Their notes: fix at the right step, re-run this step (draft, review,
+  `--preview`), stop again. Their OK: step 10, and from there straight through to delivery.
 
 **10. Final render and review.**
 - `node_modules/.bin/tsc --noEmit -p .`, then `sh build.sh`: voice if missing, state lint, framing gate, mix, 2K
   render, mux, QA, render match, review pack. It stops on any failing gate. (`SCALE=0.5 DRAFT=1 sh build.sh` for a
   look-only draft: never deliverable.)
 - Read every QA contact sheet (`out/<slug>/qa/`): frames of the real render.
-- **Independent review**: start two fresh sub-agents in parallel (reviewer "A" fills `verdict_a.json`, "B"
+- **Independent review** (again, on the 2K final: verdicts name their video by sha1): start two fresh sub-agents in parallel (reviewer "A" fills `verdict_a.json`, "B"
   `verdict_b.json`), each with `references/REVIEW.md` (this skill) and the pack folder `out/<slug>/review/` as its whole
   brief. They list **defects** (concrete faults, a fixed set of kinds) and **notes** (taste and degree). Never fill or
   edit a verdict yourself.

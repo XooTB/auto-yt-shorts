@@ -4,8 +4,8 @@ You are reviewing a finished cartoon short before it goes to the user. You did n
 job is to find what is wrong. A line passes only on concrete answers; "looks fine" is not an answer.
 
 You get: `out/<slug>/review/brief.md` (per script line: the words, the beat, and the shot-plan row saying what must be
-on screen) and one image per line, `line_NN.jpg`: four frames of the FINAL video across that line, left to right in
-time. Read every image yourself, one at a time, at full size. You are one of two independent reviewers: fill ONLY the
+on screen) and one image per line, `line_NN.jpg`: row 1, four frames of the video across that line, left to right in
+time; row 2 (MOTION), three frames 0.1 s apart from the middle of the line. Read every image yourself, one at a time, at full size. You are one of two independent reviewers: fill ONLY the
 verdict file you were given (`verdict_a.json` or `verdict_b.json` in `out/<slug>/review/`) and do not open the other.
 
 ## How this style draws things (judge against these, not against other cartoon styles)
@@ -19,7 +19,7 @@ verdict file you were given (`verdict_a.json` or `verdict_b.json` in `out/<slug>
   Floating is an object with no holder at its edge, or one that drifts away from the hands across the frames.
 - Blinks are drawn as short lines; a blink in one frame is not a broken eye.
 
-## For every line, answer all four
+## For every line, answer all five
 
 1. **Plan.** Name each thing the plan row puts on screen (place, every named character, every prop and vehicle) and
    say where it is in the frames ("the mint car: left half, frames 1-4"). Anything the plan names that you cannot
@@ -35,7 +35,18 @@ verdict file you were given (`verdict_a.json` or `verdict_b.json` in `out/<slug>
      a nose or moustache that reads as a symbol (`<`, `>`) or a stick;
    - a character doing nothing, or facing the lens while working on / talking to something else;
    - on a character line: the speaker not on screen, too small to see the mouth, or the mouth not moving.
-4. **Frame.** No single plain surface (wall, floor, sky) over ~40 % of the frame; a near, middle and far layer; a
+4. **Motion and state** (row 2, and row 1 for states).
+   - A vehicle that moves (drives, rolls, roars past, crawls out): its wheels turn between the motion frames (the
+     spokes, the valve mark or the tread blocks sit somewhere else in each frame) and it changes place. Wheels that
+     sit identical while the car moves are SLIDING. A walker's feet change; a spinning thing (wheel in sand, fan,
+     propeller) changes.
+   - A pose the words or the plan name (kneels, sits, lies, crouches, climbs, pushes, holds X) is the pose on screen.
+     A figure standing or mid-stride where the plan says it kneels or sits is WRONG_POSE.
+   - A state the words describe (flat / squashed tires, buried in sand, stuck in a hole, wet, broken, open, empty)
+     reads in the frames without the caption. If you have to be told the tire is flat, it is MISSING (the state).
+   - Describe the main prop as you see it, without the caption ("a round black tire with a grey hub"), then compare
+     with what the words say it is.
+5. **Frame.** No single plain surface (wall, floor, sky) over ~40 % of the frame; a near, middle and far layer; a
    close-up has a blurred deep world behind the head, not a flat wall.
 
 ## Verdict: defects block, notes do not
@@ -46,7 +57,10 @@ A **defect** is a concrete fault a viewer would call broken or missing. Only the
 
 | kind | what it is |
 |---|---|
-| MISSING | something the plan row names (a character, the main prop, the place) is not in the frames where the line needs it |
+| MISSING | something the plan row names (a character, the main prop, the place) is not in the frames where the line needs it, or the state the words give it (flat, buried, in a hole, wet, broken) does not read without the caption |
+| WRONG_POSE | a figure's pose contradicts the words or the plan: standing or mid-stride where it kneels, sits or lies; arms empty where it holds something; facing away from what it works on |
+| SLIDING | a moving vehicle whose wheels do not turn across the motion frames, a walker whose feet do not move, a "spinning" thing that is still |
+| UNCLEAR | a shot whose subject cannot be told apart: two objects overlapping into one shape, a crossfade double image held over the line's key word, an extreme close-up that reads as an abstract shape (a grey disc) for most of the line |
 | NO_ACTION | the "What moves" action (or the action verb in the words) does not happen across the four frames |
 | FACE_CUT | a named character's face cut by the frame edge or by scenery |
 | UNDER_CAPTIONS | a named character's face under the caption text |
@@ -63,7 +77,7 @@ with the fix, and the builder answers each one. They do not block delivery.
 When unsure whether something is a defect, ask: "would a viewer see this as broken or missing, or only as less good?"
 Only the first is a defect. A defect must name the frames it is in.
 
-For each line id in your verdict file set `"plan"`, `"action"`, `"broken"` (each a short concrete answer, "none" only
+For each line id in your verdict file set `"plan"`, `"action"`, `"broken"`, `"motion"` (what turns or moves between the motion frames, and the main prop described without the caption) (each a short concrete answer, "none" only
 if you looked at every figure), `"defects"`: a list of `{"kind": <a kind above>, "frames": [1-4, ...], "what": <one
 sentence>}` (an empty list when there are none) and `"notes"` (taste and degree, with fixes). Set `"reviewer"` to the
 name you were given. Do not soften a defect into a note to be kind, and do not raise a note into a defect to be strict.

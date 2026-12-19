@@ -175,10 +175,21 @@ def _variants(text, cap=256):
     return set(clean)
 
 
+def _contractions(want):
+    """the wanted text, and the same text with its 's written out: the checker writes "the elevator's broken" as
+    "the elevator is broken". Only this way round: a script that says "is" must still be heard as "is"."""
+    t = want.replace("\u2019", "'")
+    spots = [m.start() for m in re.finditer(r"(?<=[A-Za-z])'s\b", t)]
+    out = [t] + [t[:i] + " is" + t[i + 2:] for i in spots]
+    for i in reversed(spots):
+        t = t[:i] + " is" + t[i + 2:]
+    return out + [t]
+
+
 def same_line(heard, *wants):
     """True when what the checker heard is one way of saying any of the wanted texts"""
     h = _variants(heard)
-    return any(h & _variants(w) for w in wants if w)
+    return any(h & _variants(v) for w in wants if w for v in _contractions(w))
 
 
 _ROW = re.compile(r"^(OK  |DIFF) (\S+) \| (.*?) \u2192 (.*?)(?:   \((.*)\))?$")

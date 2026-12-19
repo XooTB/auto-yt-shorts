@@ -199,8 +199,8 @@ export const actor = (out: Stage, cam: CamInfo, who: Who, x: number, y: number, 
     personSide(out, cam, who, x, y, z, { expr: a.expr, blink: a.blink, talk: a.talk, mode: sm, phase: a.phase, stride: mode === "walk" ? 0.75 : 1,
       stomp: mode === "walk" ? 0.8 : 1, prop: a.prop, reach: a.reach, point: a.point, breathe }, scale, left, shadow);
   } else {
-    // the front view has no kneel or run: kneel sits low, run strides
-    const fm: FrontOpts["mode"] = mode === "walk" ? "stroll" : mode === "run" ? "march" : mode === "kneel" ? "sit" : mode;
+    // the front view has no run (it strides); kneel has its own front pose (never the chair sit: that read as a stride)
+    const fm: FrontOpts["mode"] = mode === "walk" ? "stroll" : mode === "run" ? "march" : mode;
     const prop: Prop = a.prop ?? (a.reach !== undefined || a.point !== undefined ? ["give", "none", a.point !== undefined ? 1 : a.reach!] : null);
     person(out, cam, who, x, y, z, { expr: a.expr, blink: a.blink, talk: a.talk, mode: fm, phase: a.phase, prop, breathe,
       facing: view === "three" ? 1 : 0, look: view === "three" ? 1 : 0, headTilt: a.headTilt, tilt: a.tilt, cheer: a.cheer, wave: a.wave, grip: a.grip },
