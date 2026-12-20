@@ -676,7 +676,7 @@ export type Arms = [P2[], P2[]];
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
 export type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan"
   | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster"
-  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "gift" | "cloth" | "comb" | "phone" | "mop" | "box" | "briefcase" | "none";
+  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "gift" | "cloth" | "comb" | "phone" | "mop" | "box" | "briefcase" | "pen" | "passport" | "padlock" | "padlock2" | "padlock3" | "none";
 export type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];
 const GOLD = "#f6c531", GOLD_D = "#d99a1c";
 /** something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top */
@@ -872,6 +872,28 @@ export const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) 
       for (let i = 0; i < 8; i++) p.stroke([[x1 - 2 * u, y0 + 3 * u + i * 4.4 * u], [x0, y0 + 3 * u + i * 4.4 * u]], 2 * u);
       p.poly(rrect(x1 - 4 * u, y0, x1 + 3 * u, y1, 2.5 * u), "#e2557a", 1.8 * u); break;
     }
+    case "pen": { // a fat blue ballpoint gripped in the fist, tip down past the hand (jabbing, writing)
+      p.poly([[hx - 5 * u, hy + 10 * u], [hx + 5 * u, hy + 10 * u], [hx + 1 * u, hy + 30 * u], [hx - 1 * u, hy + 30 * u]], "#f4e6c8", 1.6 * u);
+      p.poly(rrect(hx - 6 * u, hy - 34 * u, hx + 6 * u, hy + 12 * u, 3 * u), "#2f6fd0", 2 * u);
+      p.poly(rrect(hx - 7 * u, hy - 40 * u, hx + 7 * u, hy - 24 * u, 3 * u), "#ffffff", 1.8 * u); p.stroke([[hx + 7 * u, hy - 36 * u], [hx + 9 * u, hy - 16 * u]], 2 * u, "#ffffff"); break;
+    }
+    case "padlock": case "padlock2": case "padlock3": { // a shiny combination lock held in the fist: silver shackle, body,
+      // three dark dials with a yellow digit mark each; the three variants are the dials turned (cycle them to spin)
+      const r = kind === "padlock" ? 0 : kind === "padlock2" ? 1 : 2;
+      p.arc(hx, hy - 30 * u, 9 * u, 12 * u, 180, 360, 4 * u, "#d7dee6");
+      p.poly(rrect(hx - 17 * u, hy - 31 * u, hx + 17 * u, hy - 2 * u, 4 * u), "#e6ecf2", 2.4 * u);
+      for (let k = 0; k < 3; k++) {
+        const x0 = hx - 13 * u + k * 9 * u, my = hy - 22 * u + (((r + k * 2) % 3) * 5) * u;
+        p.poly(rrect(x0, hy - 25 * u, x0 + 7 * u, hy - 9 * u, 1.5 * u), "#24202a", 1.2 * u);
+        p.stroke([[x0 + 1 * u, my], [x0 + 6 * u, my]], 1.8 * u, "#ffd23f");
+      }
+      break;
+    }
+    case "passport": { // a navy passport booklet with a gold crest, held up
+      p.poly(rrect(hx - 13 * u, hy - 38 * u, hx + 13 * u, hy + 2 * u, 2.5 * u), "#1f3a7a", 2 * u);
+      p.ell(hx, hy - 22 * u, 6 * u, 6 * u, "#e8b23c", 0); p.ell(hx, hy - 22 * u, 3.4 * u, 3.4 * u, "#1f3a7a", 0);
+      p.stroke([[hx - 6 * u, hy - 9 * u], [hx + 6 * u, hy - 9 * u]], 1.6 * u, "#e8b23c"); break;
+    }
     case "phone": { // a smartphone with a bright screen, held upright
       const a = rrect(hx - 11 * u, hy - 36 * u, hx + 11 * u, hy + 4 * u, 4 * u);
       p.poly(a, "#2c2a36", 2 * u); p.poly(rrect(hx - 8 * u, hy - 32 * u, hx + 8 * u, hy - 2 * u, 2 * u), "#9fe4ff", 0.8 * u);
@@ -937,6 +959,7 @@ const BUILD: Record<Build, { a: number; torso: number; legs: number; tw: number 
 export type FrontOpts = {
   phase?: number; expr?: Expr; mode?: "march" | "stroll" | "stand" | "sit" | "kneel" | "fall"; look?: number; blink?: boolean | number; lift?: number;
   prop?: Prop; tilt?: number; headTilt?: number; wave?: number; cheer?: number;
+  /** 0..1 looking down: the face slides down the head (the crown shows more, eyes drop under a brim) */ pitch?: number;
   /** both hands in front of the chest, 0 (together) .. 1 (wide apart): gripping or pulling one thing with both hands */
   grip?: number;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
@@ -1185,7 +1208,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   else if (o.beard) { const bp = ellPts(300 + 6 * u * facing, hc + 0.86 * H.b, 0.6 * H.a, 0.36 * H.b, 0, 360, 0, 28); p.poly(bp, o.beard, 3.4 * u); }
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
   const brim = !!o.hat && !["hair", "bun", "bob", "bonnet", "cap", "kufi", "wig", "curls", "pouf"].includes(o.hat);
-  faceFront(p, 300, hc, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", talk);
+  faceFront(p, 300, hc + Math.max(0, Math.min(1, opts.pitch ?? 0)) * 0.15 * W, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", talk);
   if (o.glasses) { // round spectacles around the eyes: rims, bridge, temples to the head's edge, a glint
     const fx = 300 + 7 * u * facing, ex = (FACE[expr].eye[0] === "shock" ? 12 : 13) * u, r = 10.5 * u;
     for (const sd of [-1, 1]) {
