@@ -100,7 +100,7 @@ else:
         said = lambda key: len(str(ans.get(key, "")).strip()) >= 20
         need = [f"{i}/dispute" for i in disputed if not said(f"{i}/dispute")] + [i for i in noted if not said(i)]
         if own:
-            fail(f"your own pass lists defects on {', '.join(own)}: fix them before the reviewers (the line is judged again when its frames change)")
+            fail(f"your own pass lists defects on {', '.join(own)}: fix them (in the first review before the reviewers start; the line is judged again when its frames change)")
         if agreed:
             fail("both reviewers found defects: " + "; ".join(f"{i}: " + ", ".join(sorted({d['kind'] for d in La[i]['defects'] + Lb[i]['defects']})) for i in agreed) + ": fix, rebuild, review the JUDGE lines again")
         if need:

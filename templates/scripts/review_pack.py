@@ -8,7 +8,7 @@ Writes out/<slug>/review/:
                 row 2 (MOTION): 3 frames 3 apart (0.1 s) at the line's middle, so what turns, rolls, walks or
                 flaps can be seen moving (stills of spread-out moments never show a wheel that does not turn)
   brief.md      per line: the words, the times, its script row and its shot-plan row (from SCRIPT.md), and whether
-                the line is to be judged this round or was already judged on the same frames
+                it is a JUDGE line (a reviewer has no verdict on it as it looks now) or carried (both judged this look)
   pack.json     the video (sha1, size), the review round, and per line its frames and its "rev": the round in which
                 the line last changed (frames, words, script or plan row). sigs.npz: small copies of the 7 frames.
   verdict_self.json  the builder's own pass with REVIEW.md, before the reviewers (SKILL.md step 9)
@@ -84,7 +84,7 @@ prev = json.load(open(pp)) if os.path.exists(pp) else None
 prev_sigs = dict(np.load(sp)) if prev and os.path.exists(sp) else {}
 if prev and prev.get("size") != size: prev_sigs = {}   # new size (the 2K final after the draft): every line is judged fresh
 
-new, sigs, judge, carried = {}, {}, [], []
+new, sigs, changed, carried = {}, {}, [], []
 rows = []
 for n, L in enumerate(lines, 1):
     ws = [w for w in words if w.get("line") == L["id"]]
@@ -110,11 +110,11 @@ for n, L in enumerate(lines, 1):
         print(f"  debug {L['id']}: per frame max diff {[int(x.max()) for x in dd]}, px > {NOISE}: {[int((x > NOISE).sum()) for x in dd]}")
     same = bool(P) and P.get("frames") == frames + motion and P.get("text") == text and same_look(sig, prev_sigs.get(L["id"]))
     new[L["id"]] = {"n": n, "frames": frames + motion, "text": text, "rev": P["rev"] if same else None}
-    (carried if same else judge).append(L["id"])
+    (carried if same else changed).append(L["id"])
     rows.append((n, L, s, e, frames, motion, img, sr, pr))
 
 last = (prev or {}).get("round", 0)
-rnd = last + 1 if (judge or not prev) else last
+rnd = last + 1 if (changed or not prev) else last
 for v in new.values():
     if v["rev"] is None: v["rev"] = rnd
 pack = {"video": video, "sha1": vsha, "size": size, "round": rnd, "lines": new}
@@ -125,22 +125,8 @@ if prev and rnd != last:
     for name in ("verdict_self.json", "verdict_a.json", "verdict_b.json", "answers.json", "pack.json", "brief.md"):
         if os.path.exists(os.path.join(out, name)): shutil.copy(os.path.join(out, name), arch)
 
-def rel(n): return f"line_{n:02d}.jpg"
-brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion).",
-         "Judge every line marked **JUDGE** with references/REVIEW.md. Plan columns below are what must be on screen.", "",
-         f"Review round {rnd}. **Judge these lines:** {', '.join(f'{i} ({rel(new[i]['n'])})' for i in judge) or 'none'}.",
-         f"Already judged on these same frames, words and plan row in an earlier round (leave them as they are): {', '.join(carried) or 'none'}.", ""]
-for n, L, s, e, frames, motion, img, sr, pr in rows:
-    tag = "**JUDGE**" if L["id"] in judge else f"carried (judged in round {new[L['id']]['rev']}): do not re-judge"
-    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`: {tag}", "",
-              f"- Words: {L['text']}" + (f"  (character line, speaker **{L['speaker']}**: on screen, mouth moving, front or three-quarter)" if L.get("speaker") else ""),
-              *(f"- {k}: {v}" for k, v in sr.items() if k not in ("#", "Line")),
-              *(f"- Plan, {k}: {v}" for k, v in pr.items() if k != "#"), ""]
-    if not pr: brief.append("- (no shot-plan row for this line in SCRIPT.md: judge from the words)\n")
-open(os.path.join(out, "brief.md"), "w").write("\n".join(brief))
-
 blank = lambda r: {"plan": "", "action": "", "broken": "", "motion": "", "defects": None, "notes": "", "rev": r}
-open_defects = []
+open_defects, forms = [], {}
 for name in ("verdict_self.json", "verdict_a.json", "verdict_b.json"):
     vp = os.path.join(out, name)
     old = json.load(open(vp)) if os.path.exists(vp) else {}
@@ -152,9 +138,28 @@ for name in ("verdict_self.json", "verdict_a.json", "verdict_b.json"):
         else: vl[i] = blank(v["rev"])
     who = old.get("reviewer", "") if any(x["defects"] is not None for x in vl.values()) else ""
     json.dump({"video": video, "sha1": vsha, "round": rnd, "reviewer": who, "lines": vl}, open(vp, "w"), indent=1)
+    forms[name] = vl
     if name != "verdict_self.json":
         for i in carried:
             if vl[i].get("defects"): open_defects.append((i, name[8], sorted({d.get("kind", "?") for d in vl[i]["defects"]})))
+# JUDGE: a line still missing a reviewer's verdict, whether it changed in this pack or in an earlier one that no
+# reviewer saw (a rebuild after your own pass). Your own pass covers the lines its own form has empty.
+judge = [i for i in new if forms["verdict_a.json"][i]["defects"] is None or forms["verdict_b.json"][i]["defects"] is None]
+self_open = [i for i in new if forms["verdict_self.json"][i]["defects"] is None]
+def rel(n): return f"line_{n:02d}.jpg"
+brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion).",
+         "Judge every line marked **JUDGE** with references/REVIEW.md. Plan columns below are what must be on screen.", "",
+         f"Review round {rnd}. **Judge these lines:** {', '.join(f'{i} ({rel(new[i]['n'])})' for i in judge) or 'none'}: the lines whose entry in your verdict file is empty.",
+         f"Already judged by both reviewers on these same frames, words and plan row (leave them as they are): {', '.join(i for i in new if i not in judge) or 'none'}.", ""]
+for n, L, s, e, frames, motion, img, sr, pr in rows:
+    tag = "**JUDGE**" if L["id"] in judge else f"carried (unchanged since round {new[L['id']]['rev']}, judged by both reviewers): do not re-judge"
+    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`: {tag}", "",
+              f"- Words: {L['text']}" + (f"  (character line, speaker **{L['speaker']}**: on screen, mouth moving, front or three-quarter)" if L.get("speaker") else ""),
+              *(f"- {k}: {v}" for k, v in sr.items() if k not in ("#", "Line")),
+              *(f"- Plan, {k}: {v}" for k, v in pr.items() if k != "#"), ""]
+    if not pr: brief.append("- (no shot-plan row for this line in SCRIPT.md: judge from the words)\n")
+open(os.path.join(out, "brief.md"), "w").write("\n".join(brief))
+
 ap = os.path.join(out, "answers.json")
 oa = json.load(open(ap)) if os.path.exists(ap) and prev else {}
 orevs = oa.get("revs", {})
@@ -165,13 +170,19 @@ np.savez_compressed(sp, **sigs)
 if os.path.exists(os.path.join(out, "verdict.json")): os.remove(os.path.join(out, "verdict.json"))   # the old single-reviewer form
 
 print(f"review pack, round {rnd}: {len(new)} lines -> {out}/ (brief.md, line_NN.jpg, verdict_self/a/b.json, answers.json).")
-print(f"  judge: {', '.join(judge) or 'none'}")
-print(f"  carried (same frames, words and plan row as round {last}): {', '.join(carried) or 'none'}")
+print(f"  changed since round {last}: {', '.join(changed) or 'none'}")
+print(f"  reviewers judge (no verdict yet on this look): {', '.join(judge) or 'none'}")
+print(f"  your own pass covers: {', '.join(self_open) or 'none'}")
 unanswered = [(i, k, kinds) for i, k, kinds in open_defects if f"{i}/dispute" not in keep]
 if unanswered:
     print("  WARN unchanged lines that still carry a reviewer's defect, neither fixed nor answered: " +
           "; ".join(f"{i} ({k.upper()}: {', '.join(kinds)})" for i, k, kinds in unanswered) +
           ". Every defect either reviewer lists gets fixed before the rebuild unless the frames show it is not one (then answer it).")
-if judge:
-    print("Next: your own pass on the JUDGE lines (verdict_self.json, REVIEW.md), fix what it finds; then two fresh reviewers in parallel on the JUDGE lines,")
-    print("      each with references/REVIEW.md and its own verdict file; then fix every defect either lists, or answer it in answers.json.")
+if judge or self_open:
+    first = not any(forms["verdict_self.json"][i]["defects"] is not None for i in new)   # your own pass has never run
+    if first:
+        print("Next (first review): your own pass on every line (verdict_self.json, REVIEW.md) and fix what it finds BEFORE the reviewers;")
+        print("      then two fresh reviewers in parallel on the JUDGE lines; then fix every defect either lists, or answer it in answers.json.")
+    else:
+        print("Next (verify): your own pass on its open lines AND two fresh reviewers on the JUDGE lines, all at once;")
+        print("      then fix every defect any of the three lists in one batch, or answer it in answers.json.")

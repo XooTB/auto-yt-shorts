@@ -9,10 +9,11 @@ time; row 2 (MOTION), three frames 0.1 s apart from the middle of the line. You 
 verdict file you were given (`verdict_a.json` or `verdict_b.json` in `out/<slug>/review/`) and do not open the other
 (nor `verdict_self.json`, the builder's own pass with this same brief).
 
-**Judge the lines brief.md marks JUDGE**, all of them: read each of their images yourself, one at a time, at full
-size. In the first round that is every line; after a rebuild it is only the lines whose frames, words or plan row
-changed. A line marked "carried" was already judged by two reviewers on identical frames: do not open its image and
-leave its entry in your verdict file exactly as it is (keep every line's `"rev"`).
+**Judge the lines brief.md marks JUDGE**: those whose entry in your verdict file is empty (`"defects": null`). Read
+each of their images yourself, one at a time, at full size. In the first round that is every line; after a rebuild
+it is the lines that changed since a reviewer last judged them. A line marked "carried" was already judged by both
+reviewers on identical frames: do not open its image. Leave every entry that is already filled exactly as it is
+(keep every line's `"rev"`).
 
 ## How this style draws things (judge against these, not against other cartoon styles)
 - **Front face**: eyes and mouth centred on the round head, for addressing the viewer.

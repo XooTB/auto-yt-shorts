@@ -119,9 +119,9 @@ nothing reaches them that the reviewers have not passed.
 - `SCALE=0.5 DRAFT=1 sh build.sh` (the framing gate must pass even though DRAFT lets it render), then read every QA
   contact sheet, then the **independent review** on the draft exactly as in step 10 (two fresh sub-agents A and B,
   `references/REVIEW.md`, `out/<slug>/review/`). The review runs as **find, fix once, verify**:
-  - **Your own pass first.** Before any reviewer starts, fill `verdict_self.json` yourself with REVIEW.md on the
-    JUDGE lines of the pack (set `"reviewer": "self"`), exactly as a reviewer would. Fix what it finds and rebuild:
-    the reviewers' first round is for what you could not see, not for what you could.
+  - **Your own pass first** (first review only). Before any reviewer starts, fill `verdict_self.json` yourself with
+    REVIEW.md on every line of the pack (set `"reviewer": "self"`), exactly as a reviewer would. Fix what it finds and
+    rebuild: the reviewers' first round is for what you could not see, not for what you could.
   - **Find:** two fresh reviewers on the JUDGE lines. **Fix every defect either of them lists** (not only the ones
     both list), all in one batch, unless the frames show it is not one: then answer it in answers.json
     (`"<line>/dispute"`). A defect only one reviewer saw and nobody fixed came back as a blocker 2-6 rounds later in
@@ -130,8 +130,11 @@ nothing reaches them that the reviewers have not passed.
     same defect failing twice on a line means the pose cannot be drawn: change the staging and its plan row (a
     three-quarter toward the thing, an insert, a step instead of a lean), do not try a third pose.
   - **Bring the plan rows up to date** with every staging change before the rebuild: reviewers judge against them.
-  - **Verify:** the rebuild makes a new pack; only the lines that changed are JUDGE lines. Two fresh reviewers judge
-    them (they read only those images). The pack keeps every other line's verdicts and answers.
+  - **Verify:** the rebuild makes a new pack. JUDGE lines are the lines a reviewer has no verdict on as they look
+    now (changed in this rebuild, or in an earlier one no reviewer saw); the pack keeps every other line's verdicts
+    and answers. From here on your own pass runs **at the same time** as two fresh reviewers on the JUDGE lines, not
+    before them (own-pass-first is for the first review only: after it, waiting costs a rebuild and finds nothing the
+    reviewers would not); then fix what any of the three lists in one batch, rebuild, verify again.
 - Gate: `sh deliver.sh --preview` prints `PREVIEW OK`. Then start Remotion Studio in the background (`npm run studio`)
   and stop. Give the user its URL, the script (SCRIPT.md), and anything you decided they may want to change (the
   character voice, a mishearing you kept).
