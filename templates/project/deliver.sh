@@ -60,46 +60,53 @@ talk = open(f"src/videos/{slug}/talk.ts").read() if os.path.exists(f"src/videos/
 if not spk: fail("no character line (lines.json speaker): every short has a snide remark")
 elif not all(i in talk for i in spk): fail("talk.ts lacks a mouth track for a character line: run voice/make_voice.py")
 else: ok(f"character line(s) {', '.join(spk)} with mouth tracks")
-# independent review: two fresh reviewers (references/REVIEW.md). A line blocks when BOTH list a defect on it; a line
-# only one of them faults (disputed) and every line with notes needs the builder's written answer in answers.json.
+# independent review: the builder's own pass, then two fresh reviewers (references/REVIEW.md), judged line by line: a
+# verdict on a line counts only if it was made on the line as it is now (pack.json "rev": the round the line last
+# changed). A line blocks when BOTH reviewers list a defect on it; a line only one of them faults (disputed) and every
+# line with notes needs the builder's written answer in answers.json; the builder's own pass must end with no defect.
 KINDS = {"MISSING", "NO_ACTION", "FACE_CUT", "UNDER_CAPTIONS", "FLOATING", "CLIPPING", "SPEAKER", "PROFILE", "UNREADABLE", "WRONG_POSE", "SLIDING", "UNCLEAR"}
 rd = f"out/{slug}/review"
-V = {}
-for k in ("a", "b"):
-    p = f"{rd}/verdict_{k}.json"
-    V[k] = json.load(open(p)) if os.path.exists(p) else None
-if not os.path.exists(output) or not all(V.values()): fail("no review: scripts/py scripts/review_pack.py, then two fresh reviewer sub-agents (verdict_a.json, verdict_b.json) with references/REVIEW.md")
+load = lambda p: json.load(open(p)) if os.path.exists(p) else None
+pack = load(f"{rd}/pack.json")
+V = {k: load(f"{rd}/verdict_{k}.json") for k in ("self", "a", "b")}
+if not os.path.exists(output) or not pack or not all(V.values()): fail("no review: scripts/py scripts/review_pack.py, then your own pass (verdict_self.json) and two fresh reviewer sub-agents (verdict_a.json, verdict_b.json) with references/REVIEW.md")
+elif pack.get("sha1") != sha1(output): fail("the review pack is of an older video: scripts/py scripts/review_pack.py (it keeps the verdicts of every line that did not change), then review the JUDGE lines")
 else:
-    vs = sha1(output); ids = [l["id"] for l in lines]
-    A = json.load(open(f"{rd}/answers.json")) if os.path.exists(f"{rd}/answers.json") else {}
-    ans = A.get("answers", {}) if A.get("sha1") == vs else {}
+    ids = [l["id"] for l in lines]; rev = {i: pack["lines"].get(i, {}).get("rev") for i in ids}
+    A = load(f"{rd}/answers.json") or {}
+    arev = A.get("revs", {})
+    ans = {k: t for k, t in A.get("answers", {}).items() if arev.get(k.split("/")[0]) == rev.get(k.split("/")[0])}
     probs = []
     for k, v in V.items():
-        L = v.get("lines", {})
-        if v.get("sha1") != vs: probs.append(f"verdict_{k} is of an older video: make a new pack and review again")
-        elif not v.get("reviewer"): probs.append(f"verdict_{k} has no reviewer: not done")
-        elif set(L) != set(ids): probs.append(f"verdict_{k} covers {len(L)} of {len(ids)} lines")
-        elif any(x.get("defects") is None for x in L.values()): probs.append(f"verdict_{k}: {sum(x.get('defects') is None for x in L.values())} line(s) not judged")
-        elif any(not str(x.get(q, "")).strip() for x in L.values() for q in ("plan", "action", "broken", "motion")): probs.append(f"verdict_{k}: empty plan / action / broken / motion answers")
+        L = v.get("lines", {}); who = "your own pass (verdict_self)" if k == "self" else f"verdict_{k}"
+        stale = [i for i in ids if i in L and L[i].get("rev") != rev[i]]
+        if set(L) != set(ids): probs.append(f"{who} covers {len(L)} of {len(ids)} lines: scripts/py scripts/review_pack.py")
+        elif stale: probs.append(f"{who} judged {', '.join(stale)} on an older look: scripts/py scripts/review_pack.py")
+        elif any(x.get("defects") is None for x in L.values()): probs.append(f"{who}: {', '.join(i for i in ids if L[i].get('defects') is None)} not judged (the JUDGE lines in brief.md)")
+        elif not v.get("reviewer"): probs.append(f"{who} has no reviewer: not done")
+        elif any(not str(x.get(q, "")).strip() for x in L.values() for q in ("plan", "action", "broken", "motion")): probs.append(f"{who}: empty plan / action / broken / motion answers")
         else:
             unknown = [d.get("kind") for x in L.values() for d in x["defects"] if d.get("kind") not in KINDS]
-            if unknown: probs.append(f"verdict_{k}: unknown defect kinds {unknown} (REVIEW.md lists the kinds)")
+            if unknown: probs.append(f"{who}: unknown defect kinds {unknown} (REVIEW.md lists the kinds)")
     if not probs and V["a"]["reviewer"] == V["b"]["reviewer"]: probs.append("both verdicts name the same reviewer: two independent reviewers are needed")
     if probs:
         for m in probs: fail(m)
     else:
-        La, Lb = V["a"]["lines"], V["b"]["lines"]
+        Ls, La, Lb = V["self"]["lines"], V["a"]["lines"], V["b"]["lines"]
+        own = [i for i in ids if Ls[i]["defects"]]
         agreed = [i for i in ids if La[i]["defects"] and Lb[i]["defects"]]
         disputed = [i for i in ids if bool(La[i]["defects"]) != bool(Lb[i]["defects"])]
         noted = [i for i in ids if str(La[i].get("notes", "")).strip() or str(Lb[i].get("notes", "")).strip()]
         said = lambda key: len(str(ans.get(key, "")).strip()) >= 20
         need = [f"{i}/dispute" for i in disputed if not said(f"{i}/dispute")] + [i for i in noted if not said(i)]
+        if own:
+            fail(f"your own pass lists defects on {', '.join(own)}: fix them before the reviewers (the line is judged again when its frames change)")
         if agreed:
-            fail("both reviewers found defects: " + "; ".join(f"{i}: " + ", ".join(sorted({d['kind'] for d in La[i]['defects'] + Lb[i]['defects']})) for i in agreed) + ": fix, rebuild, review again")
+            fail("both reviewers found defects: " + "; ".join(f"{i}: " + ", ".join(sorted({d['kind'] for d in La[i]['defects'] + Lb[i]['defects']})) for i in agreed) + ": fix, rebuild, review the JUDGE lines again")
         if need:
             fail(f"answers.json needs the builder's answer (20+ chars) for {', '.join(need)}: key \"<line>/dispute\" for a defect only one reviewer found (look at the frames: fix it, or say why it is not one), key \"<line>\" for the reviewers' notes")
-        if not agreed and not need:
-            ok(f"independent review: no defect both reviewers agree on ({len(disputed)} disputed, {len(noted)} noted line(s), all answered)")
+        if not own and not agreed and not need:
+            ok(f"independent review, round {pack.get('round')}: no defect both reviewers agree on ({len(disputed)} disputed, {len(noted)} noted line(s), all answered)")
 sh = os.path.join(skill, "learnings", "shorts.md")
 if preview == "1": pass
 elif not (os.path.exists(sh) and (title in open(sh).read() or slug in open(sh).read())): fail(f"learnings/shorts.md has no line for this short ({title}): SKILL.md step 11")

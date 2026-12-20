@@ -40,7 +40,7 @@ the whole file); the picture rules in full are in `references/PICTURE.md`; where
 | State | `node scripts/state_lint.mjs` | module-level variables in story files (they break the render, not the stills) |
 | Framing | `node scripts/framing.mjs` | the cast (`CAST`) or a shot's planned `subjects`: missing, cut, too close, in big profile, under the captions, idle, front-on; character lines; landmarks in haze; shot sizes off the plan. Extras are notes only |
 | Render match | in `sh build.sh` | the video not showing what fresh stills of the same frames show |
-| Review | two fresh sub-agents, each with `references/REVIEW.md`, on the draft (step 9) and again on the final (step 10) | a line where BOTH reviewers list a concrete defect (missing subject or state, no action, wrong pose, sliding wheels, unclear shot, cut face, floating, clipping, speaker, big profile, unreadable face); a disputed line or a note without the builder's written answer |
+| Review | your own pass, then two fresh sub-agents, each with `references/REVIEW.md`, on the draft (step 9) and again on the final (step 10), line by line: a line whose frames, words and plan row did not change keeps its verdicts | a line where BOTH reviewers list a concrete defect (missing subject or state, no action, wrong pose, sliding wheels, unclear shot, cut face, floating, clipping, speaker, big profile, unreadable face); a defect left in your own pass; a disputed line or a note without the builder's written answer |
 | Preview | `sh deliver.sh --preview` | the same, on the half-size draft: the user never sees a preview the reviewers have not passed |
 | Deliver | `sh deliver.sh` | any of the above out of date or failing, not 2K, no audio, no character line, no learnings line |
 
@@ -73,7 +73,8 @@ while the skill has uncommitted learnings or engine changes, or the last short's
 **2. Script, shot plan, music brief.** Read `references/SCRIPT_GUIDE.md` in full, then write SCRIPT.md from
 `starter/SCRIPT_template.md`: the script table (beat, mood, shot size per line, with the `[speaker]` line), the shot
 plan (one row per line, Picture rules 1-5, 7-8: name who is on screen, what they face, what moves on which word), the
-music brief (home sound, mood map, turns, theme). (PIPELINE.md step 2)
+music brief (home sound, mood map, turns, theme). (PIPELINE.md step 2) Plan only what the cards can draw: no back
+views, no head looking down, no lean (script_lint warns on them).
 - Gate: script_lint 0 FAIL, a reason under every WARN, the SCRIPT_GUIDE §10 checklist written out.
 - **Stop 1 of 2: the user approves the script, shot plan and music brief.** After their OK, straight through to step 9.
 
@@ -117,8 +118,20 @@ nothing reaches them that the reviewers have not passed.
   with the words. Fix what you find before rendering.
 - `SCALE=0.5 DRAFT=1 sh build.sh` (the framing gate must pass even though DRAFT lets it render), then read every QA
   contact sheet, then the **independent review** on the draft exactly as in step 10 (two fresh sub-agents A and B,
-  `references/REVIEW.md`, `out/<slug>/review/`). Agreed defects: fix at their step, rebuild the draft, review again.
-  Disputes and notes: answer in answers.json.
+  `references/REVIEW.md`, `out/<slug>/review/`). The review runs as **find, fix once, verify**:
+  - **Your own pass first.** Before any reviewer starts, fill `verdict_self.json` yourself with REVIEW.md on the
+    JUDGE lines of the pack (set `"reviewer": "self"`), exactly as a reviewer would. Fix what it finds and rebuild:
+    the reviewers' first round is for what you could not see, not for what you could.
+  - **Find:** two fresh reviewers on the JUDGE lines. **Fix every defect either of them lists** (not only the ones
+    both list), all in one batch, unless the frames show it is not one: then answer it in answers.json
+    (`"<line>/dispute"`). A defect only one reviewer saw and nobody fixed came back as a blocker 2-6 rounds later in
+    both Dec 2026 shorts. Cheap notes: fix them in the same batch.
+  - **Check each fix on stills before the rebuild**, against the defect it answers ("is the arm visible now?"). The
+    same defect failing twice on a line means the pose cannot be drawn: change the staging and its plan row (a
+    three-quarter toward the thing, an insert, a step instead of a lean), do not try a third pose.
+  - **Bring the plan rows up to date** with every staging change before the rebuild: reviewers judge against them.
+  - **Verify:** the rebuild makes a new pack; only the lines that changed are JUDGE lines. Two fresh reviewers judge
+    them (they read only those images). The pack keeps every other line's verdicts and answers.
 - Gate: `sh deliver.sh --preview` prints `PREVIEW OK`. Then start Remotion Studio in the background (`npm run studio`)
   and stop. Give the user its URL, the script (SCRIPT.md), and anything you decided they may want to change (the
   character voice, a mishearing you kept).
@@ -130,12 +143,12 @@ nothing reaches them that the reviewers have not passed.
   render, mux, QA, render match, review pack. It stops on any failing gate. (`SCALE=0.5 DRAFT=1 sh build.sh` for a
   look-only draft: never deliverable.)
 - Read every QA contact sheet (`out/<slug>/qa/`): frames of the real render.
-- **Independent review** (again, on the 2K final: verdicts name their video by sha1): start two fresh sub-agents in parallel (reviewer "A" fills `verdict_a.json`, "B"
+- **Independent review** (again, on the 2K final: a new size makes every line a JUDGE line, so it is a full review):
+  your own pass (`verdict_self.json`), then start two fresh sub-agents in parallel (reviewer "A" fills `verdict_a.json`, "B"
   `verdict_b.json`), each with `references/REVIEW.md` (this skill) and the pack folder `out/<slug>/review/` as its whole
   brief. They list **defects** (concrete faults, a fixed set of kinds) and **notes** (taste and degree). Never fill or
-  edit a verdict yourself.
-  - A defect both reviewers find on a line blocks: fix it at its step, rebuild, review again (verdicts name their
-    video by sha1).
+  edit a reviewer's verdict (`verdict_a.json`, `verdict_b.json`) yourself.
+  - A defect both reviewers find on a line blocks: fix it at its step, rebuild, review the JUDGE lines again.
   - A defect only one reviewer finds is disputed: look at the frames yourself; fix it, or write in `answers.json` why
     it is not a defect (key `"<line>/dispute"`).
   - Every note gets a written answer in `answers.json` (done, or why not). Fixing notes is your call; answering is not.

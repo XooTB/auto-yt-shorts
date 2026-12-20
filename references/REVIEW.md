@@ -5,8 +5,14 @@ job is to find what is wrong. A line passes only on concrete answers; "looks fin
 
 You get: `out/<slug>/review/brief.md` (per script line: the words, the beat, and the shot-plan row saying what must be
 on screen) and one image per line, `line_NN.jpg`: row 1, four frames of the video across that line, left to right in
-time; row 2 (MOTION), three frames 0.1 s apart from the middle of the line. Read every image yourself, one at a time, at full size. You are one of two independent reviewers: fill ONLY the
-verdict file you were given (`verdict_a.json` or `verdict_b.json` in `out/<slug>/review/`) and do not open the other.
+time; row 2 (MOTION), three frames 0.1 s apart from the middle of the line. You are one of two independent reviewers: fill ONLY the
+verdict file you were given (`verdict_a.json` or `verdict_b.json` in `out/<slug>/review/`) and do not open the other
+(nor `verdict_self.json`, the builder's own pass with this same brief).
+
+**Judge the lines brief.md marks JUDGE**, all of them: read each of their images yourself, one at a time, at full
+size. In the first round that is every line; after a rebuild it is only the lines whose frames, words or plan row
+changed. A line marked "carried" was already judged by two reviewers on identical frames: do not open its image and
+leave its entry in your verdict file exactly as it is (keep every line's `"rev"`).
 
 ## How this style draws things (judge against these, not against other cartoon styles)
 - **Front face**: eyes and mouth centred on the round head, for addressing the viewer.
@@ -82,4 +88,4 @@ if you looked at every figure), `"defects"`: a list of `{"kind": <a kind above>,
 sentence>}` (an empty list when there are none) and `"notes"` (taste and degree, with fixes). Set `"reviewer"` to the
 name you were given. Do not soften a defect into a note to be kind, and do not raise a note into a defect to be strict.
 
-Reply in at most 150 words: the defects per line (kind and one line each), then the number of lines with no defects.
+Reply in at most 150 words: the defects per line (kind and one line each), then the number of JUDGE lines with no defects.

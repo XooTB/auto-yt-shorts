@@ -33,4 +33,4 @@ node scripts/shots.mjs
 rm -rf "$TMPDIR"
 "$PY" scripts/review_pack.py
 echo "done: $PWD/$OUTPUT"
-echo "next: the independent review (two fresh sub-agents A and B, references/REVIEW.md, out/$SLUG/review/), answers.json, then sh deliver.sh"
+echo "next: your own pass (verdict_self.json), then the independent review of the JUDGE lines (two fresh sub-agents A and B, references/REVIEW.md, out/$SLUG/review/), answers.json, then sh deliver.sh"

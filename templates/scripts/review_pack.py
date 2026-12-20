@@ -1,20 +1,28 @@
-"""Review pack: what the independent reviewer judges, cut from the FINAL video (never from stills).
+"""Review pack: what the independent reviewers judge, cut from the FINAL video (never from stills).
 
 usage: scripts/py scripts/review_pack.py            (reads short.json; build.sh runs it, the draft build too)
+       REVIEW_DEBUG=1 scripts/py scripts/review_pack.py   also prints each line's pixel differences from the last pack
 Writes out/<slug>/review/:
   line_NN.jpg   one image per script line, 360 x 640 per frame so nothing is judged as a thumbnail:
                 row 1: 4 frames across the line (10 / 37 / 63 / 90 %);
                 row 2 (MOTION): 3 frames 3 apart (0.1 s) at the line's middle, so what turns, rolls, walks or
                 flaps can be seen moving (stills of spread-out moments never show a wheel that does not turn)
-  brief.md      per line: the words, the times, its script row and its shot-plan row (from SCRIPT.md)
-  verdict_a.json, verdict_b.json  the forms two independent reviewers fill (defects + notes per line), tied to the
-                video by its sha1
+  brief.md      per line: the words, the times, its script row and its shot-plan row (from SCRIPT.md), and whether
+                the line is to be judged this round or was already judged on the same frames
+  pack.json     the video (sha1, size), the review round, and per line its frames and its "rev": the round in which
+                the line last changed (frames, words, script or plan row). sigs.npz: small copies of the 7 frames.
+  verdict_self.json  the builder's own pass with REVIEW.md, before the reviewers (SKILL.md step 9)
+  verdict_a.json, verdict_b.json  the forms two independent reviewers fill (defects + notes per line)
   answers.json  the builder's written answers ({"answers": {...}}): key "<line>/dispute" for a line where one reviewer
                 lists a defect and the other none, key "<line>" for a line with notes
-The reviewers are two fresh sub-agents, each with references/REVIEW.md as its whole brief (SKILL.md step 10).
+  rounds/rN/    the verdicts and answers of each earlier round, kept for the record
+Line by line, not video by video: when a rebuild leaves a line's frames (within encoder noise), words and plan row
+as they were, its verdicts and answers carry over and nobody judges it again; a line that changed is blanked in every
+form and judged fresh. A new video size (the 2K final after the draft) changes every line: a full review.
 deliver.sh blocks a line when BOTH reviewers list a defect on it, and when a disputed line or a note has no answer.
 """
-import hashlib, json, os, re, subprocess, sys
+import hashlib, json, os, re, shutil, subprocess, sys
+import numpy as np
 from PIL import Image, ImageDraw
 
 W, H = 360, 640
@@ -58,9 +66,26 @@ md = open("SCRIPT.md").read() if os.path.exists("SCRIPT.md") else ""
 script = table(md, "| # | Beat")
 plan = table(md, "| # | Place")
 fps = fps_of(video)
-brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion).",
-         "Judge every line with references/REVIEW.md. Plan columns below are what must be on screen.", ""]
-verdict = {"video": video, "sha1": sha1(video), "reviewer": "", "lines": {}}
+# A line counts as unchanged when every one of its 7 frames matches the last pack's copy within encoder noise: on
+# 90 x 160 copies (each pixel the mean of a 4 x 4 block of the 360 x 640 grab) fewer than CHANGED_PX pixels differ by
+# more than NOISE in any channel. Calibrated on the starter (Dec 2026): see learnings/workflow.md.
+SIG_W, SIG_H, NOISE, CHANGED_PX = 90, 160, 16, 4
+def same_look(a, b):
+    if a is None or b is None or a.shape != b.shape: return False
+    d = np.abs(a.astype(np.int16) - b.astype(np.int16)).max(axis=-1)
+    return all(int((d[i] > NOISE).sum()) < CHANGED_PX for i in range(len(d)))
+
+vsha = sha1(video)
+probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of", "csv=p=0", video],
+                       capture_output=True, text=True, check=True).stdout.strip().split(",")
+size = [int(probe[0]), int(probe[1])]
+pp = os.path.join(out, "pack.json"); sp = os.path.join(out, "sigs.npz")
+prev = json.load(open(pp)) if os.path.exists(pp) else None
+prev_sigs = dict(np.load(sp)) if prev and os.path.exists(sp) else {}
+if prev and prev.get("size") != size: prev_sigs = {}   # new size (the 2K final after the draft): every line is judged fresh
+
+new, sigs, judge, carried = {}, {}, [], []
+rows = []
 for n, L in enumerate(lines, 1):
     ws = [w for w in words if w.get("line") == L["id"]]
     if not ws: print(f"no words for line {L['id']}"); continue
@@ -70,27 +95,83 @@ for n, L in enumerate(lines, 1):
     sheet = Image.new("RGB", (W * 4, 2 * H + 56), "black")
     d = ImageDraw.Draw(sheet)
     d.text((6, 6), f"line {n} ({L['id']}{', speaker ' + L['speaker'] if L.get('speaker') else ''})  {s:.2f}-{e:.2f} s  frames {frames}", fill="white")
-    for i, f in enumerate(frames): sheet.paste(grab(video, f), (i * W, 28))
+    grabs = []
+    for i, f in enumerate(frames): g = grab(video, f); grabs.append(g); sheet.paste(g, (i * W, 28))
     d.text((6, H + 34), f"MOTION: frames {motion} (0.1 s apart): wheels must turn, walkers' feet move, a moving thing changes place", fill="yellow")
-    for i, f in enumerate(motion): sheet.paste(grab(video, f), (i * W, H + 56))
+    for i, f in enumerate(motion): g = grab(video, f); grabs.append(g); sheet.paste(g, (i * W, H + 56))
     img = os.path.join(out, f"line_{n:02d}.jpg"); sheet.save(img, quality=88)
     sr, pr = script.get(n, {}), plan.get(n, {})
-    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`", "",
+    text = hashlib.sha1(json.dumps([L.get("text"), L.get("speaker"), sr, pr], sort_keys=True).encode()).hexdigest()
+    sig = np.stack([np.asarray(g.resize((SIG_W, SIG_H), Image.BOX)) for g in grabs])
+    sigs[L["id"]] = sig
+    P = (prev or {}).get("lines", {}).get(L["id"])
+    if os.environ.get("REVIEW_DEBUG") and prev_sigs.get(L["id"]) is not None and prev_sigs[L["id"]].shape == sig.shape:
+        dd = np.abs(sig.astype(np.int16) - prev_sigs[L["id"]].astype(np.int16)).max(axis=-1)
+        print(f"  debug {L['id']}: per frame max diff {[int(x.max()) for x in dd]}, px > {NOISE}: {[int((x > NOISE).sum()) for x in dd]}")
+    same = bool(P) and P.get("frames") == frames + motion and P.get("text") == text and same_look(sig, prev_sigs.get(L["id"]))
+    new[L["id"]] = {"n": n, "frames": frames + motion, "text": text, "rev": P["rev"] if same else None}
+    (carried if same else judge).append(L["id"])
+    rows.append((n, L, s, e, frames, motion, img, sr, pr))
+
+last = (prev or {}).get("round", 0)
+rnd = last + 1 if (judge or not prev) else last
+for v in new.values():
+    if v["rev"] is None: v["rev"] = rnd
+pack = {"video": video, "sha1": vsha, "size": size, "round": rnd, "lines": new}
+
+# keep the record of the round that just ended before its forms are carried over / blanked
+if prev and rnd != last:
+    arch = os.path.join(out, "rounds", f"r{last}"); os.makedirs(arch, exist_ok=True)
+    for name in ("verdict_self.json", "verdict_a.json", "verdict_b.json", "answers.json", "pack.json", "brief.md"):
+        if os.path.exists(os.path.join(out, name)): shutil.copy(os.path.join(out, name), arch)
+
+def rel(n): return f"line_{n:02d}.jpg"
+brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion).",
+         "Judge every line marked **JUDGE** with references/REVIEW.md. Plan columns below are what must be on screen.", "",
+         f"Review round {rnd}. **Judge these lines:** {', '.join(f'{i} ({rel(new[i]['n'])})' for i in judge) or 'none'}.",
+         f"Already judged on these same frames, words and plan row in an earlier round (leave them as they are): {', '.join(carried) or 'none'}.", ""]
+for n, L, s, e, frames, motion, img, sr, pr in rows:
+    tag = "**JUDGE**" if L["id"] in judge else f"carried (judged in round {new[L['id']]['rev']}): do not re-judge"
+    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`: {tag}", "",
               f"- Words: {L['text']}" + (f"  (character line, speaker **{L['speaker']}**: on screen, mouth moving, front or three-quarter)" if L.get("speaker") else ""),
               *(f"- {k}: {v}" for k, v in sr.items() if k not in ("#", "Line")),
               *(f"- Plan, {k}: {v}" for k, v in pr.items() if k != "#"), ""]
     if not pr: brief.append("- (no shot-plan row for this line in SCRIPT.md: judge from the words)\n")
-    verdict["lines"][L["id"]] = {"plan": "", "action": "", "broken": "", "motion": "", "defects": None, "notes": ""}
 open(os.path.join(out, "brief.md"), "w").write("\n".join(brief))
-for name in ("verdict_a.json", "verdict_b.json"):
+
+blank = lambda r: {"plan": "", "action": "", "broken": "", "motion": "", "defects": None, "notes": "", "rev": r}
+open_defects = []
+for name in ("verdict_self.json", "verdict_a.json", "verdict_b.json"):
     vp = os.path.join(out, name)
-    old = json.load(open(vp)) if os.path.exists(vp) else None
-    if old and old.get("sha1") == verdict["sha1"]: print(f"{name} already exists for this video: kept")
-    else: json.dump(verdict, open(vp, "w"), indent=1)
+    old = json.load(open(vp)) if os.path.exists(vp) else {}
+    ol = old.get("lines", {}) if prev else {}
+    vl = {}
+    for i, v in new.items():
+        o = ol.get(i)
+        if i in carried and o and o.get("rev") == v["rev"]: vl[i] = o
+        else: vl[i] = blank(v["rev"])
+    who = old.get("reviewer", "") if any(x["defects"] is not None for x in vl.values()) else ""
+    json.dump({"video": video, "sha1": vsha, "round": rnd, "reviewer": who, "lines": vl}, open(vp, "w"), indent=1)
+    if name != "verdict_self.json":
+        for i in carried:
+            if vl[i].get("defects"): open_defects.append((i, name[8], sorted({d.get("kind", "?") for d in vl[i]["defects"]})))
 ap = os.path.join(out, "answers.json")
-old = json.load(open(ap)) if os.path.exists(ap) else None
-if not (old and old.get("sha1") == verdict["sha1"]):
-    json.dump({"sha1": verdict["sha1"], "answers": {}}, open(ap, "w"), indent=1)
+oa = json.load(open(ap)) if os.path.exists(ap) and prev else {}
+orevs = oa.get("revs", {})
+keep = {k: t for k, t in oa.get("answers", {}).items() if k.split("/")[0] in carried and orevs.get(k.split("/")[0]) == new[k.split("/")[0]]["rev"]}
+json.dump({"sha1": vsha, "answers": keep, "revs": {i: v["rev"] for i, v in new.items()}}, open(ap, "w"), indent=1)
+json.dump(pack, open(pp, "w"), indent=1)
+np.savez_compressed(sp, **sigs)
 if os.path.exists(os.path.join(out, "verdict.json")): os.remove(os.path.join(out, "verdict.json"))   # the old single-reviewer form
-print(f"review pack: {len(verdict['lines'])} lines -> {out}/ (brief.md, line_NN.jpg, verdict_a.json, verdict_b.json, answers.json).")
-print("Next: two fresh reviewers in parallel, each with references/REVIEW.md and its own verdict file; then answer disputes and notes in answers.json.")
+
+print(f"review pack, round {rnd}: {len(new)} lines -> {out}/ (brief.md, line_NN.jpg, verdict_self/a/b.json, answers.json).")
+print(f"  judge: {', '.join(judge) or 'none'}")
+print(f"  carried (same frames, words and plan row as round {last}): {', '.join(carried) or 'none'}")
+unanswered = [(i, k, kinds) for i, k, kinds in open_defects if f"{i}/dispute" not in keep]
+if unanswered:
+    print("  WARN unchanged lines that still carry a reviewer's defect, neither fixed nor answered: " +
+          "; ".join(f"{i} ({k.upper()}: {', '.join(kinds)})" for i, k, kinds in unanswered) +
+          ". Every defect either reviewer lists gets fixed before the rebuild unless the frames show it is not one (then answer it).")
+if judge:
+    print("Next: your own pass on the JUDGE lines (verdict_self.json, REVIEW.md), fix what it finds; then two fresh reviewers in parallel on the JUDGE lines,")
+    print("      each with references/REVIEW.md and its own verdict file; then fix every defect either lists, or answer it in answers.json.")

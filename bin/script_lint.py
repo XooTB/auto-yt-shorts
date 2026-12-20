@@ -16,6 +16,10 @@ CONNECT = ("so", "but", "then", "and", "because", "until", "while", "now", "stil
 BANNED = [r"\bluckily\b", r"\bunluckily\b", r"\bto this day\b", r"\bhow did we get here\b", r"\bthe moral\b",
           r"\blesson learned\b", r"\bfun fact\b", r"\bin conclusion\b", r"\blike and subscribe\b"]
 
+CANT_DRAW = re.compile(r"(?<!out )(?:seen |shot |viewed )?from behind(?! (?:his|her|their|the|a) (?:desk|counter|wall|door|tree|car|bush))|"
+                       r"backs? to (?:us|the (?:camera|lens|viewer))|back view|looks? down|looking down|"
+                       r"leans? (?:in|forward|over)|leaning (?:in|forward|over)|tilts? (?:his|her|their) head", re.I)
+
 
 def read_script(path, text_mode):
     raw = open(path, encoding="utf-8").read()
@@ -188,6 +192,19 @@ def main():
             check(len(hits) < 3, "FAIL", msg + " (rewrite in your own words)")
             check(len(hits) >= 3, "WARN", msg + " (fine if it is a common phrase, else rewrite)")
 
+    # shot plan rows that ask for a pose the engine cannot draw: each one cost 4-6 review rounds (Dec 2026: dented-ball
+    # "seen from behind", zipper "leans in" / "looks down"), because no fix can make the pose appear
+    if not text_mode:
+        raw = open(paths[0], encoding="utf-8").read()
+        at = raw.find("| # | Place")
+        for row in (raw[at:].splitlines() if at >= 0 else []):
+            if not row.startswith("|"): break
+            cells = [c.strip() for c in row.strip().strip("|").split("|")]
+            if not cells or not cells[0].isdigit(): continue
+            for m in CANT_DRAW.finditer(row):
+                check(False, "WARN", f"shot plan row {cells[0]} asks for \"{m.group(0)}\": the cards have no back view (facing away draws a "
+                      "side view), no head that looks down and no lean. Stage it so it reads: a three-quarter toward the thing, a cut "
+                      "to an insert of what they look at, people stepping in instead of leaning (or write why it is fine)")
     print("\n".join("  " + i for i in info))
     for f in fails:
         print("FAIL", f)
