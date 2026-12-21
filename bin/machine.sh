@@ -42,7 +42,7 @@ if [ "${1:-}" = "--test" ]; then
   if [ -n "$f" ]; then
     mkdir -p "$P/out/$f"
     if (cd "$P" && node scripts/stills.mjs "out/$f/gltest_" 30 0.5 >/dev/null 2>&1); then
-      m=$("$PY" -c "from PIL import Image, ImageStat; s = ImageStat.Stat(Image.open('$P/out/$f/gltest_30.jpg').convert('L')); print(round(s.mean[0]), round(s.stddev[0]))" 2>/dev/null)
+      m=$("$PY" -c "import sys; from PIL import Image, ImageStat; s = ImageStat.Stat(Image.open(sys.argv[1]).convert('L')); print(round(s.mean[0]), round(s.stddev[0]))" "$P/out/$f/gltest_30.jpg" 2>/dev/null)
       set -- $m
       if [ -n "${2:-}" ] && [ "$2" -gt 12 ]; then pass "GL $GL renders (frame 30 mean ${1}, contrast ${2}): $P/out/$f/gltest_30.jpg"
       else fail "GL $GL gave a flat frame (mean ${1:-?}, contrast ${2:-?}): try GL=angle, egl or swangle in $MACHINE_ENV"; fi
