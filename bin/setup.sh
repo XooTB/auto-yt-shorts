@@ -61,6 +61,7 @@ set_conf() {
     index($0, k "=") == 1 { if (!done) print k "=" v; done = 1; next }
     { print }
     END { if (!done) print k "=" v }' "$MACHINE_ENV" > "$tmp" && mv "$tmp" "$MACHINE_ENV"
+  eval "$1=\$2"; export "$1"   # this run and what it starts (machine.sh) see the new value: the environment wins over the file
 }
 
 # ---- preflight: the tool checklist (INSTALL.md, step 1). Nothing here installs: each miss names the INSTALL.md
