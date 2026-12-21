@@ -20,10 +20,10 @@ Copy this file into the project's voice/ folder, next to lines.json:
          else CHAR_VOICE; give every speaker its own. Its mouth moves while it talks (talk.ts, below).
   gain   dB added to this line after the level match (rarely needed)
 
-What it does, with the Lemo-Opuscar library's voice tools (default ~/lemo-opuscar, or LEMO_OPUSCAR_HOME; install its
-voice tier with `sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice`, and run this with the library's venv Python):
-  1. core/tts/tts.py       one WAV per line in raw/ (Kokoro, offline)
-  2. core/tts/asr_check.py every line is transcribed and compared with the script. A line that differs stops the
+What it does, with the voice tools next to it (the skill's `sh bin/setup.sh` installs their packages and the Kokoro
+model; run this with scripts/py):
+  1. voice/tts.py          one WAV per line in raw/ (Kokoro, offline)
+  2. voice/asr_check.py    every line is transcribed and compared with the script. A line that differs stops the
                            run: fix it ("say", a comma, another speed, or "asr" if the line sounds right), run again.
                            Kokoro says the same text the same way every time, so only a change gives a new take.
                            The checker can be wrong too (homophones, a swallowed consonant): always listen first.
@@ -79,7 +79,6 @@ RECHECK_MODELS = [("large-v3-turbo", "models--mobiuslabsgmbh--faster-whisper-lar
 SR = 48000
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIB = os.path.expanduser(os.environ.get("LEMO_OPUSCAR_HOME") or "~/lemo-opuscar")
 RAW = os.path.join(HERE, "raw")
 
 
@@ -89,10 +88,10 @@ def die(msg, code=1):
 
 
 def tool(name):
-    p = os.path.join(LIB, "core", "tts", name)
+    p = os.path.join(HERE, name)
     if not os.path.exists(p):
-        die(f"{p} not found. This script uses the Lemo-Opuscar library's voice tools: install the library, then its voice "
-            f"tier (sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice), or point LEMO_OPUSCAR_HOME at it.", 2)
+        die(f"{p} not found: this project is missing the voice tools (voice/tts.py, voice/asr_check.py). Copy them from "
+            f"the skill's templates/voice/.", 2)
     return p
 
 
@@ -573,7 +572,7 @@ def recorded(path):
     try:
         from faster_whisper import WhisperModel
     except ImportError:
-        die("faster-whisper is missing: run this with the Lemo-Opuscar library's venv Python (voice tier installed)", 2)
+        die("faster-whisper is missing: run this with scripts/py (the skill's venv: sh bin/setup.sh deps)", 2)
     a, sr = sf.read(path, dtype="float32")
     if a.ndim > 1:
         a = a.mean(1)

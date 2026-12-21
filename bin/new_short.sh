@@ -12,8 +12,8 @@
 #   short.json  package.json  tsconfig.json  build.sh  SCRIPT.md  src/index.ts  src/Root.tsx
 #   src/videos/<slug>/engine/   ENGINE: the look (world, ink, lens, grade, characters, stage helpers, timeline machinery)
 #   src/videos/<slug>/*.ts      STORY:  story.ts (shots, words, cameras, lens), sets.ts, scenes.ts, roles.ts
-#   audio/   engine: dsp, instruments, sampled, sfx_gen, band, foley, mixdown   story: score.py, fx.py
-#   voice/   make_voice.py + lines.json      scripts/  stills, shots, QA, sheets
+#   audio/   engine: dsp, instruments, sampled, sfx_gen, band, foley, mixdown, vendor/ (sampler, pluck)   story: score.py, fx.py
+#   voice/   make_voice.py, tts.py, asr_check.py + lines.json      scripts/  stills, shots, QA, sheets
 set -e
 EXAMPLE=0; [ "${1:-}" = "--example" ] && { EXAMPLE=1; shift; }
 [ $# -ge 4 ] || { sed -n 2,10p "$0"; exit 1; }
@@ -45,8 +45,8 @@ cp "$T"/project/package.json "$T"/project/package-lock.json "$T"/project/tsconfi
 cp "$T"/project/src/index.ts "$T"/project/src/Root.tsx "$T"/project/src/Sheet.tsx "$DIR/src/"
 cp "$T"/engine/* "$DIR/src/videos/$SLUG/engine/"
 cp "$T"/story/*.ts "$DIR/src/videos/$SLUG/"
-cp "$T"/audio/*.py "$DIR/audio/"
-cp "$T"/voice/make_voice.py "$DIR/voice/"; cp "$T"/voice/lines_example.json "$DIR/voice/lines.json"
+cp "$T"/audio/*.py "$DIR/audio/"; mkdir -p "$DIR/audio/vendor"; cp "$T"/audio/vendor/*.py "$T"/audio/vendor/LICENSE "$DIR/audio/vendor/"
+cp "$T"/voice/make_voice.py "$T"/voice/tts.py "$T"/voice/asr_check.py "$DIR/voice/"; cp "$T"/voice/lines_example.json "$DIR/voice/lines.json"
 cp "$T"/scripts/* "$DIR/scripts/"; chmod +x "$DIR/scripts/py"
 if [ $EXAMPLE = 1 ]; then cp "$T"/story/SCRIPT_starter.md "$DIR/SCRIPT.md"; else cp "$T"/SCRIPT_example.md "$DIR/SCRIPT.md"; fi
 if [ $EXAMPLE = 0 ]; then

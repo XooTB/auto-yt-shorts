@@ -73,12 +73,9 @@ def versions():
     v = {}
     try:
         import importlib.metadata as md
-        for p in ("numpy", "scipy", "pillow", "kokoro-onnx", "faster-whisper", "onnxruntime"):
+        for p in ("numpy", "scipy", "pillow", "soundfile", "soxr", "kokoro-onnx", "faster-whisper", "onnxruntime"):
             try: v[p] = md.version(p)
             except Exception: pass
-    except Exception: pass
-    lib = os.environ.get("LEMO_OPUSCAR_HOME", "")
-    try: v["lemo-opuscar"] = subprocess.run(["git", "-C", lib, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     except Exception: pass
     return v
 

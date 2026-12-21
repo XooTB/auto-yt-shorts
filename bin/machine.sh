@@ -12,23 +12,24 @@ ok=0; bad=0
 pass() { printf '  ok    %s\n' "$1"; ok=$((ok + 1)); }
 fail() { printf '  FIX   %s\n' "$1"; bad=$((bad + 1)); }
 echo "config: $MACHINE_ENV"
-echo "  LEMO_OPUSCAR_HOME=$LEMO_OPUSCAR_HOME  PY=$PY  GL=$GL  WORKERS=$WORKERS  REMOTION_TMP=${REMOTION_TMP:-<project>/out/remotion-tmp}  WHISPER_MODEL=$WHISPER_MODEL  NODE_MODULES_FROM=${NODE_MODULES_FROM:-<none>}"
+echo "  SHORTS_DATA=$SHORTS_DATA  PY=$PY  GL=$GL  WORKERS=$WORKERS  REMOTION_TMP=${REMOTION_TMP:-<project>/out/remotion-tmp}  WHISPER_MODEL=$WHISPER_MODEL  NODE_MODULES_FROM=${NODE_MODULES_FROM:-<none>}"
 echo "checks:"
 if command -v node >/dev/null; then
-  v=$(node -p 'process.versions.node.split(".")[0]'); [ "$v" -ge 18 ] && pass "node $(node --version)" || fail "node $(node --version): need 18 or newer"
-else fail "node: not found (install Node 18+)"; fi
+  v=$(node -p 'process.versions.node.split(".")[0]'); if [ "$v" = 24 ]; then pass "node $(node --version)"; elif [ "$v" -ge 18 ]; then pass "node $(node --version) (works; the skill is tested on 24: sh bin/setup.sh preflight)"; else fail "node $(node --version): need Node 24 (sh bin/setup.sh preflight)"; fi
+else fail "node: not found (Node 24: sh bin/setup.sh preflight)"; fi
 command -v npx >/dev/null && pass "npx" || fail "npx: not found"
 command -v ffmpeg >/dev/null && pass "ffmpeg" || fail "ffmpeg: not found (needed to mux and for QA)"
-if "$PY" -c "import numpy, scipy, PIL" 2>/dev/null; then pass "python $PY: numpy, scipy, PIL"
-else fail "python $PY: missing numpy / scipy / PIL (set PY to the Lemo-Opuscar venv Python)"; fi
-"$PY" -c "import kokoro_onnx" 2>/dev/null && pass "kokoro-onnx (voice)" || fail "kokoro-onnx missing: in $LEMO_OPUSCAR_HOME run 'sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice' (~0.55 GB, ask the user first)"
-"$PY" -c "import faster_whisper" 2>/dev/null && pass "faster-whisper (speech check)" || fail "faster-whisper missing (same voice tier install)"
-[ -f "$LEMO_OPUSCAR_HOME/core/tts/kokoro-v1.0.onnx" ] && pass "Kokoro model" || fail "Kokoro model missing: $LEMO_OPUSCAR_HOME/core/tts/kokoro-v1.0.onnx (voice tier install)"
-for p in vsco2ce vcsl; do
-  [ -d "$LEMO_OPUSCAR_HOME/core/audio/instruments/$p" ] && pass "sample pack $p" || fail "sample pack $p missing: in $LEMO_OPUSCAR_HOME run 'sh tools/fetch.sh instruments $p' (ask the user first; the band falls back to synthesis)"
-done
+command -v ffprobe >/dev/null && pass "ffprobe" || fail "ffprobe: not found (comes with ffmpeg; needed for QA and deliver.sh)"
+grep -q '^LEMO_OPUSCAR_HOME=' "$MACHINE_ENV" 2>/dev/null && fail "the config still names the Lemo-Opuscar library: the skill no longer uses it; run sh bin/setup.sh deps (it rewrites PY and SHORTS_DATA)"
+if "$PY" -c "import numpy, scipy, PIL, soundfile, soxr" 2>/dev/null; then pass "python $PY: numpy, scipy, PIL, soundfile, soxr"
+else fail "python $PY: missing packages: sh bin/setup.sh deps"; fi
+"$PY" -c "import kokoro_onnx" 2>/dev/null && pass "kokoro-onnx (voice)" || fail "kokoro-onnx missing: sh bin/setup.sh deps"
+"$PY" -c "import faster_whisper" 2>/dev/null && pass "faster-whisper (speech check)" || fail "faster-whisper missing: sh bin/setup.sh deps"
+"$PY" -c "import numba" 2>/dev/null && pass "numba (modelled strings)" || fail "numba missing: sh bin/setup.sh deps"
+[ -f "$SHORTS_DATA/kokoro/kokoro-v1.0.onnx" ] && [ -f "$SHORTS_DATA/kokoro/voices-v1.0.bin" ] && pass "Kokoro model" || fail "Kokoro model missing in $SHORTS_DATA/kokoro: sh bin/setup.sh voice (350 MB, ask the user first)"
+[ -f "$SHORTS_DATA/instruments/.installed" ] && pass "sample libraries vsco2ce, vcsl" || fail "sample libraries missing in $SHORTS_DATA/instruments: sh bin/setup.sh samples (695 MB, ask the user first; without them the band falls back to synthesis and sounds different)"
 hub=${HF_HOME:-$HOME/.cache/huggingface}/hub
-[ -d "$hub/models--Systran--faster-whisper-$WHISPER_MODEL" ] && pass "whisper $WHISPER_MODEL cached" || fail "whisper $WHISPER_MODEL not cached: the first voice check downloads it (base.en ~140 MB, small.en ~480 MB)"
+[ -d "$hub/models--Systran--faster-whisper-$WHISPER_MODEL" ] && pass "whisper $WHISPER_MODEL cached" || fail "whisper $WHISPER_MODEL not cached: sh bin/setup.sh whisper (small.en, 480 MB)"
 t=${REMOTION_TMP:-$HOME}
 free=$(df -Pk "$t" 2>/dev/null | awk 'NR==2 {print int($4 / 1048576)}')
 [ -n "$free" ] && { [ "$free" -ge 20 ] && pass "temp drive: $free GB free" || fail "temp drive: only $free GB free at $t (bundles need ~2 GB each; set REMOTION_TMP to a bigger drive)"; }

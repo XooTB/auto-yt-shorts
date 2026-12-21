@@ -292,8 +292,8 @@ said as a plain detail, never flagged ("remember this").
 - **Corpus recipe (re-study the channel or study a new one):** `yt-dlp` only the channel's **story shorts** (joke/movie
   clips out) with `--write-info-json`, filenames keyed by `view_count` (see `references/reports/scripts.md` for the
   fields to keep: views, likes, duration, words/s). When YouTube 429s subtitle downloads (`--write-subs`), do not retry
-  them: transcribe the downloaded **audio** instead (faster-whisper `large-v3-turbo`; on the study machine via
-  `/home/xoot/lemo-opuscar/.venv/bin/python`), and before any stats cut whisper's mid-roll ad reads and sign-offs at the
+  them: transcribe the downloaded **audio** instead (faster-whisper `large-v3-turbo`; on the study machine with
+  the skill's Python, `scripts/py`), and before any stats cut whisper's mid-roll ad reads and sign-offs at the
   **last** occurrence of each CTA phrase (an early cut loses the story to the ad that follows it).
 - **Calibrating `bin/script_lint.py` (or any style linter):** set FAIL outside the corpus's ~90th percentile and WARN
   outside the interquartile band, from measured percentiles, not by eye — thresholds picked by feel either reject real

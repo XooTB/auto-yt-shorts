@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run a Python helper with this machine's Python (the Lemo-Opuscar venv: numpy, scipy, PIL, Kokoro, faster-whisper)
+# Run a Python helper with this machine's Python (the skill's venv from bin/setup.sh: numpy, scipy, PIL, Kokoro, faster-whisper)
 # and its settings:  scripts/py audio/mixdown.py   scripts/py voice/make_voice.py   scripts/py scripts/short_qa.py ...
 . "$(dirname "$0")/machine.sh"
 exec "$PY" "$@"

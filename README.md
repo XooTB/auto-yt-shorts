@@ -10,6 +10,7 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 | Path | What it is |
 |---|---|
 | `SKILL.md` | The skill: the full pipeline, every rule, every fix, and the final look values |
+| `bin/setup.sh` | Installs the Python venv, voice model, sample libraries and speech model (`bin/assets.json`, `requirements.lock`) |
 | `bin/machine.sh` | Writes and checks this machine's settings (`~/.config/cartoon-3d-shorts/machine.env`) |
 | `bin/style_check.sh` | Style lock: rebuilds the cake example and compares frames and sound with `style-lock/` |
 | `bin/sync.sh` | Pull / push the skill between machines (learnings merge by themselves) |
@@ -18,8 +19,8 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 | `bin/new_short.sh` | Makes a new short's project: its own copy of the engine plus a small example story to replace |
 | `templates/engine/` | The engine (the look): world, characters, ink, lens blur, grade, lights, stage helpers, timeline machinery |
 | `templates/story/` | A small working example story (3 shots, 1 set, 2 characters): story.ts, sets.ts, scenes.ts, roles.ts |
-| `templates/audio/` | The sound engine (sampled band, SFX helpers, the mix with voice compression, ducking and loudness) plus example score.py / fx.py |
-| `templates/voice/` | The narration script: one take per line, a speech check against the script, `voice.wav` and word timings |
+| `templates/audio/` | The sound engine (sampled band, SFX helpers, the mix with voice compression, ducking and loudness) plus example score.py / fx.py; `vendor/` holds the sampler and modelled strings (MIT, from Lemo-Opuscar) |
+| `templates/voice/` | The narration script: one take per line (Kokoro, `tts.py`), a speech check against the script (`asr_check.py`), `voice.wav` and word timings |
 | `templates/project/` | package.json, Root.tsx, `short.json` and `build.sh` (voice, mix, 2K render, mux and QA in one command) |
 | `templates/scripts/` | Stills, shots.json for QA, side-by-side sheets and frame-by-frame QA helpers |
 | `examples/cake/` | The full story files of "Let Them Eat Brioche" (61 s) on this engine |
@@ -31,10 +32,11 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 | `references/sheets/` | 20 contact sheets, one per reference short, 60 frames each (1,200 frames) |
 
 ## Install
-1. Copy this folder to `~/.claude/skills/cartoon-3d-short/` (clone it there, or download the ZIP).
-2. You need [Remotion](https://www.remotion.dev/) with `@remotion/three`, plus Node, Python 3 and ffmpeg.
-3. Run `sh bin/machine.sh`: it writes this machine's settings and lists anything missing.
-4. For the voice and the sampled band, install the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library with its voice tier and the `vsco2ce` and `vcsl` sample packs (see `references/machines.md`). Without it the band is synthesized and you bring your own voice recording.
+Tell Claude: *"Install the skill in this repo, following INSTALL.md."* [`INSTALL.md`](INSTALL.md) is written for the agent doing the install:
+1. Clone this repo to `~/.claude/skills/cartoon-3d-short/`.
+2. `sh bin/setup.sh preflight` checks the system tools (Node 24, ffmpeg with ffprobe, git, curl, uv or Python 3.11-3.13, the headless-Chrome libraries, disk) and prints the install command for each one missing.
+3. `sh bin/setup.sh all` installs, outside this folder (in `~/.local/share/cartoon-3d-shorts/`), the pinned Python packages, the Kokoro voice model, the sampled band (VSCO 2 CE + VCSL, CC0), the speech-check model and one shared copy of the pinned npm packages with Remotion's browser, about 2.7 GB of downloads, then runs `sh bin/machine.sh` to check everything.
+4. `sh bin/style_check.sh` proves this machine makes the same look and sound.
 5. In Claude Code, say: *"Use the cartoon short skill and make a short about …"*.
 
 Claude then follows `SKILL.md`: topic and facts, then script, then the voice (generated and checked line by line), then the shot plan in `story.ts`, then stills, then renders. Agents check your frames against the reports and the frames, and you get the final 2K render and sound mix.

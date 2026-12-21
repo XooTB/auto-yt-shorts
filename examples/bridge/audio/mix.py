@@ -1,6 +1,6 @@
 # Final mix of "The Bridge That Fell for a Song": the voice (light compression, nothing else) + original march score
 # (sampled band, ducked under speech, per-section level automation relative to the voice) + synthesized SFX stem.
-# Run it with the Lemo-Opuscar library's venv Python (the sampled band needs it). Master gain to -15 LUFS integrated,
+# Run it with the skill's Python, scripts/py (the sampled band needs it). Master gain to -15 LUFS integrated,
 # own 4x-oversampled look-ahead limiter for <= -1 dBTP, exactly 67.500 s / 48 kHz / stereo / 24-bit.
 # Writes mix.wav + stem_voice/music/sfx.wav (at mix gain, pre-limiter), cues.md (every SFX event, music map,
 # loudness report). Rendered stems are cached in _cache/ so a crash never costs a full re-render.

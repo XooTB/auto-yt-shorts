@@ -1,13 +1,12 @@
 # The band's instruments, played from real recordings where a sample exists.
 # Same calls as instruments.py (brass, glock, vibes, fife, snare, cymbal, timpani, triangle, pluck ...), so a score
 # only changes its import:  import sampled as I
-# The notes come from the Lemo-Opuscar library's sampler (core/audio/sampler.py: VSCO 2 CE and VCSL recordings,
-# both CC0). Sounds with no sample stay synthesized: the human whistle, music box, pad and brushes.
+# The notes come from the sampler in vendor/sampler.py (VSCO 2 CE and VCSL recordings, both CC0). Sounds with no
+# sample stay synthesized: the human whistle, music box, pad and brushes.
 #
-# Needs the library (default ~/lemo-opuscar, or LEMO_OPUSCAR_HOME) with its `vsco2ce` and `vcsl` sample packs, and
-# its venv Python (soundfile, soxr). Nothing is downloaded from here. If the library or a pack is missing, the whole
+# Needs the sample libraries `vsco2ce` and `vcsl` in the skill's data folder (sh bin/setup.sh samples) and the
+# machine's Python (scripts/py: soundfile, soxr). Nothing is downloaded from here. If a library is missing, the whole
 # band falls back to instruments.py and says so once - so the level balance inside a track never mixes the two.
-# Missing a pack? From the library root:  sh tools/fetch.sh instruments vsco2ce   (or vcsl)
 # BAND=synth in the environment forces the synthesized band (to compare the two).
 #
 # Two things keep a score written for the synthesized band valid:
@@ -26,7 +25,6 @@ import numpy as np
 import instruments as SY
 from dsp import SR, TAU
 
-LIB = os.path.expanduser(os.environ.get("LEMO_OPUSCAR_HOME") or "~/lemo-opuscar")
 PACKS = ("vsco2ce", "vcsl")
 USED = []                          # sampler instrument names played so far (for the credits)
 
@@ -46,15 +44,10 @@ whistle, musicbox, pad, brush, snare_roll = SY.whistle, SY.musicbox, SY.pad, SY.
 def _load():
     if os.environ.get("BAND") == "synth":
         return None, "BAND=synth"
-    if not os.path.isdir(os.path.join(LIB, "core", "audio")):
-        return None, f"the Lemo-Opuscar library is not at {LIB}"
-    os.environ["LEMO_FETCH"] = "0"               # never download from inside a render
-    if LIB not in sys.path:
-        sys.path.append(LIB)                     # appended, and imported as a package: its own sfx.py must not shadow ours
     try:
-        from core.audio import sampler
-        sampler.ensure(ALL, fetch=False)
-    except Exception as e:  # noqa: a missing package (soundfile, soxr) or a missing sample pack
+        from vendor import sampler
+        sampler.ensure(ALL)
+    except Exception as e:  # noqa: a missing package (soundfile, soxr) or a missing sample library
         return None, str(e)
     return sampler, ""
 
@@ -236,9 +229,9 @@ def pluck(f, vel=0.7, r=None, dur=0.9, bright=0.5, pos=0.17):
 
 # ================================================================ beyond the march band
 # More of the installed vsco2ce + vcsl packs (all CC0), so a score can be a waltz, a reel, a swing, a tango, a
-# shanty, a minuet ... and not always the oompah band above. Names are the sampler's (core/audio/INSTRUMENTS.md in
-# the library). Same rules: velocity -> recorded layer + vel ** 1.2 level, notes carry `.lead` so they land on the
-# beat. Without the library each call falls back to the nearest synthesized voice of instruments.py (rough, but the
+# shanty, a minuet ... and not always the oompah band above. Names are the sampler's (vendor/sampler.py REG; list them with
+# `scripts/py -c "import sys; sys.path.insert(0, 'audio'); from vendor import sampler as S; print(S.instruments())"`). Same rules: velocity -> recorded layer + vel ** 1.2 level, notes carry `.lead` so they land on the
+# beat. Without the sample libraries each call falls back to the nearest synthesized voice of instruments.py (rough, but the
 # score still renders). Every family function takes `kind` = the sampler instrument name.
 # Functions that take a duration as their second argument are marked `.held` so band.notes() passes it.
 BOWED = ("violin", "violins", "violins_trem", "violas", "cellos", "contrabass")
@@ -326,7 +319,7 @@ def struck(f, vel=0.7, r=None, dur=1.2, kind="harp"):
 
 
 def perc(kind, var=None, vel=0.6, r=None, dur=None):
-    """unpitched hit. Variants (INSTRUMENTS.md): hihat closed/open/loose/pedal, toms high/low/high_mallet/low_mallet,
+    """unpitched hit. Variants (S.load(kind).vars in vendor/sampler.py): hihat closed/open/loose/pedal, toms high/low/high_mallet/low_mallet,
     snare2 on/off/stick/taps, cajon bass/slap/tone, conga conga/quinto/tumba/muted, claps group/solo,
     shaker down/up/slap, woodblock a/b/c, log_drum hi/lo, sus_cymbal hit/stick/bell/roll, gran_cassa hit/roll,
     frame_drum large/small/large_muted/small_muted/hand, triangle open/muted/semi"""
@@ -341,7 +334,7 @@ _P = None
 
 
 def modelled(f, vel=0.7, r=None, dur=None, kind="banjo", **kw):
-    """physically modelled plucked string from the library's pluck.py (synthesis, no samples, no download):
+    """physically modelled plucked string from vendor/pluck.py (synthesis, no samples, no download):
     banjo, acoustic_guitar (steel strings), nylon_guitar, upright_bass_pizz, harp, koto, pipa, shamisen, guqin.
     kw goes to pluck.pluck (bend, vib, trem, damp, bright ...)"""
     global _P
@@ -350,8 +343,8 @@ def modelled(f, vel=0.7, r=None, dur=None, kind="banjo", **kw):
         return like()
     if _P is None:
         try:
-            from core.audio import pluck as _P
-        except ImportError as e:   # pluck.py needs numba (the library's music tier); ask before installing it
+            from vendor import pluck as _P
+        except ImportError as e:   # pluck.py needs numba (sh bin/setup.sh deps installs it)
             _P = False
             print(f"sampled.py: modelled strings unavailable ({e}); playing sampled stand-ins (strumstick / harp / "
                   "pizzicato bass) instead.", file=sys.stderr, flush=True)
