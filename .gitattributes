@@ -1,1 +1,9 @@
+# Unix line endings everywhere, also on Windows checkouts (the shell scripts break with CRLF)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.wav binary
+*.mp3 binary
+*.pyc binary
 learnings/*.md merge=union

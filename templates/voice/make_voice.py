@@ -1,9 +1,9 @@
 """Narration for a cartoon short: script lines -> checked voice -> voice.wav + words.json.
 
-    <library>/.venv/bin/python voice/make_voice.py            generate, check, assemble
-    <library>/.venv/bin/python voice/make_voice.py --keep     keep the line recordings in raw/, check and assemble again
-    <library>/.venv/bin/python voice/make_voice.py --recorded take.wav    use your own recording instead
-    <library>/.venv/bin/python voice/make_voice.py --captions    only rewrite words.ts from words.json (after a hand fix)
+    scripts/py voice/make_voice.py            generate, check, assemble
+    scripts/py voice/make_voice.py --keep     keep the line recordings in raw/, check and assemble again
+    scripts/py voice/make_voice.py --recorded take.wav    use your own recording instead
+    scripts/py voice/make_voice.py --captions    only rewrite words.ts from words.json (after a hand fix)
 
 Copy this file into the project's voice/ folder, next to lines.json:
 

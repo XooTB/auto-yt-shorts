@@ -99,7 +99,7 @@ fs.writeFileSync(html, `<html><body><script src="_lab.js"></script></body></html
 
 // Chrome: the headless shell Remotion downloaded for this project (no extra install)
 const shellRoot = path.resolve("node_modules/.remotion/chrome-headless-shell");
-const findBin = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const r = findBin(p); if (r) return r; } else if (e.name === "chrome-headless-shell") return p; } return null; };
+const findBin = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { const r = findBin(p); if (r) return r; } else if (e.name === "chrome-headless-shell" || e.name === "chrome-headless-shell.exe") return p; } return null; };
 const chrome = process.env.LAB_CHROME || (fs.existsSync(shellRoot) && findBin(shellRoot));
 if (!chrome) { console.error("no chrome-headless-shell under node_modules/.remotion: render one still once (node scripts/stills.mjs ...) so Remotion downloads it, or set LAB_CHROME"); process.exit(1); }
 // --dump-dom / --screenshot hang on some machines, so drive the page over the DevTools protocol (Node's WebSocket)

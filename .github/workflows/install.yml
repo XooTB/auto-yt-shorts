@@ -1,0 +1,90 @@
+# Runs the install (INSTALL.md) and a test short on Linux, macOS and Windows, so every platform is proven without
+# owning one. The runners have no GPU: pictures render in software (GL=swangle), so the picture comparison with the
+# style lock is informational here; the sound comparison is a real check.
+name: install
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main, "standalone/**"]
+    paths: ["bin/**", "templates/**", "requirements.lock", "style-lock/**", "INSTALL.md", ".nvmrc", ".gitattributes", ".github/workflows/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash   # Git Bash on Windows, as Claude Code uses it
+    env:
+      GL: swangle          # no GPU on the runners
+      MIN_FREE_GB: "8"     # runners have less free disk than a real machine
+      GH_TOKEN: ${{ github.token }}   # setup.sh falls back to gh for the private release
+    steps:
+      - uses: actions/checkout@v4
+
+      # --- the tool list (INSTALL.md). Runners can use their package managers; a user machine follows INSTALL.md.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: astral-sh/setup-uv@v6
+      - name: ffmpeg
+        run: |
+          case "${{ runner.os }}" in
+            Linux) sudo apt-get update -q && sudo apt-get install -yq ffmpeg ;;
+            macOS) brew install ffmpeg ;;
+            Windows) choco install -y --no-progress ffmpeg ;;
+          esac
+      - name: python3 (INSTALL.md recipe when it is missing)
+        run: python3 -c "print(1)" 2>/dev/null || { uv python install 3.12 --default || uv python install 3.12 --default --preview; echo "$HOME/.local/bin" >> "$GITHUB_PATH"; }
+
+      - name: preflight
+        run: sh bin/setup.sh preflight
+
+      # --- the skill's data
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/cartoon-3d-shorts/kokoro
+            ~/.local/share/cartoon-3d-shorts/instruments
+            ~/.cache/huggingface
+          key: data-${{ runner.os }}-${{ hashFiles('bin/assets.json') }}
+      - name: setup.sh all
+        run: sh bin/setup.sh all
+      - name: status
+        run: sh bin/setup.sh status
+
+      # --- a test short (INSTALL.md step 4)
+      - name: example short
+        run: |
+          T="$RUNNER_TEMP/cartoon-test"
+          sh bin/new_short.sh --example "$T" ex ExShort "Test"
+          (cd "$T" && node_modules/.bin/tsc --noEmit -p .)
+          sh bin/machine.sh --test "$T"
+      - name: voice (Kokoro + speech check)
+        run: |
+          cd "$RUNNER_TEMP/cartoon-test"
+          scripts/py voice/make_voice.py
+          test -s voice/voice.wav && test -s src/videos/ex/words.ts
+
+      # --- style lock (INSTALL.md step 5)
+      - name: style check, sound
+        run: sh bin/style_check.sh --sound
+      - name: style check, picture (informational without a GPU)
+        continue-on-error: true
+        run: sh bin/style_check.sh --picture
+      - name: keep the drift sheet
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: style-${{ matrix.os }}
+          path: ~/.cache/cartoon-3d-shorts/style-check/run/out/lock/
+          if-no-files-found: ignore

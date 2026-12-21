@@ -32,7 +32,7 @@ hub=${HF_HOME:-$HOME/.cache/huggingface}/hub
 [ -d "$hub/models--Systran--faster-whisper-$WHISPER_MODEL" ] && pass "whisper $WHISPER_MODEL cached" || fail "whisper $WHISPER_MODEL not cached: sh bin/setup.sh whisper (small.en, 480 MB)"
 t=${REMOTION_TMP:-$HOME}
 free=$(df -Pk "$t" 2>/dev/null | awk 'NR==2 {print int($4 / 1048576)}')
-[ -n "$free" ] && { [ "$free" -ge 20 ] && pass "temp drive: $free GB free" || fail "temp drive: only $free GB free at $t (bundles need ~2 GB each; set REMOTION_TMP to a bigger drive)"; }
+[ -n "$free" ] && { [ "$free" -ge "${MIN_FREE_GB:-20}" ] && pass "temp drive: $free GB free" || fail "temp drive: only $free GB free at $t (bundles need ~2 GB each; set REMOTION_TMP to a bigger drive)"; }
 [ -z "$NODE_MODULES_FROM" ] || { [ -d "$NODE_MODULES_FROM/node_modules" ] && pass "NODE_MODULES_FROM has node_modules" || fail "NODE_MODULES_FROM=$NODE_MODULES_FROM has no node_modules"; }
 
 if [ "${1:-}" = "--test" ]; then

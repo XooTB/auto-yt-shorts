@@ -2,8 +2,11 @@
 # Install everything the skill needs on this machine. INSTALL.md is the full procedure (written for the agent
 # doing the install). First the system tools, then the data folder SHORTS_DATA
 # (default ${XDG_DATA_HOME:-~/.local/share}/cartoon-3d-shorts):
-#   sh bin/setup.sh preflight   check the system tools (Node 24, ffmpeg, git, curl, uv or Python 3.11-3.13, the
-#                               headless-Chrome libraries, disk); prints the install command for each one missing
+#   sh bin/setup.sh preflight   the tool checklist (git, curl, tar, Node 24, ffmpeg + ffprobe, uv, python3, on Linux the
+#                               headless-Chrome libraries, disk); each miss points at INSTALL.md
+#   sh bin/setup.sh preflight --fresh   the same in brand-new shells as a new session starts them (login shell, then
+#                               bash and zsh inside it; on Windows the registry PATH):
+#                               proves every tool is still found in the next session, not just in this one
 #   sh bin/setup.sh deps        Python 3.12 venv with the pinned packages (requirements.lock)    venv/        ~0.8 GB
 #   sh bin/setup.sh voice       the Kokoro voice model (from the kokoro-onnx release)              kokoro/      350 MB
 #   sh bin/setup.sh samples     the sampled band: VSCO 2 CE + VCSL, CC0 (from this skill's release) instruments/ 695 MB
@@ -22,12 +25,12 @@ K=$(cd "$(dirname "$0")/.." && pwd)
 . "$K/templates/scripts/machine.sh"
 D=$SHORTS_DATA
 A=$K/bin/assets.json
-VPY=$D/venv/bin/python
+VPY=$(venv_py "$D") || VPY=$D/venv/bin/python   # Windows: venv/Scripts/python.exe (after deps)
 CMD=${1:-status}; shift || true
 FROM=""; [ "${1:-}" = "--from" ] && FROM=${2:?--from needs a path}
 
 say() { printf '%s\n' "$*"; }
-json() { python3 -c "import json,sys; d=json.load(open('$A')); print(eval(sys.argv[1]))" "$1"; }   # tiny reader for assets.json
+json() { node -e 'const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(eval(process.argv[2]))' "$A" "$1"; }   # tiny reader for assets.json
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 size() { wc -c < "$1" | tr -d ' '; }
 
@@ -60,71 +63,46 @@ set_conf() {
     END { if (!done) print k "=" v }' "$MACHINE_ENV" > "$tmp" && mv "$tmp" "$MACHINE_ENV"
 }
 
-find_py() {   # a Python 3.11-3.13 (kokoro-onnx has no 3.14 wheels)
-  for c in python3.12 python3.13 python3.11 python3; do
-    command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(not ((3, 11) <= sys.version_info[:2] <= (3, 13)))' 2>/dev/null && { echo "$c"; return 0; }
-  done; return 1
-}
-
-# ---- preflight: the system tools. Nothing here installs: each miss prints the command for this platform, and
-# the agent doing the install runs it (with the user's OK for sudo), then runs preflight again until it is clean.
-PM=none; for p in brew apt-get dnf pacman zypper; do command -v $p >/dev/null && { PM=$p; break; }; done
-hint() {   # hint <tool>: how to install it with this machine's package manager
-  case $1:$PM in
-    node:brew) echo "brew install node@24 && brew link --overwrite node@24" ;;
-    node:apt-get) echo "curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs" ;;
-    node:dnf) echo "sudo dnf module install -y nodejs:24 || sudo dnf install -y nodejs24" ;;
-    node:pacman) echo "sudo pacman -S --needed nodejs-lts-krypton npm" ;;
-    node:*) echo "install Node 24 LTS from https://nodejs.org (or with nvm / fnm: nvm install 24; the skill has an .nvmrc)" ;;
-    ffmpeg:brew) echo "brew install ffmpeg" ;;
-    ffmpeg:apt-get) echo "sudo apt-get install -y ffmpeg" ;;
-    ffmpeg:dnf) echo "sudo dnf install -y ffmpeg-free (or ffmpeg from RPM Fusion)" ;;
-    ffmpeg:pacman) echo "sudo pacman -S --needed ffmpeg" ;;
-    ffmpeg:zypper) echo "sudo zypper install -y ffmpeg-7 (or ffmpeg from Packman)" ;;
-    ffmpeg:*) echo "install ffmpeg with ffprobe from https://ffmpeg.org/download.html" ;;
-    uv:brew) echo "brew install uv" ;;
-    uv:pacman) echo "sudo pacman -S --needed uv" ;;
-    uv:*) echo "curl -LsSf https://astral.sh/uv/install.sh | sh   (installs to ~/.local/bin, no sudo)" ;;
-    chrome:apt-get) echo "sudo apt-get install -y libnss3 libnspr4 libgbm1 libasound2t64 libatk1.0-0 libatk-bridge2.0-0 libcups2 libxkbcommon0 libdrm2 libxcomposite1 libxdamage1 libxrandr2 libxfixes3 libpango-1.0-0 libcairo2 (on older Ubuntu/Debian: libasound2)" ;;
-    chrome:dnf) echo "sudo dnf install -y nss nspr mesa-libgbm alsa-lib atk at-spi2-atk cups-libs libxkbcommon libdrm libXcomposite libXdamage libXrandr libXfixes pango cairo" ;;
-    chrome:pacman) echo "sudo pacman -S --needed nss nspr mesa alsa-lib at-spi2-core libcups libxkbcommon libdrm libxcomposite libxdamage libxrandr libxfixes pango cairo" ;;
-    chrome:zypper) echo "sudo zypper install -y mozilla-nss libgbm1 alsa libatk-1_0-0 libatk-bridge-2_0-0 libcups2 libxkbcommon0 libdrm2 libXcomposite1 libXdamage1 libXrandr2 libXfixes3 libpango-1_0-0 libcairo2" ;;
-    chrome:*) echo "install the shared libraries headless Chrome needs (nss, gbm, alsa, atk, cups, xkbcommon, drm, X composite/damage/randr/fixes, pango, cairo)" ;;
-    git:*|curl:*|tar:*|python3:*)
-      case $PM in brew) echo "brew install $1" ;; apt-get) echo "sudo apt-get install -y $1" ;; dnf) echo "sudo dnf install -y $1" ;;
-        pacman) [ "$1" = python3 ] && echo "sudo pacman -S --needed python" || echo "sudo pacman -S --needed $1" ;;
-        zypper) echo "sudo zypper install -y $1" ;; *) echo "install $1 with the system package manager" ;; esac ;;
-  esac
-}
+# ---- preflight: the tool checklist (INSTALL.md, step 1). Nothing here installs: each miss names the INSTALL.md
+# section that says how to install it without sudo and keep it on PATH for later sessions. Run it again until clean.
+case $(uname -s) in Linux) OS=linux ;; Darwin) OS=mac ;; MINGW*|MSYS*) OS=windows ;; *) OS=other ;; esac
 CHROME_LIBS="libnss3.so libnspr4.so libgbm.so.1 libasound.so.2 libatk-1.0.so.0 libatk-bridge-2.0.so.0 libcups.so.2 libxkbcommon.so.0 libdrm.so.2 libXcomposite.so.1 libXdamage.so.1 libXrandr.so.2 libXfixes.so.3 libpango-1.0.so.0 libcairo.so.2"
+chrome_pkgs() {   # the distro packages for CHROME_LIBS (needs root: the one install step an agent may not finish alone)
+  if command -v apt-get >/dev/null; then echo "apt-get install -y libnss3 libnspr4 libgbm1 libasound2t64 libatk1.0-0 libatk-bridge2.0-0 libcups2 libxkbcommon0 libdrm2 libxcomposite1 libxdamage1 libxrandr2 libxfixes3 libpango-1.0-0 libcairo2   (older Debian/Ubuntu: libasound2)"
+  elif command -v dnf >/dev/null; then echo "dnf install -y nss nspr mesa-libgbm alsa-lib atk at-spi2-atk cups-libs libxkbcommon libdrm libXcomposite libXdamage libXrandr libXfixes pango cairo"
+  elif command -v pacman >/dev/null; then echo "pacman -S --needed --noconfirm nss nspr mesa alsa-lib at-spi2-core libcups libxkbcommon libdrm libxcomposite libxdamage libxrandr libxfixes pango cairo"
+  elif command -v zypper >/dev/null; then echo "zypper install -y mozilla-nss libgbm1 alsa libatk-1_0-0 libatk-bridge-2_0-0 libcups2 libxkbcommon0 libdrm2 libXcomposite1 libXdamage1 libXrandr2 libXfixes3 libpango-1_0-0 libcairo2"
+  else echo "the distro packages that provide: $CHROME_LIBS"; fi
+}
 do_preflight() {
   pok=0; pbad=0
   pp() { printf '  ok    %s\n' "$1"; pok=$((pok + 1)); }
   pf() { printf '  FIX   %s\n          -> %s\n' "$1" "$2"; pbad=$((pbad + 1)); }
-  say "preflight: $(uname -sm), package manager: $PM"
-  [ "$(uname -s)" = Linux ] || [ "$(uname -s)" = Darwin ] || pf "$(uname -s) is not supported natively" "use WSL2 (Ubuntu) on Windows and run everything inside it"
-  for t in git curl tar python3; do command -v $t >/dev/null && pp "$t" || pf "$t: not found" "$(hint $t)"; done
+  say "preflight: $(uname -sm) ($OS)"
+  [ "$OS" = other ] && pf "$(uname -s) is not supported" "Linux, macOS, or Windows with Git Bash (INSTALL.md)"
+  for t in git curl tar; do command -v $t >/dev/null && pp "$t" || pf "$t: not found" "INSTALL.md, tool list: $t"; done
   if command -v node >/dev/null; then
     v=$(node -p 'process.versions.node.split(".")[0]')
-    [ "$v" = 24 ] && pp "node $(node --version)" || pf "node $(node --version): the skill is pinned to and tested on Node 24" "$(hint node)"
-    command -v npm >/dev/null && command -v npx >/dev/null && pp "npm $(npm --version)" || pf "npm / npx: not found" "$(hint node)"
-  else pf "node: not found (Node 24 is required)" "$(hint node)"; fi
-  command -v ffmpeg >/dev/null && pp "ffmpeg ($(ffmpeg -version 2>/dev/null | awk 'NR==1 {print $3}'))" || pf "ffmpeg: not found" "$(hint ffmpeg)"
-  command -v ffprobe >/dev/null && pp "ffprobe" || pf "ffprobe: not found (it comes with ffmpeg)" "$(hint ffmpeg)"
-  if command -v uv >/dev/null; then pp "uv $(uv --version | awk '{print $2}') (makes the Python 3.12 venv; downloads Python itself)"
-  elif P=$(find_py); then pp "$P $("$P" -c 'import platform; print(platform.python_version())') (for the venv; uv is preferred)"
-  else pf "neither uv nor a Python 3.11-3.13 (kokoro-onnx has no Python 3.14 wheels)" "$(hint uv)"; fi
-  if [ "$(uname -s)" = Linux ]; then
+    [ "$v" = 24 ] && pp "node $(node --version)" || pf "node $(node --version): the skill needs Node 24" "INSTALL.md, tool list: Node 24"
+    command -v npm >/dev/null && command -v npx >/dev/null && pp "npm $(npm --version)" || pf "npm / npx: not found" "INSTALL.md, tool list: Node 24"
+  else pf "node: not found" "INSTALL.md, tool list: Node 24"; fi
+  command -v ffmpeg >/dev/null && pp "ffmpeg ($(ffmpeg -version 2>/dev/null | awk 'NR==1 {print $3}'))" || pf "ffmpeg: not found" "INSTALL.md, tool list: ffmpeg"
+  command -v ffprobe >/dev/null && pp "ffprobe" || pf "ffprobe: not found (it comes with ffmpeg)" "INSTALL.md, tool list: ffmpeg"
+  command -v uv >/dev/null && pp "uv $(uv --version | awk '{print $2}')" || pf "uv: not found (it installs Python 3.12 and the venv)" "INSTALL.md, tool list: uv"
+  # python3 must really run (on Windows a bare `python3` can be the Microsoft Store stub); the skill's docs call it
+  python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 && pp "python3 $(python3 -c 'import platform; print(platform.python_version())')" \
+    || pf "python3: missing or not runnable" "INSTALL.md, tool list: python3"
+  if [ "$OS" = linux ]; then
     miss=""
-    if command -v ldconfig >/dev/null || [ -x /sbin/ldconfig ]; then
-      cache=$( (ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null) || true)
+    cache=$( (ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null) || true)
+    if [ -n "$cache" ]; then
       for l in $CHROME_LIBS; do printf '%s\n' "$cache" | grep -q "$l" || miss="$miss $l"; done
-      [ -z "$miss" ] && pp "headless-Chrome libraries" || pf "libraries headless Chrome (Remotion's renderer) needs are missing:$miss" "$(hint chrome)"
+      [ -z "$miss" ] && pp "headless-Chrome libraries" || pf "libraries headless Chrome (the renderer) needs are missing:$miss" "as root: $(chrome_pkgs)   (INSTALL.md, tool list: Chrome libraries)"
     else say "  -     headless-Chrome libraries: no ldconfig to check; sh bin/setup.sh node checks the browser itself"; fi
   fi
   mkdir -p "$D" 2>/dev/null || true
   free=$(df -Pk "$D" 2>/dev/null | awk 'NR==2 {print int($4 / 1048576)}')
-  [ -n "$free" ] && { [ "$free" -ge 25 ] && pp "disk: $free GB free at $D" || pf "disk: only $free GB free at $D (installs take ~6 GB, renders ~2 GB each, plus room for shorts)" "free space, or set SHORTS_DATA to a bigger drive before setup"; }
+  [ -n "$free" ] && { [ "$free" -ge "${MIN_FREE_GB:-25}" ] && pp "disk: $free GB free at $D" || pf "disk: only $free GB free at $D (installs take ~6 GB, renders ~2 GB each)" "free space, or set SHORTS_DATA to a bigger drive before setup"; }
   say "preflight: $pok ok, $pbad to fix"
   [ "$pbad" -eq 0 ]
 }
@@ -137,11 +115,11 @@ do_node() {   # one shared node_modules with exactly templates/project/package-l
   if [ -d "$N/node_modules" ] && node "$K/bin/lockcheck.mjs" "$N/package-lock.json" "$N/node_modules" >/dev/null 2>&1; then say "  npm packages already match the lock"
   else (cd "$N" && npm ci --no-audit --no-fund --loglevel=error); fi
   (cd "$N" && npx --no-install remotion browser ensure >/dev/null) || { say "FAILED: could not download Remotion's headless Chrome (network?). Run again."; exit 1; }
-  sh_=$(find "$N/node_modules/.remotion" -type f -name 'chrome-headless-shell' -perm -u+x 2>/dev/null | head -1)
+  sh_=$(find "$N/node_modules/.remotion" -type f \( -name chrome-headless-shell -o -name chrome-headless-shell.exe \) 2>/dev/null | head -1)
   [ -n "$sh_" ] || { say "FAILED: headless Chrome not found under $N/node_modules/.remotion"; exit 1; }
-  if command -v ldd >/dev/null; then
+  if [ "$OS" = linux ] && command -v ldd >/dev/null; then
     m=$(ldd "$sh_" 2>/dev/null | awk '/not found/ {print $1}' | tr '\n' ' ')
-    [ -z "$m" ] || { say "FAILED: headless Chrome is missing libraries: $m"; say "  -> $(hint chrome)"; exit 1; }
+    [ -z "$m" ] || { say "FAILED: headless Chrome is missing libraries: $m"; say "  -> as root: $(chrome_pkgs)"; exit 1; }
   fi
   "$sh_" --version >/dev/null 2>&1 || { say "FAILED: headless Chrome does not start: $sh_ --version"; exit 1; }
   set_conf NODE_MODULES_FROM "$N"
@@ -149,16 +127,12 @@ do_node() {   # one shared node_modules with exactly templates/project/package-l
 }
 
 do_deps() {
+  command -v uv >/dev/null || { say "uv is missing: sh bin/setup.sh preflight"; exit 1; }
   say "deps: Python venv in $D/venv"
   mkdir -p "$D"
-  if command -v uv >/dev/null; then
-    [ -x "$VPY" ] || uv venv -q -p 3.12 "$D/venv"
-    uv pip install -q -p "$VPY" -r "$K/requirements.lock"
-  else
-    P=$(find_py) || { say "FAILED: need Python 3.11-3.13 (or uv: https://docs.astral.sh/uv/). Python 3.14 has no kokoro-onnx wheels yet."; exit 1; }
-    [ -x "$VPY" ] || "$P" -m venv "$D/venv"
-    "$VPY" -m pip install -q --upgrade pip && "$VPY" -m pip install -q -r "$K/requirements.lock"
-  fi
+  venv_py "$D" >/dev/null || uv venv -q -p 3.12 "$D/venv"
+  VPY=$(venv_py "$D")
+  uv pip install -q -p "$VPY" -r "$K/requirements.lock"
   "$VPY" -c "import numpy, scipy, PIL, soundfile, soxr, numba, kokoro_onnx, faster_whisper" && say "  ok: $("$VPY" -V)"
   set_conf SHORTS_DATA "$D"; set_conf PY "$VPY"
 }
@@ -216,7 +190,30 @@ status() {
 }
 
 case $CMD in
-  preflight) do_preflight ;;
+  preflight)
+    if [ "${1:-}" = "--fresh" ]; then   # the same checklist in brand-new shells: proves the tools stay on PATH next time
+      if [ "$OS" = windows ]; then
+        # what a new Git Bash / Claude Code session gets: the Windows machine + user PATH (from the registry), then Git's tools
+        wp=$(powershell.exe -NoProfile -Command '[Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")' | tr -d '\r')
+        say "fresh shell: Windows PATH from the registry"
+        PATH="$(cygpath -p "$wp"):/usr/bin:/mingw64/bin" sh "$0" preflight
+      else
+        # what a new Claude Code session gets: the login shell's environment, then bash or zsh started on top of it
+        # (Claude Code runs commands in bash or zsh, reading their rc files)
+        L=$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)   # the account's login shell (Linux)
+        [ -n "$L" ] || L=$(dscl . -read "/Users/$(id -un)" UserShell 2>/dev/null | awk '{print $2}')   # macOS
+        [ -n "$L" ] || L=${SHELL:-/bin/sh}; rc=0
+        E="env -i HOME=$HOME USER=${USER:-} LOGNAME=${LOGNAME:-} TERM=dumb SHORTS_DATA=$D"
+        say "fresh login shell ($L):"
+        $E "$L" -lic "sh '$0' preflight" </dev/null 2>/dev/null || rc=1
+        for sh_ in zsh bash; do
+          command -v $sh_ >/dev/null || continue; [ "$(basename "$L")" = $sh_ ] && continue
+          say "fresh $sh_ inside the login shell:"
+          $E "$L" -lic "$sh_ -ic \"sh '$0' preflight\"" </dev/null 2>/dev/null || rc=1
+        done
+        exit $rc
+      fi
+    else do_preflight; fi ;;
   node) do_node ;;
   deps) do_deps ;;
   voice) do_voice ;;
@@ -226,5 +223,5 @@ case $CMD in
   all) do_preflight || { say "fix the preflight items first (INSTALL.md step 1), then run this again"; exit 1; }
        do_deps; do_voice; do_samples; do_whisper small.en; set_conf WHISPER_MODEL small.en; do_node; sh "$K/bin/machine.sh" ;;
   status) status ;;
-  *) sed -n 2,22p "$0"; exit 2 ;;
+  *) sed -n 2,24p "$0"; exit 2 ;;
 esac

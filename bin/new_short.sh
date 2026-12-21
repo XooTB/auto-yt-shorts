@@ -33,7 +33,7 @@ if [ "${SKIP_DRIFT:-0}" != 1 ] && [ $EXAMPLE = 0 ]; then   # template tests (--e
     for e in "$P"/src/videos/*/engine; do [ -d "$e" ] || continue
       for f in "$e"/*.ts "$e"/*.tsx; do [ -f "$f" ] || continue; b=$(basename "$f")
         [ -f "$T/engine/$b" ] || continue
-        if ! cmp -s "$f" "$T/engine/$b" && [ "$(stat -c %Y "$f")" -gt "$tpl_t" ]; then drift="$drift
+        if ! cmp -s "$f" "$T/engine/$b" && [ "$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f")" -gt "$tpl_t" ]; then drift="$drift
   $f"; fi
       done; done
   done < "$K/.projects"; fi
@@ -59,7 +59,7 @@ fi
 esc() { printf '%s' "$1" | sed 's/[\/&|]/\\&/g'; }
 for f in "$DIR/short.json" "$DIR/src/Root.tsx" "$DIR/src/Sheet.tsx" "$DIR/SCRIPT.md" "$DIR/starter/SCRIPT_template.md"; do
   [ -f "$f" ] || continue
-  sed -i "s|__SLUG__|$(esc "$SLUG")|g; s|__COMP__|$(esc "$COMP")|g; s|__TITLE__|$(esc "$TITLE")|g" "$f"
+  sed -i.bak "s|__SLUG__|$(esc "$SLUG")|g; s|__COMP__|$(esc "$COMP")|g; s|__TITLE__|$(esc "$TITLE")|g" "$f" && rm -f "$f.bak"   # -i.bak: GNU and BSD (macOS) sed
 done
 # node_modules: exactly the versions in package-lock.json (the tested engine). Link them from another project only if
 # that project has exactly those versions; otherwise install them with npm ci (~1.5 GB, once per machine).

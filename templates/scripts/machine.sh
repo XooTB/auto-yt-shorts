@@ -4,14 +4,15 @@
 # bin/machine.sh). Plain KEY=value lines, # comments, a leading ~ is expanded. A variable already set in the
 # environment wins over the file, so `GL=swangle sh build.sh` still works.
 MACHINE_ENV=${CARTOON_SHORTS_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/cartoon-3d-shorts/machine.env}
+# the venv's Python: bin/python on Linux and macOS, Scripts/python.exe on Windows (Git Bash)
+venv_py() { if [ -x "$1/venv/bin/python" ]; then echo "$1/venv/bin/python"; elif [ -x "$1/venv/Scripts/python.exe" ]; then echo "$1/venv/Scripts/python.exe"; else return 1; fi; }
 # First run on a machine: write the file with detected values, so nothing silently runs on wrong defaults.
 if [ ! -f "$MACHINE_ENV" ]; then
   DATA=${SHORTS_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/cartoon-3d-shorts}
-  if [ -x "$DATA/venv/bin/python" ]; then PYD=$DATA/venv/bin/python
-  else PYD=$(command -v python3 || command -v python || echo python3); fi
+  PYD=$(venv_py "$DATA") || PYD=$(command -v python3 || command -v python || echo python3)
   case $(uname -s) in
     Linux) GLD=angle-egl ;;   # ANGLE on EGL: works on AMD / Intel / NVIDIA under Linux; try "angle" or "swangle" if stills are blank
-    *) GLD=angle ;;
+    *) GLD=angle ;;           # macOS: ANGLE on Metal; Windows (Git Bash): ANGLE on Direct3D 11
   esac
   mkdir -p "$(dirname "$MACHINE_ENV")"
   cat > "$MACHINE_ENV" <<EOT
@@ -48,7 +49,9 @@ fi
 # defaults when the file is missing a key
 : "${SHORTS_DATA:=${XDG_DATA_HOME:-$HOME/.local/share}/cartoon-3d-shorts}"
 if [ -z "${PY:-}" ]; then
-  if [ -x "$SHORTS_DATA/venv/bin/python" ]; then PY=$SHORTS_DATA/venv/bin/python; else PY=python3; fi
+  PY=$(venv_py "$SHORTS_DATA") || PY=python3
 fi
 : "${GL:=angle}" "${WORKERS:=2}" "${WHISPER_MODEL:=small.en}"
-export SHORTS_DATA PY GL WORKERS WHISPER_MODEL
+# Python reads and writes text as UTF-8 on every OS (Windows would otherwise use its legacy code page)
+PYTHONUTF8=1
+export SHORTS_DATA PY GL WORKERS WHISPER_MODEL PYTHONUTF8
