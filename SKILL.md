@@ -1,6 +1,6 @@
 ---
 name: auto-yt-shorts
-description: Autonomous YouTube Shorts agent. With no human input it picks a topic from the channel niche in channel.json, researches it, writes and checks the script, builds the short, renders the final and uploads it to the channel. Make a quick-paced, entertaining vertical cartoon story short (no fixed length) in the "2D characters in a colourful 3D world" style (flat bean-head cartoon cards with ink outlines, painted 3D town/world with black ink lines, saturated sky, depth-of-field backgrounds, gliding cameras, voice narration, synthesized SFX + an original sampled score whose groove fits each story), rendered with three.js inside Remotion. Proven on "The Bridge That Fell for a Song" (2026-10-31). Use when asked to "make the next short", "run the channel", "use the auto-yt-shorts skill", or by a scheduled task that makes and uploads a short on its own.
+description: Autonomous YouTube Shorts agent. With no human input it picks a topic in the channel's niche (The Hidden Science of Everyday Life), researches it, writes and checks the script, builds the short, renders the final and uploads it to the channel. Make a quick-paced, entertaining vertical cartoon story short (no fixed length) in the "2D characters in a colourful 3D world" style (flat bean-head cartoon cards with ink outlines, painted 3D town/world with black ink lines, saturated sky, depth-of-field backgrounds, gliding cameras, voice narration, synthesized SFX + an original sampled score whose groove fits each story), rendered with three.js inside Remotion. Proven on "The Bridge That Fell for a Song" (2026-10-31). Use when asked to "make the next short", "run the channel", "use the auto-yt-shorts skill", or by a scheduled task that makes and uploads a short on its own.
 ---
 
 # Autonomous cartoon 3D short (three.js + Remotion)
@@ -35,6 +35,15 @@ the whole file); the picture rules in full are in `references/PICTURE.md`; where
 - **When a run cannot finish** (a gate still fails after the step's round cap, a fact cannot be sourced, a tool is
   missing), it never ships below the bar: write `out/<slug>/RUN_REPORT.md` (what failed, what was tried, what a person
   should do), add the lesson to `learnings/`, commit, and end the run without uploading.
+
+## The channel niche (fixed: every short is in it)
+**The Hidden Science of Everyday Life**: universal curiosity + everyday physics + invisible engineering + visual
+experiments.
+- Every topic is the hidden science or invisible engineering behind an ordinary, everyday thing almost anyone has
+  seen or used.
+- Open on a curiosity almost anyone shares.
+- Show the mechanism as a visual experiment or demonstration on screen wherever the story allows (a cutaway, a
+  side-by-side, a slowed-down moment).
 
 ## The gates
 | Gate | Command | Blocks on |
@@ -71,7 +80,7 @@ while the skill has uncommitted learnings or engine changes, or the last short's
 `src/videos/<slug>/engine/API.md` once. Story files are written fresh (starters in `starter/`;
 `new_short.sh --example` builds the starter, which passes every gate: copy its patterns).
 
-**1. Topic, mechanism and facts: picked automatically.** Read `channel.json` (the niche and its rules) and every
+**1. Topic, mechanism and facts: picked automatically.** Read the niche above and every
 line of `learnings/shorts.md` (every topic already made). List 5-8 candidate topics inside the niche, each one real,
 counter-intuitive mechanism behind an everyday thing, with a visible payoff and a curiosity almost anyone shares; drop
 any already made, any in `references/reports/scripts.md`, and any whose mechanism family repeats the last 2-3 shorts.
@@ -172,7 +181,7 @@ reaches step 10 that they have not passed.
   reviewed, `sh deliver.sh` apart from its learnings line) still passes every gate.
 
 **12. Upload.** (PIPELINE.md step 12)
-- Write `out/<slug>/upload.json` from SCRIPT.md and `channel.json`: `title` (≤70 characters, the hook's curiosity as a
+- Write `out/<slug>/upload.json` from SCRIPT.md and `channel.json` (the YouTube settings): `title` (≤70 characters, the hook's curiosity as a
   question or a surprising claim, no clickbait the video does not pay off), `description` (two sentences of hook, then
   "Sources:" with every source from SCRIPT.md, then `description_footer`), `tags` (`base_tags` plus 5-10 from the
   topic), `category_id`, `default_language`, `made_for_kids`, `contains_synthetic_media`, `privacy`, and `publish_at`
