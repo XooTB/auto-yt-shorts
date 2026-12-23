@@ -1,7 +1,7 @@
 #!/bin/sh
-# One command: voice (if missing) -> sound mix -> 2K picture -> mux -> frame QA. Names come from short.json; machine
+# One command: voice (if missing) -> sound mix -> final picture -> mux -> frame QA. Names come from short.json; machine
 # settings (Python, GL backend, workers, temp folder) from the machine config (scripts/machine.sh).
-#   sh build.sh            the full build, 1440x2560, 30 fps
+#   sh build.sh            the full build at short.json finalScale (1 = 1080x1920, 4/3 = 1440x2560), 30 fps
 #   VOICE=1 sh build.sh    regenerate the narration first (then re-check the word times in story.ts)
 #   SCALE=0.5 DRAFT=1 sh build.sh  quick half-size draft (renders even with framing blockers; never deliverable)
 # It stops on a story file that keeps module-level state (state_lint) and on a render that does not show what the
@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 . scripts/machine.sh
 cfg() { node -p "require('./short.json').$1"; }
 SLUG=$(cfg slug); COMP=$(cfg comp); OUTPUT=$(cfg output)
-SCALE=${SCALE:-1.3333333333333333}   # exactly 4/3: 1440x2560
+SCALE=${SCALE:-$(cfg "finalScale || 4 / 3")}   # short.json finalScale: 1 = 1080x1920 (1K), 4/3 = 1440x2560 (2K); no key = 2K
 # Remotion bundles copy public/ into the temp folder and never delete it: keep them in a folder of this project only
 TMPDIR=${REMOTION_TMP:+$REMOTION_TMP/$SLUG}; TMPDIR=${TMPDIR:-$PWD/out/remotion-tmp}
 export TMPDIR TEMP="$TMPDIR" TMP="$TMPDIR"; mkdir -p "$TMPDIR" "out/$SLUG"

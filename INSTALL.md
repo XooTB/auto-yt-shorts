@@ -179,8 +179,40 @@ with what is there; don't remove anything) so the user isn't asked for each one:
 ```json
 ["Bash(sh bin/*)", "Bash(sh build.sh*)", "Bash(sh deliver.sh*)", "Bash(scripts/py *)", "Bash(node scripts/*)",
  "Bash(node bin/*)", "Bash(python3 bin/script_lint.py*)", "Bash(npx remotion *)", "Bash(npx tsc*)",
- "Bash(node_modules/.bin/tsc *)", "Bash(ffmpeg *)", "Bash(ffprobe *)"]
+ "Bash(node_modules/.bin/tsc *)", "Bash(ffmpeg *)", "Bash(ffprobe *)", "mcp__yt-studio"]
 ```
+
+`mcp__yt-studio` lets the upload browser (step 7) work without a prompt for each click; it only ever opens YouTube
+Studio (`references/UPLOAD.md`).
+
+## Step 7: the upload browser (yt-studio)
+
+The skill uploads through YouTube Studio in its own Playwright MCP browser, **`yt-studio`**: Google Chrome with a saved
+profile used only for YouTube, so the sign-in lasts between sessions (Playwright MCP's default profile is temporary).
+
+1. **Google Chrome** must be installed (`google-chrome-stable --version`, on macOS the app in /Applications, on
+   Windows `chrome.exe`). If it is missing: macOS and Windows, install it from google.com/chrome into the user's
+   account; Linux needs root for the package, so this is "When to stop and ask" case 1 (give the user
+   `sudo apt install ./google-chrome-stable_current_amd64.deb` or their distro's equivalent).
+2. **Add the server** (user scope, pinned version, the profile from `bin/yt_login.sh --path`):
+   ```bash
+   claude mcp add --scope user yt-studio -- npx -y @playwright/mcp@0.0.88 --browser chrome --user-data-dir "$(sh bin/yt_login.sh --path)" --viewport-size 1440,900
+   ```
+   **Done when** `claude mcp list` shows `yt-studio ... Connected`. Never add `--isolated` (the sign-in would not be
+   kept) or `--allow-unrestricted-file-access` (the upload copies the video into the working folder instead).
+
+## Step 8: sign in to YouTube (the user, last step)
+
+Do this last, after everything else passes. **The user signs in; you never type their password or a code.**
+1. Run `sh bin/yt_login.sh` (in the background: it keeps running while the window is open). It opens YouTube Studio
+   in a normal Chrome window on the yt-studio profile.
+2. Tell the user, and wait for their answer: *"A Chrome window with YouTube Studio is open. Sign in there with the
+   Google account of the channel the shorts should go to, check Studio shows that channel, then close the window
+   and tell me."*
+3. When they say it is done and the window is closed: in a **new session** (the server from step 7 loads when a
+   session starts), `mcp__yt-studio__browser_navigate` to `https://studio.youtube.com` and snapshot. **Done when** the
+   channel dashboard shows, not a sign-in page. If this session cannot see the `yt-studio` tools yet, tell the user
+   the check runs at the start of their first short instead (`references/UPLOAD.md` step 3 does the same check).
 
 ## When to stop and ask
 
@@ -190,12 +222,14 @@ Only these need the user:
 2. **macOS without the command line tools**: `xcode-select --install` opens a dialog only they can click.
 3. **No working GPU driver and the user cares about speed**: `GL=swangle` works everywhere but renders slowly.
    Finish the install with it and mention it in the report.
+4. **The YouTube sign-in** (step 8): only the user can sign in to their Google account.
 
 Never type a password for the user, and never re-record the style lock.
 
 ## Final report to the user
 
-Keep it short: installed, the test short and style check passed (or the drift numbers), anything you changed in
+Keep it short: installed, the test short and style check passed (or the drift numbers), the yt-studio browser
+added and signed in to which channel, anything you changed in
 their shell startup files or PATH (for example "`node` is now Node 24"), and how to start:
 *"Use the auto-yt-shorts skill and make the next short."*. They can start right away in a new session.
 

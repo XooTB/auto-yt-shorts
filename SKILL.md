@@ -25,7 +25,7 @@ the whole file); the picture rules in full are in `references/PICTURE.md`; where
 - **Every short has at least one snide character line**: the character's own voice, a moving mouth, on screen front
   or three-quarter for the whole line.
 - Burned-in captions (automatic from words.ts), no other on-screen text. Narrator: one steady tone.
-- Mix: music +3 dB, SFX -6 dB, voice light compression only. Final export 1440x2560.
+- Mix: music +3 dB, SFX -6 dB, voice light compression only. Final export at `finalScale` in `templates/project/short.json`: 1 = 1080x1920 (1K, the setting for now), 4/3 = 1440x2560 (2K).
 - The look and the sound never change by accident: `templates/engine/` and `templates/audio/` are locked by
   `sh bin/style_check.sh`; a deliberate change needs the user's OK (`references/look.md`).
 - **Nothing is uploaded until `sh deliver.sh` prints DELIVERABLE.** Never a draft, never "almost".
@@ -55,7 +55,7 @@ experiments.
 | Render match | in `sh build.sh` | the video not showing what fresh stills of the same frames show |
 | Review | your own pass, then two fresh sub-agents, each with `references/REVIEW.md`, on the draft (step 9) and again on the final (step 10), line by line: a line whose frames, words and plan row did not change keeps its verdicts | a line where BOTH reviewers list a concrete defect (missing subject or state, no action, wrong pose, sliding wheels, unclear shot, cut face, floating, clipping, speaker, big profile, unreadable face); a defect left in your own pass; a disputed line or a note without the builder's written answer |
 | Preview | `sh deliver.sh --preview` | the same, on the half-size draft: the final render never starts on a draft the reviewers have not passed |
-| Deliver | `sh deliver.sh` | any of the above out of date or failing, not 2K, no audio, no character line, no learnings line |
+| Deliver | `sh deliver.sh` | any of the above out of date or failing, not the full size, no audio, no character line, no learnings line |
 
 **A gate that is wrong gets fixed, never bypassed.** A blocker that is truly on purpose is waived in story.ts
 `FRAMING_OK` with its reason (the reviewer reads it). If a gate blocks something right, or misses something wrong,
@@ -160,11 +160,11 @@ reaches step 10 that they have not passed.
   drawn; still blocked: the run report.
 
 **10. Final render and review.**
-- `node_modules/.bin/tsc --noEmit -p .`, then `sh build.sh`: voice if missing, state lint, framing gate, mix, 2K
+- `node_modules/.bin/tsc --noEmit -p .`, then `sh build.sh`: voice if missing, state lint, framing gate, mix, full-size
   render, mux, QA, render match, review pack. It stops on any failing gate. (`SCALE=0.5 DRAFT=1 sh build.sh` for a
   look-only draft: never deliverable.)
 - Read every QA contact sheet (`out/<slug>/qa/`): frames of the real render.
-- **Independent review** (again, on the 2K final: a new size makes every line a JUDGE line, so it is a full review):
+- **Independent review** (again, on the full-size final: a new size makes every line a JUDGE line, so it is a full review):
   your own pass (`verdict_self.json`), then start two fresh sub-agents in parallel (reviewer "A" fills `verdict_a.json`, "B"
   `verdict_b.json`), each with `references/REVIEW.md` (this skill) and the pack folder `out/<slug>/review/` as its whole
   brief. They list **defects** (concrete faults, a fixed set of kinds) and **notes** (taste and degree). Never fill or
@@ -181,18 +181,19 @@ reaches step 10 that they have not passed.
   passes, `node bin/api_doc.mjs` regenerates API.md, and the starter (`new_short.sh --example`, `sh build.sh`,
   reviewed, `sh deliver.sh` apart from its learnings line) still passes every gate.
 
-**12. Upload.** (PIPELINE.md step 12)
+**12. Upload.** (`references/UPLOAD.md`)
 - Write `out/<slug>/upload.json` from SCRIPT.md and `channel.json` (the YouTube settings): `title` (≤70 characters, the hook's curiosity as a
   question or a surprising claim, no clickbait the video does not pay off), `description` (two sentences of hook, then
   "Sources:" with every source from SCRIPT.md, then `description_footer`), `tags` (`base_tags` plus 5-10 from the
   topic), `category_id`, `default_language`, `made_for_kids`, `contains_synthetic_media`, `privacy`, and `publish_at`
   (ISO 8601 UTC) when `schedule.mode` is `daily`: the next `publish_hour_local` in `schedule.timezone` with no other
-  short already scheduled (`learnings/shorts.md` records each one's date).
-- Upload the DELIVERABLE file through YouTube Studio in the Playwright MCP browser (its saved profile is signed in to
-  the channel; never type a password or solve a CAPTCHA: a sign-in or "verify it's you" page ends the run with the run
-  report). The step-by-step upload guide is not written yet: until it is, end the run here with `upload.json` written
-  and say so in the run report. Record the video id and URL in the short's line in
-  `learnings/shorts.md`, commit, and end the run with the video URL.
+  short already scheduled (`uploads.log` records each one).
+- **Upload it yourself, straight after step 11**: follow `references/UPLOAD.md` in the **`yt-studio`** browser (the
+  `mcp__yt-studio__browser_*` tools; its saved profile is signed in to the channel). Never type a password or a code,
+  never solve a CAPTCHA, never touch another video: a sign-in or "verify it's you" page ends the run with the run
+  report, `upload.json` and the video kept for the next run.
+- **Done when** Studio shows the video with this title and the visibility from `upload.json`, and `uploads.log` has its
+  line. Commit the skill and end the run with the video link.
 
 ## Changing this skill
 - A new lesson becomes a gate check (a script that exits 1) when it can be checked, or one line in `learnings/`.

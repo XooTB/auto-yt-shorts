@@ -2,5 +2,6 @@
   "slug": "__SLUG__",
   "comp": "__COMP__",
   "title": "__TITLE__",
-  "output": "__SLUG__.mp4"
+  "output": "__SLUG__.mp4",
+  "finalScale": 1
 }

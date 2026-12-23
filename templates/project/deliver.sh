@@ -1,9 +1,9 @@
 #!/bin/sh
 # The delivery gate: a short is uploaded only when this prints DELIVERABLE. It re-checks everything that can be
 # checked by a script, on the files as they are now, so a check made before the last edit does not count.
-#   sh deliver.sh              the final: 2K, every gate, the learnings line
+#   sh deliver.sh              the final: full size (short.json finalScale), every gate, the learnings line
 #   sh deliver.sh --preview    the gate after the draft review (SKILL.md step 9): the same checks on the half-size
-#                              draft (SCALE=0.5 DRAFT=1 sh build.sh), except 2K and the learnings line. The final render
+#                              draft (SCALE=0.5 DRAFT=1 sh build.sh), except the full size and the learnings line. The final render
 #                              (step 10) does not start until this prints PREVIEW OK.
 # Each failed gate prints FAIL with what to do. Nothing here can be waived by the builder: a framing blocker that is on
 # purpose is waived in story.ts FRAMING_OK with its reason (the reviewer reads it), everything else gets fixed.
@@ -17,13 +17,14 @@ fails=0
 fail() { echo "FAIL  $1"; fails=$((fails + 1)); }
 pass() { echo "ok    $1"; }
 
-# 1. the final file exists, is newer than every story file, and is the full 2K export (a draft is never delivered)
+# 1. the final file exists, is newer than every story file, and is the full-size export at short.json finalScale (a draft is never delivered)
 if [ ! -f "$OUTPUT" ]; then fail "no $OUTPUT: run sh build.sh"; else
   newer=$(find src/videos/"$SLUG" voice/lines.json audio -newer "$OUTPUT" -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.py' -o -name '*.json' \) 2>/dev/null | grep -v '_cache' | head -3)
   [ -n "$newer" ] && fail "story / sound files changed after the render ($newer ...): run sh build.sh again" || pass "render is newer than every story file"
   size=$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$OUTPUT")
   if [ $PREVIEW = 1 ]; then w=${size%%,*}; [ "$w" -ge 540 ] && pass "draft size ($size)" || fail "$OUTPUT is $size: the draft is at least 540 wide (SCALE=0.5)"
-  else [ "$size" = "1440,2560" ] && pass "2K export ($size)" || fail "$OUTPUT is $size, not 1440,2560: the final is the full build (sh build.sh, no SCALE)"; fi
+  else want=$(node -p "const s = require('./short.json').finalScale || 4 / 3; Math.round(1080 * s) + ',' + Math.round(1920 * s)")
+    [ "$size" = "$want" ] && pass "full-size export ($size)" || fail "$OUTPUT is $size, not $want: the final is the full build (sh build.sh, no SCALE)"; fi
   ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$OUTPUT" | grep -q . && pass "has audio" || fail "no audio track: build.sh muxes audio/mix.wav"
 fi
 
