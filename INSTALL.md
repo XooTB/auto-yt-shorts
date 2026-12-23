@@ -2,8 +2,8 @@
 
 The user asked you to install this skill and expects to do nothing else. Do the whole install yourself: check the
 tools below, install whatever is missing, make sure everything is still there in the next session, then install
-the skill's own data. When you finish, the user can start a new session and say *"Use the cartoon short skill and
-make a short about ..."*.
+the skill's own data. When you finish, the user can start a new session and say *"Use the auto-yt-shorts skill
+and make the next short."*
 
 Rules:
 - **Install without sudo or admin rights**: into the user's home folder, as described for each tool. The user's
@@ -197,7 +197,7 @@ Never type a password for the user, and never re-record the style lock.
 
 Keep it short: installed, the test short and style check passed (or the drift numbers), anything you changed in
 their shell startup files or PATH (for example "`node` is now Node 24"), and how to start:
-*"Use the auto-yt-shorts skill and make a short about ..."*. They can start right away in a new session.
+*"Use the auto-yt-shorts skill and make the next short."*. They can start right away in a new session.
 
 ## If something fails
 

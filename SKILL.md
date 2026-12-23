@@ -1,11 +1,13 @@
 ---
 name: auto-yt-shorts
-description: Make a quick-paced, entertaining vertical cartoon story short (no fixed length) in the "2D characters in a colourful 3D world" style (flat bean-head cartoon cards with ink outlines, painted 3D town/world with black ink lines, saturated sky, depth-of-field backgrounds, gliding cameras, voice narration, synthesized SFX + an original sampled score whose groove fits each story), rendered with three.js inside Remotion. Proven on "The Bridge That Fell for a Song" (2026-10-31). Use when the user asks for another video "like the bridge video", "like the soldiers/bridge short", "in that cartoon 3D style", a history/science story short with cartoon characters in 3D, or says "use the cartoon short skill".
+description: Autonomous YouTube Shorts agent. With no human input it picks a topic from the channel niche in channel.json, researches it, writes and checks the script, builds the short, renders the final and uploads it to the channel. Make a quick-paced, entertaining vertical cartoon story short (no fixed length) in the "2D characters in a colourful 3D world" style (flat bean-head cartoon cards with ink outlines, painted 3D town/world with black ink lines, saturated sky, depth-of-field backgrounds, gliding cameras, voice narration, synthesized SFX + an original sampled score whose groove fits each story), rendered with three.js inside Remotion. Proven on "The Bridge That Fell for a Song" (2026-10-31). Use when asked to "make the next short", "run the channel", "use the auto-yt-shorts skill", or by a scheduled task that makes and uploads a short on its own.
 ---
 
-# Cartoon 3D story short (three.js + Remotion)
+# Autonomous cartoon 3D short (three.js + Remotion)
 
-A vertical story short: flat bean-head cartoon cards in a painted 3D world, narration, captions, one snide character
+**This skill runs on its own, start to finish, with nobody to ask.** It picks the topic, writes the script, builds,
+renders and uploads. Nothing in a run waits for a person: where an older note in `references/` says "the user's OK" for
+a short, the gate is the OK. (A change to the look or the sound is skill maintenance, never part of a run.) A vertical story short: flat bean-head cartoon cards in a painted 3D world, narration, captions, one snide character
 line, an original score. Every short is its own Remotion project with its own copy of the engine.
 
 **How to use this file.** It is a runbook: do the steps in order. Most steps end in a **gate**: a command that must
@@ -26,11 +28,13 @@ the whole file); the picture rules in full are in `references/PICTURE.md`; where
 - Mix: music +3 dB, SFX -6 dB, voice light compression only. Final export 1440x2560.
 - The look and the sound never change by accident: `templates/engine/` and `templates/audio/` are locked by
   `sh bin/style_check.sh`; a deliberate change needs the user's OK (`references/look.md`).
-- **Nothing reaches the user until `sh deliver.sh` prints DELIVERABLE.** Never a draft, never "almost".
-- **Two stops, no others.** (1) The user approves the script, shot plan and music brief (step 2). (2) The preview
-  before the final render (step 9); the user's OK there starts the final render. Between and after them, never stop
-  to ask for choices, listening or approvals: make the call, write it down in SCRIPT.md, keep going. (A look change
-  needs the user's OK, but a short never makes one.) Save after every step.
+- **Nothing is uploaded until `sh deliver.sh` prints DELIVERABLE.** Never a draft, never "almost".
+- **No stops.** Never ask for a topic, a choice, listening or an approval: make the call, write it down in SCRIPT.md
+  with its reason, keep going. The gates are the only approval. A short never changes the look or the sound
+  (`templates/engine/`, `templates/audio/`); only a person maintaining the skill does. Save after every step.
+- **When a run cannot finish** (a gate still fails after the step's round cap, a fact cannot be sourced, a tool is
+  missing), it never ships below the bar: write `out/<slug>/RUN_REPORT.md` (what failed, what was tried, what a person
+  should do), add the lesson to `learnings/`, commit, and end the run without uploading.
 
 ## The gates
 | Gate | Command | Blocks on |
@@ -41,12 +45,12 @@ the whole file); the picture rules in full are in `references/PICTURE.md`; where
 | Framing | `node scripts/framing.mjs` | the cast (`CAST`) or a shot's planned `subjects`: missing, cut, too close, in big profile, under the captions, idle, front-on; character lines; landmarks in haze; shot sizes off the plan. Extras are notes only |
 | Render match | in `sh build.sh` | the video not showing what fresh stills of the same frames show |
 | Review | your own pass, then two fresh sub-agents, each with `references/REVIEW.md`, on the draft (step 9) and again on the final (step 10), line by line: a line whose frames, words and plan row did not change keeps its verdicts | a line where BOTH reviewers list a concrete defect (missing subject or state, no action, wrong pose, sliding wheels, unclear shot, cut face, floating, clipping, speaker, big profile, unreadable face); a defect left in your own pass; a disputed line or a note without the builder's written answer |
-| Preview | `sh deliver.sh --preview` | the same, on the half-size draft: the user never sees a preview the reviewers have not passed |
+| Preview | `sh deliver.sh --preview` | the same, on the half-size draft: the final render never starts on a draft the reviewers have not passed |
 | Deliver | `sh deliver.sh` | any of the above out of date or failing, not 2K, no audio, no character line, no learnings line |
 
 **A gate that is wrong gets fixed, never bypassed.** A blocker that is truly on purpose is waived in story.ts
 `FRAMING_OK` with its reason (the reviewer reads it). If a gate blocks something right, or misses something wrong,
-say so to the user and fix the gate in the skill (step 11), so the next short is checked properly.
+write it in the run report and fix the gate in the skill (step 11), so the next short is checked properly.
 
 ## Picture rules (in full: references/PICTURE.md)
 1. A shot-plan row for every line: place (near / middle / far), who is on screen facing what and doing what, what moves, the camera. No two lines in a row with the same composition.
@@ -67,8 +71,13 @@ while the skill has uncommitted learnings or engine changes, or the last short's
 `src/videos/<slug>/engine/API.md` once. Story files are written fresh (starters in `starter/`;
 `new_short.sh --example` builds the starter, which passes every gate: copy its patterns).
 
-**1. Mechanism and facts.** One real, counter-intuitive mechanism with a visible payoff, not one in
-`references/reports/scripts.md`. Facts with sources at the top of SCRIPT.md. (PIPELINE.md step 1)
+**1. Topic, mechanism and facts: picked automatically.** Read `channel.json` (the niche and its rules) and every
+line of `learnings/shorts.md` (every topic already made). List 5-8 candidate topics inside the niche, each one real,
+counter-intuitive mechanism behind an everyday thing, with a visible payoff and a curiosity almost anyone shares; drop
+any already made, any in `references/reports/scripts.md`, and any whose mechanism family repeats the last 2-3 shorts.
+Research the best two on the web; pick the one whose facts are sourced best and whose payoff is the most visual. Write
+the candidates, the pick and the reason, then the facts with their sources, at the top of SCRIPT.md. A topic whose key
+fact has no reliable source is dropped, never guessed. (PIPELINE.md step 1)
 
 **2. Script, shot plan, music brief.** Read `references/SCRIPT_GUIDE.md` in full, then write SCRIPT.md from
 `starter/SCRIPT_template.md`: the script table (beat, mood, shot size per line, with the `[speaker]` line), the shot
@@ -76,12 +85,13 @@ plan (one row per line, Picture rules 1-5, 7-8: name who is on screen, what they
 music brief (home sound, mood map, turns, theme). (PIPELINE.md step 2) Plan only what the cards can draw: no back
 views, no head looking down, no lean (script_lint warns on them).
 - Gate: script_lint 0 FAIL, a reason under every WARN, the SCRIPT_GUIDE §10 checklist written out.
-- **Stop 1 of 2: the user approves the script, shot plan and music brief.** After their OK, straight through to step 9.
+- Round cap: 4 lint rounds. Still failing after that: rewrite from a different archetype once; then the run report.
+  When the gate passes, go straight on: nobody reads the script first.
 
 **3. Voice.** `voice/lines.json` from the script (`say` for spoken spellings; the character line gets `speaker` and a
 voice unlike the narrator's). Run `scripts/py voice/make_voice.py`. (PIPELINE.md step 3)
-- Gate: it finishes with every line OK; it writes words.ts (captions, cue times) and talk.ts (mouths). The user
-  hears the voice (and the character line in context) in the step 9 preview, not now.
+- Gate: it finishes with every line OK; it writes words.ts (captions, cue times) and talk.ts (mouths). Nobody listens:
+  the speech check is the ear, so a line it cannot match is fixed (`say`, a comma) and run again.
 
 **4. Timeline** (`story.ts`). (PIPELINE.md step 4)
 - `SHOTS` with `size` and `subjects` (what the shot-plan row says must be seen), `CAST` (the named characters),
@@ -110,8 +120,8 @@ voice unlike the narrator's). Run `scripts/py voice/make_voice.py`. (PIPELINE.md
 **8. Sound** (`audio/score.py`, `audio/fx.py` from the music brief; `scripts/py audio/mixdown.py`). Cue frames come
 from story.ts: after any timing change re-run the sound. (PIPELINE.md step 8, `references/music.md`)
 
-**9. Draft, independent review, then the preview: stop 2 of 2.** The user's time is the most expensive check:
-nothing reaches them that the reviewers have not passed.
+**9. Draft and independent review.** The reviewers are the only eyes on the film before it goes public: nothing
+reaches step 10 that they have not passed.
 - Your own pass first: the plan sheet (one still per line next to its shot-plan row) and the action strips (3 fps
   across EVERY line with a moving thing, not only the main moment), judged on frames at least 360 px wide
   (PIPELINE.md step 9). For each frame write what you see without the caption ("a round black tire"), then compare it
@@ -135,11 +145,9 @@ nothing reaches them that the reviewers have not passed.
     and answers. From here on your own pass runs **at the same time** as two fresh reviewers on the JUDGE lines, not
     before them (own-pass-first is for the first review only: after it, waiting costs a rebuild and finds nothing the
     reviewers would not); then fix what any of the three lists in one batch, rebuild, verify again.
-- Gate: `sh deliver.sh --preview` prints `PREVIEW OK`. Then start Remotion Studio in the background (`npm run studio`)
-  and stop. Give the user its URL, the script (SCRIPT.md), and anything you decided they may want to change (the
-  character voice, a mishearing you kept).
-- **Stop here and wait for the user's OK.** Their notes: fix at the right step, re-run this step (draft, review,
-  `--preview`), stop again. Their OK: step 10, and from there straight through to delivery.
+- Gate: `sh deliver.sh --preview` prints `PREVIEW OK`. Then straight on to step 10: no Studio, no stop.
+- Round cap: 6 review rounds. A line still blocked after that: cut or restage the line (and its plan row) so it can be
+  drawn; still blocked: the run report.
 
 **10. Final render and review.**
 - `node_modules/.bin/tsc --noEmit -p .`, then `sh build.sh`: voice if missing, state lint, framing gate, mix, 2K
@@ -158,10 +166,21 @@ nothing reaches them that the reviewers have not passed.
 
 **11. Deliver and keep what was learned.**
 - Add the short's line to `learnings/shorts.md` and every lesson to the right `learnings/*.md` (one tagged line each).
-- `sh deliver.sh` must print `DELIVERABLE`; give the user that file. Then commit the skill.
+- `sh deliver.sh` must print `DELIVERABLE`. Then commit the skill (straight to `main`).
 - An improvement to the engine or a gate goes back into `templates/` (`references/MAINTAIN.md`): `sh bin/style_check.sh`
   passes, `node bin/api_doc.mjs` regenerates API.md, and the starter (`new_short.sh --example`, `sh build.sh`,
   reviewed, `sh deliver.sh` apart from its learnings line) still passes every gate.
+
+**12. Upload.** (PIPELINE.md step 12)
+- Write `out/<slug>/upload.json` from SCRIPT.md and `channel.json`: `title` (≤70 characters, the hook's curiosity as a
+  question or a surprising claim, no clickbait the video does not pay off), `description` (two sentences of hook, then
+  "Sources:" with every source from SCRIPT.md, then `description_footer`), `tags` (`base_tags` plus 5-10 from the
+  topic), `category_id`, `default_language`, `made_for_kids`, `contains_synthetic_media`, `privacy`, and `publish_at`
+  (ISO 8601 UTC) when `schedule.mode` is `daily`: the next `publish_hour_local` in `schedule.timezone` with no other
+  short already scheduled (`learnings/shorts.md` records each one's date).
+- Upload the DELIVERABLE file with `bin/yt_upload.py` (not built yet: until it exists, end the run here with
+  `upload.json` written and say so in the run report). Record the video id and URL in the short's line in
+  `learnings/shorts.md`, commit, and end the run with the video URL.
 
 ## Changing this skill
 - A new lesson becomes a gate check (a script that exits 1) when it can be checked, or one line in `learnings/`.

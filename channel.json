@@ -1,0 +1,23 @@
+{
+  "note": "The channel this skill makes shorts for. The agent reads this at step 1 (topic) and step 12 (upload). Edit it by hand; nothing else in the skill names the channel.",
+  "niche": {
+    "name": "The Hidden Science of Everyday Life",
+    "pillars": ["universal curiosity", "everyday physics", "invisible engineering", "visual experiments"],
+    "rules": [
+      "Every topic is the hidden science or invisible engineering behind an ordinary, everyday thing almost anyone has seen or used.",
+      "Open on a curiosity almost anyone shares.",
+      "Show the mechanism as a visual experiment or demonstration on screen wherever the story allows (a cutaway, a side-by-side, a slowed-down moment)."
+    ]
+  },
+  "projects_dir": "~/Projects/vid-test",
+  "youtube": {
+    "privacy": "private",
+    "schedule": { "mode": "none", "publish_hour_local": 17, "timezone": "UTC" },
+    "category_id": "28",
+    "default_language": "en",
+    "made_for_kids": false,
+    "contains_synthetic_media": false,
+    "base_tags": ["science", "everyday science", "physics", "engineering", "how it works", "shorts"],
+    "description_footer": "#Shorts #science #everydayscience"
+  }
+}

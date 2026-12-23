@@ -15,7 +15,7 @@ Last 2-3 shorts (learnings/shorts.md): <archetype / hook form / mechanism family
 - Reveal + analogy: <the line>
 - Ending (stops at the peak): <the last sentence>
 
-## Music brief (approved with the script)
+## Music brief (written with the script)
 Last 2-3 shorts (learnings/shorts.md): <groove, lead instruments, room each used>. This one must differ in groove AND lead.
 Fit the story first; differ from the last shorts second.
 - Home sound (setting, era, culture): <e.g. outback bush band: fiddle + harmonica over strumstick, pizzicato bass, tambourine; bush groove, 2/4 ~115 bpm; outdoor room>
@@ -41,7 +41,7 @@ Mood: comic, tense, sneaky, snide, eerie, grand, sad, warm, triumphant, chaotic 
 - SCRIPT_GUIDE §10 checklist: <1-14, one short line each>
 
 ## Shot plan
-SKILL.md "Picture rules". One row per script line; approved with the script. Never the same composition twice in a row.
+SKILL.md "Picture rules". One row per script line; written with the script. Never the same composition twice in a row.
 - Main prop: <the one object the story leans on; how it looks; the lines it appears in>
 - Light per section: <e.g. lines 1-6 day, 7-10 storm, 11-15 golden: follows the mood map>
 | # | Place: near / middle / far | On screen (each character: faces what, does what; props) | What moves (on which word) | Camera (angle, height, size) |

@@ -36,9 +36,9 @@ Tell Claude: *"Install the skill in this repo, following INSTALL.md."* and nothi
 2. Checks the tool list with `sh bin/setup.sh preflight` (git, curl, tar, Node 24, ffmpeg with ffprobe, uv, python3, on Linux the headless-Chrome libraries) and installs whatever is missing in the user's home folder, without sudo, keeping it on PATH for later sessions (`preflight --fresh` proves it).
 3. Runs `sh bin/setup.sh all`: the pinned Python packages, the Kokoro voice model, the sampled band (VSCO 2 CE + VCSL, CC0), the speech-check model and one shared copy of the pinned npm packages with Remotion's browser, about 2.7 GB, in `~/.local/share/cartoon-3d-shorts/`, then `sh bin/machine.sh`.
 4. `sh bin/style_check.sh` proves this machine makes the same look and sound.
-5. In Claude Code, say: *"Use the auto-yt-shorts skill and make a short about …"*.
+5. In Claude Code, say: *"Use the auto-yt-shorts skill and make the next short."* It picks the topic from `channel.json` and runs to the upload on its own.
 
-Claude then follows `SKILL.md`: topic and facts, then script, then the voice (generated and checked line by line), then the shot plan in `story.ts`, then stills, then renders. Agents check your frames against the reports and the frames, and you get the final 2K render and sound mix.
+Claude then follows `SKILL.md` with no stops: topic (from `channel.json`) and facts, then script, then the voice (generated and checked line by line), then the shot plan in `story.ts`, then stills, then renders. Agents check your frames against the reports and the frames, then it renders the final 2K short and uploads it to the channel (step 12).
 
 ## Notes
 - Machine settings (Python, GL backend, temp folder, ...) live in `~/.config/cartoon-3d-shorts/machine.env`, outside this folder: run `sh bin/machine.sh` once on each machine to write and check them.

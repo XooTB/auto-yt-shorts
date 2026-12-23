@@ -1,10 +1,10 @@
 #!/bin/sh
-# The delivery gate: a short goes to the user only when this prints DELIVERABLE. It re-checks everything that can be
+# The delivery gate: a short is uploaded only when this prints DELIVERABLE. It re-checks everything that can be
 # checked by a script, on the files as they are now, so a check made before the last edit does not count.
 #   sh deliver.sh              the final: 2K, every gate, the learnings line
-#   sh deliver.sh --preview    the gate before the user's preview (SKILL.md step 9): the same checks on the half-size
-#                              draft (SCALE=0.5 DRAFT=1 sh build.sh), except 2K and the learnings line. Studio is not
-#                              started and the user is not asked to look until this prints PREVIEW OK.
+#   sh deliver.sh --preview    the gate after the draft review (SKILL.md step 9): the same checks on the half-size
+#                              draft (SCALE=0.5 DRAFT=1 sh build.sh), except 2K and the learnings line. The final render
+#                              (step 10) does not start until this prints PREVIEW OK.
 # Each failed gate prints FAIL with what to do. Nothing here can be waived by the builder: a framing blocker that is on
 # purpose is waived in story.ts FRAMING_OK with its reason (the reviewer reads it), everything else gets fixed.
 cd "$(dirname "$0")"
@@ -116,7 +116,7 @@ PY
 [ $? -eq 0 ] || fails=$((fails + 1))
 
 if [ $PREVIEW = 1 ]; then
-  if [ "$fails" -eq 0 ]; then echo "PREVIEW OK: start the preview (npm run studio) and stop for the user"; else echo "NOT READY FOR PREVIEW: fix the FAIL lines above (rebuild the draft, review again), then sh deliver.sh --preview"; exit 1; fi
+  if [ "$fails" -eq 0 ]; then echo "PREVIEW OK: go straight on to the final render (SKILL.md step 10)"; else echo "NOT READY FOR PREVIEW: fix the FAIL lines above (rebuild the draft, review again), then sh deliver.sh --preview"; exit 1; fi
   exit 0
 fi
 if [ "$fails" -eq 0 ]; then echo "DELIVERABLE: $PWD/$OUTPUT"; else echo "NOT DELIVERABLE: fix the FAIL lines above, then run sh deliver.sh again"; exit 1; fi

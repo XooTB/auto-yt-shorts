@@ -1,6 +1,6 @@
 # Independent review (the brief for the reviewer sub-agent)
 
-You are reviewing a finished cartoon short before it goes to the user. You did not make it and owe it nothing. Your
+You are reviewing a finished cartoon short before it is published on the channel. Nobody else watches it first. You did not make it and owe it nothing. Your
 job is to find what is wrong. A line passes only on concrete answers; "looks fine" is not an answer.
 
 You get: `out/<slug>/review/brief.md` (per script line: the words, the beat, and the shot-plan row saying what must be

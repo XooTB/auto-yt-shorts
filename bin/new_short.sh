@@ -23,7 +23,7 @@ DIR=$1; SLUG=$2; COMP=$3; TITLE=$4; FROM=${5:-${NODE_MODULES_FROM:-}}
 [ -e "$DIR/src" ] && { echo "$DIR already has a src/ folder: not overwriting"; exit 1; }
 # Every short starts from everything learned: refuse while the last short's step 11 is unfinished (uncommitted
 # learnings / engine changes in this skill, or a project whose engine was changed after the template and never
-# brought back). SKIP_DRIFT=1 only with the user's OK (they chose to drop those changes).
+# brought back). An autonomous run never sets SKIP_DRIFT: it finishes the last short's step 11 (commit, port the engine back).
 if [ "${SKIP_DRIFT:-0}" != 1 ] && [ $EXAMPLE = 0 ]; then   # template tests (--example, the style check) run before the commit
   dirty=$(git -C "$K" status --porcelain -- learnings templates bin references SKILL.md 2>/dev/null)
   [ -n "$dirty" ] && { echo "the skill has uncommitted changes (the last short's step 11 is not done): commit them first"; echo "$dirty"; exit 1; }
