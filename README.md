@@ -11,7 +11,7 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 |---|---|
 | `SKILL.md` | The skill: the full pipeline, every rule, every fix, and the final look values |
 | `bin/setup.sh` | Installs the Python venv, voice model, sample libraries and speech model (`bin/assets.json`, `requirements.lock`) |
-| `bin/yt_login.sh` | Opens YouTube Studio on the upload browser's profile so a person can sign in (`references/UPLOAD.md` is the upload itself) |
+| `bin/yt_login.sh` | Fallback sign-in: opens YouTube Studio in normal Chrome on the Playwright browser's profile when Google refuses the automated window (`references/UPLOAD.md` is the upload itself) |
 | `bin/machine.sh` | Writes and checks this machine's settings (`~/.config/cartoon-3d-shorts/machine.env`) |
 | `bin/style_check.sh` | Style lock: rebuilds the cake example and compares frames and sound with `style-lock/` |
 | `learnings/` | Lessons from every short, on every machine, one line each |

@@ -73,7 +73,9 @@ write it in the run report and fix the gate in the skill (step 11), so the next 
 
 ## Runbook
 
-**0. Project.** `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"`, the project folder inside
+**0. Project.** The session must be open in `projects_dir` from `channel.json` (the upload browser's sign-in and
+file access belong to that folder, `references/UPLOAD.md`); if it is not, say so at the start and in the run report,
+then go on (the upload will likely stop at a sign-in page). `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"`, the project folder inside
 `projects_dir` from `channel.json`; pick the slug and title after step 1 has picked the topic (it refuses
 while the skill has uncommitted learnings or engine changes, or the last short's engine changes never came back to
 `templates/`: finish that short's step 11 first, so every short starts from everything learned). Read
@@ -188,8 +190,8 @@ reaches step 10 that they have not passed.
   topic), `category_id`, `default_language`, `made_for_kids`, `contains_synthetic_media`, `privacy`, and `publish_at`
   (ISO 8601 UTC) when `schedule.mode` is `daily`: the next `publish_hour_local` in `schedule.timezone` with no other
   short already scheduled (`uploads.log` records each one).
-- **Upload it yourself, straight after step 11**: follow `references/UPLOAD.md` in the **`yt-studio`** browser (the
-  `mcp__yt-studio__browser_*` tools; its saved profile is signed in to the channel). Never type a password or a code,
+- **Upload it yourself, straight after step 11**: follow `references/UPLOAD.md` in the **Playwright MCP browser** (the
+  `mcp__plugin_playwright_playwright__browser_*` tools; its saved profile for `projects_dir` is signed in to the channel). Never type a password or a code,
   never solve a CAPTCHA, never touch another video: a sign-in or "verify it's you" page ends the run with the run
   report, `upload.json` and the video kept for the next run.
 - **Done when** Studio shows the video with this title and the visibility from `upload.json`, and `uploads.log` has its
