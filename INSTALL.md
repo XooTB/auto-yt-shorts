@@ -1,4 +1,4 @@
-# Installing cartoon-3d-shorts (for the agent doing the install)
+# Installing auto-yt-shorts (for the agent doing the install)
 
 The user asked you to install this skill and expects to do nothing else. Do the whole install yourself: check the
 tools below, install whatever is missing, make sure everything is still there in the next session, then install
@@ -197,7 +197,7 @@ Never type a password for the user, and never re-record the style lock.
 
 Keep it short: installed, the test short and style check passed (or the drift numbers), anything you changed in
 their shell startup files or PATH (for example "`node` is now Node 24"), and how to start:
-*"Use the cartoon short skill and make a short about ..."*. They can start right away in a new session.
+*"Use the auto-yt-shorts skill and make a short about ..."*. They can start right away in a new session.
 
 Note for later: step 0 of `SKILL.md` runs `sh bin/sync.sh pull`, which carries learnings through the git remote the
 skill was cloned from. Pushing needs write access to that repo; if the user wants their own copy, they fork it and

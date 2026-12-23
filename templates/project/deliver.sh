@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 . scripts/machine.sh
 cfg() { node -p "require('./short.json').$1"; }
 SLUG=$(cfg slug); OUTPUT=$(cfg output); TITLE=$(cfg title)
-SKILL=${SKILL_DIR:-$HOME/.claude/skills/cartoon-3d-shorts}
+SKILL=${SKILL_DIR:-$HOME/.claude/skills/auto-yt-shorts}
 PREVIEW=0; [ "${1:-}" = "--preview" ] && PREVIEW=1
 fails=0
 fail() { echo "FAIL  $1"; fails=$((fails + 1)); }
