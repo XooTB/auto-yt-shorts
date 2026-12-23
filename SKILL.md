@@ -73,7 +73,8 @@ write it in the run report and fix the gate in the skill (step 11), so the next 
 
 ## Runbook
 
-**0. Project.** `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"` (it refuses
+**0. Project.** `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"`, the project folder inside
+`projects_dir` from `channel.json`; pick the slug and title after step 1 has picked the topic (it refuses
 while the skill has uncommitted learnings or engine changes, or the last short's engine changes never came back to
 `templates/`: finish that short's step 11 first, so every short starts from everything learned). Read
 `learnings/shorts.md` (what the last shorts did: vary from them) and `learnings/workflow.md`, and the project's
@@ -187,8 +188,10 @@ reaches step 10 that they have not passed.
   topic), `category_id`, `default_language`, `made_for_kids`, `contains_synthetic_media`, `privacy`, and `publish_at`
   (ISO 8601 UTC) when `schedule.mode` is `daily`: the next `publish_hour_local` in `schedule.timezone` with no other
   short already scheduled (`learnings/shorts.md` records each one's date).
-- Upload the DELIVERABLE file with `bin/yt_upload.py` (not built yet: until it exists, end the run here with
-  `upload.json` written and say so in the run report). Record the video id and URL in the short's line in
+- Upload the DELIVERABLE file through YouTube Studio in the Playwright MCP browser (its saved profile is signed in to
+  the channel; never type a password or solve a CAPTCHA: a sign-in or "verify it's you" page ends the run with the run
+  report). The step-by-step upload guide is not written yet: until it is, end the run here with `upload.json` written
+  and say so in the run report. Record the video id and URL in the short's line in
   `learnings/shorts.md`, commit, and end the run with the video URL.
 
 ## Changing this skill
