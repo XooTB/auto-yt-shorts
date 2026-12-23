@@ -13,7 +13,6 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 | `bin/setup.sh` | Installs the Python venv, voice model, sample libraries and speech model (`bin/assets.json`, `requirements.lock`) |
 | `bin/machine.sh` | Writes and checks this machine's settings (`~/.config/cartoon-3d-shorts/machine.env`) |
 | `bin/style_check.sh` | Style lock: rebuilds the cake example and compares frames and sound with `style-lock/` |
-| `bin/sync.sh` | Pull / push the skill between machines (learnings merge by themselves) |
 | `learnings/` | Lessons from every short, on every machine, one line each |
 | `style-lock/` | Reference frames and sound fingerprints the output must match |
 | `bin/new_short.sh` | Makes a new short's project: its own copy of the engine plus a small example story to replace |
@@ -25,7 +24,7 @@ Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broug
 | `templates/scripts/` | Stills, shots.json for QA, side-by-side sheets and frame-by-frame QA helpers |
 | `examples/cake/` | The full story files of "Let Them Eat Brioche" (61 s) on this engine |
 | `examples/bridge/` | The original source of "The Bridge That Fell for a Song", before the engine split |
-| `references/machines.md`, `music.md`, `look.md` | Detail moved out of SKILL.md: machines / sync / sound tools, the music toolkit, the locked look values and the look-match loop |
+| `references/machines.md`, `music.md`, `look.md` | Detail moved out of SKILL.md: machines / sound tools, the music toolkit, the locked look values and the look-match loop |
 | `references/STYLE_BIBLE.md` | The script and visual formula measured from 20 reference shorts |
 | `references/reports/` | Seven measured reports: motion, depth, textures, characters, lighting, outlines, grade |
 | `references/frames/` | 38 full-size reference frames (540x960) to compare your frames against |

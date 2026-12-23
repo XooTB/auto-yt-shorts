@@ -7,7 +7,7 @@
    "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"}
  ],
  "samples": {"file": "instruments-v1.tar", "size": 695285760, "sha256": "6323d74d4fd907108cdb46043ec60d8148a102c056892c6d6831461816f16631",
-   "repo": "XooTB/cartoon-3d-shorts", "tag": "assets-v1",
-   "url": "https://github.com/XooTB/cartoon-3d-shorts/releases/download/assets-v1/instruments-v1.tar"},
+   "repo": "XooTB/auto-yt-shorts", "tag": "assets-v1",
+   "url": "https://github.com/XooTB/auto-yt-shorts/releases/download/assets-v1/instruments-v1.tar"},
  "whisper": {"small.en": "Systran/faster-whisper-small.en", "recheck": "mobiuslabsgmbh/faster-whisper-large-v3-turbo"}
 }

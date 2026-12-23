@@ -1,7 +1,7 @@
 # Learnings
 
-Everything learned while making shorts that should carry to the next short **on any machine**. The skill's git repo
-is how it travels: pull before a short, commit and push after (`sh bin/sync.sh`).
+Everything learned while making shorts that should carry to the next short **on any machine**. Commit them to the
+skill's git repo after each short.
 
 | File | What goes in it |
 |---|---|

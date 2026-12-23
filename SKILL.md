@@ -60,7 +60,7 @@ say so to the user and fix the gate in the skill (step 11), so the next short is
 
 ## Runbook
 
-**0. Project.** `sh bin/sync.sh pull`; `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"` (it refuses
+**0. Project.** `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"` (it refuses
 while the skill has uncommitted learnings or engine changes, or the last short's engine changes never came back to
 `templates/`: finish that short's step 11 first, so every short starts from everything learned). Read
 `learnings/shorts.md` (what the last shorts did: vary from them) and `learnings/workflow.md`, and the project's
@@ -158,7 +158,7 @@ nothing reaches them that the reviewers have not passed.
 
 **11. Deliver and keep what was learned.**
 - Add the short's line to `learnings/shorts.md` and every lesson to the right `learnings/*.md` (one tagged line each).
-- `sh deliver.sh` must print `DELIVERABLE`; give the user that file. Then commit the skill and offer `sh bin/sync.sh push`.
+- `sh deliver.sh` must print `DELIVERABLE`; give the user that file. Then commit the skill.
 - An improvement to the engine or a gate goes back into `templates/` (`references/MAINTAIN.md`): `sh bin/style_check.sh`
   passes, `node bin/api_doc.mjs` regenerates API.md, and the starter (`new_short.sh --example`, `sh build.sh`,
   reviewed, `sh deliver.sh` apart from its learnings line) still passes every gate.
@@ -167,4 +167,4 @@ nothing reaches them that the reviewers have not passed.
 - A new lesson becomes a gate check (a script that exits 1) when it can be checked, or one line in `learnings/`.
   It does not become another paragraph here: this file stays a runbook.
 - Every gate change is calibrated on real shorts (the bad case fails, good shorts pass) before it lands.
-- Maintenance (machines, sync, style lock, script-rule calibration): `references/MAINTAIN.md`.
+- Maintenance (machines, style lock, script-rule calibration): `references/MAINTAIN.md`.

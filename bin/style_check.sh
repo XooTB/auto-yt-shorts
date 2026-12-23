@@ -2,7 +2,7 @@
 # Style lock: proves this machine + this skill still make the exact same look and sound.
 # Rebuilds the cake example (examples/cake) from templates/ exactly as a new short would be made, renders the
 # reference frames, fingerprints the score and the effects, and compares them with style-lock/.
-#   sh bin/style_check.sh            check (exit 1 on drift); run after every sync, on a new machine, and before
+#   sh bin/style_check.sh            check (exit 1 on drift); run on a new machine, after pulling engine changes, and before
 #                                    committing any change to templates/engine or templates/audio
 #   sh bin/style_check.sh --picture  frames only (~2 min)        --sound  sound only (~1.5 min)
 #   sh bin/style_check.sh --update   re-record the references: ONLY after the user approved a change of the look

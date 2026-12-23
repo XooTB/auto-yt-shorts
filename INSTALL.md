@@ -29,7 +29,7 @@ then run it again. **Done when it prints `0 to fix`.**
 
 | Tool | Why | Check |
 |---|---|---|
-| git, curl, tar | sync, downloads, archives | `git --version`, `curl --version`, `tar --version` |
+| git, curl, tar | clone, downloads, archives | `git --version`, `curl --version`, `tar --version` |
 | Node 24 (with npm, npx) | Remotion renders, every `node scripts/...` command; the npm lock is tested on 24 | `node --version` says `v24.` |
 | ffmpeg + ffprobe | mux, QA, review packs, delivery | `ffmpeg -version`, `ffprobe -version` |
 | uv | installs Python 3.12 and the skill's venv (kokoro-onnx has no Python 3.14 wheels) | `uv --version` |
@@ -198,10 +198,6 @@ Never type a password for the user, and never re-record the style lock.
 Keep it short: installed, the test short and style check passed (or the drift numbers), anything you changed in
 their shell startup files or PATH (for example "`node` is now Node 24"), and how to start:
 *"Use the auto-yt-shorts skill and make a short about ..."*. They can start right away in a new session.
-
-Note for later: step 0 of `SKILL.md` runs `sh bin/sync.sh pull`, which carries learnings through the git remote the
-skill was cloned from. Pushing needs write access to that repo; if the user wants their own copy, they fork it and
-point `origin` at the fork.
 
 ## If something fails
 
