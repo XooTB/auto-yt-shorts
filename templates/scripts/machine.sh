@@ -32,6 +32,8 @@ REMOTION_TMP=
 WHISPER_MODEL=small.en
 # a folder whose node_modules new shorts hard-link (sh bin/setup.sh node makes SHORTS_DATA/node); empty = npm ci in each short
 NODE_MODULES_FROM=
+# the folder this machine's shorts live in (sh bin/machine.sh --videos); runs start from a session opened here
+SHORTS_VIDEOS=
 EOT
   echo "machine config was missing: wrote $MACHINE_ENV with detected values (check them: sh bin/machine.sh in the skill)" >&2
 fi

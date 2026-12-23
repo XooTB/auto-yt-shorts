@@ -188,14 +188,19 @@ covers the Playwright browser for every use, not only YouTube: add it only if th
 ## Step 7: the upload browser and the YouTube sign-in (the user, last step)
 
 Uploads go through YouTube Studio in the **Playwright MCP browser** (`references/UPLOAD.md`). It keeps its sign-in in a
-saved profile **per session folder**, so runs always start from a session opened in `projects_dir` (`channel.json`,
-`~/Projects/vid-test` by default; create the folder if it is missing).
+saved profile **per session folder**, so every run starts from a session opened in this machine's **videos folder**,
+where the shorts live (`SHORTS_VIDEOS` in the machine config).
+
+0. **Pick the videos folder**: `sh bin/machine.sh --videos` (this OS's Videos folder + `/auto-yt-shorts`), or
+   `sh bin/machine.sh --videos <folder>` if the user named one. It creates the folder and saves it. Tell the user,
+   in these words with the real path: *"Your shorts will live in <folder>, one folder per short. Start every run
+   from a Claude Code session opened in that folder."*
 
 1. **The Playwright plugin**: `claude plugin install playwright@claude-plugins-official` (skip if `claude mcp list`
    already shows `plugin:playwright:playwright ... Connected`). It uses Google Chrome when it is installed; if Chrome is
    missing on Linux, that is "When to stop and ask" case 1 (it needs root), elsewhere install it from google.com/chrome.
 2. **Do this last, after everything else passes. The user signs in; you never type their password or a code.** Tell
-   the user: *"Open a new session in <projects_dir> and say: sign the Playwright browser in to YouTube."* In that
+   the user: *"Open a new session in <videos folder> and say: sign the Playwright browser in to YouTube."* In that
    session: `browser_navigate` to `https://studio.youtube.com` and tell the user: *"A Chrome window with YouTube is
    open. Sign in there with the Google account of the channel the shorts should go to, then tell me."* Wait for them.
 3. **Done when** a snapshot of `https://studio.youtube.com` shows the channel dashboard, not a sign-in page.
@@ -220,7 +225,7 @@ Never type a password for the user, and never re-record the style lock.
 ## Final report to the user
 
 Keep it short: installed, the test short and style check passed (or the drift numbers), the Playwright browser
-signed in to which channel (and that runs start from a session in projects_dir), anything you changed in
+signed in to which channel (and the videos folder, where runs start from), anything you changed in
 their shell startup files or PATH (for example "`node` is now Node 24"), and how to start:
 *"Use the auto-yt-shorts skill and make the next short."*. They can start right away in a new session.
 

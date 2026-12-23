@@ -73,10 +73,11 @@ write it in the run report and fix the gate in the skill (step 11), so the next 
 
 ## Runbook
 
-**0. Project.** The session must be open in `projects_dir` from `channel.json` (the upload browser's sign-in and
-file access belong to that folder, `references/UPLOAD.md`); if it is not, say so at the start and in the run report,
-then go on (the upload will likely stop at a sign-in page). `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"`, the project folder inside
-`projects_dir` from `channel.json`; pick the slug and title after step 1 has picked the topic (it refuses
+**0. Project.** The session must be open in this machine's videos folder, `SHORTS_VIDEOS` (`sh bin/machine.sh`
+prints it; the upload browser's sign-in and file access belong to that folder, `references/UPLOAD.md`); not set:
+`sh bin/machine.sh --videos` sets the default and the run report says where. Session open somewhere else: say so at
+the start and in the run report, then go on (the upload will likely stop at a sign-in page). `sh bin/new_short.sh <project-dir> <slug> <CompName> "<Title>"`, the project folder is
+`$SHORTS_VIDEOS/<slug>`; pick the slug and title after step 1 has picked the topic (it refuses
 while the skill has uncommitted learnings or engine changes, or the last short's engine changes never came back to
 `templates/`: finish that short's step 11 first, so every short starts from everything learned). Read
 `learnings/shorts.md` (what the last shorts did: vary from them) and `learnings/workflow.md`, and the project's
@@ -191,7 +192,7 @@ reaches step 10 that they have not passed.
   (ISO 8601 UTC) when `schedule.mode` is `daily`: the next `publish_hour_local` in `schedule.timezone` with no other
   short already scheduled (`uploads.log` records each one).
 - **Upload it yourself, straight after step 11**: follow `references/UPLOAD.md` in the **Playwright MCP browser** (the
-  `mcp__plugin_playwright_playwright__browser_*` tools; its saved profile for `projects_dir` is signed in to the channel). Never type a password or a code,
+  `mcp__plugin_playwright_playwright__browser_*` tools; its saved profile for the videos folder is signed in to the channel). Never type a password or a code,
   never solve a CAPTCHA, never touch another video: a sign-in or "verify it's you" page ends the run with the run
   report, `upload.json` and the video kept for the next run.
 - **Done when** Studio shows the video with this title and the visibility from `upload.json`, and `uploads.log` has its

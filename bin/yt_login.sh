@@ -1,12 +1,12 @@
 #!/bin/sh
 # Fallback sign-in for the upload browser (INSTALL.md step 7.4): when Google refuses to sign in inside the automated
 # Playwright window, open the SAME profile in a normal Chrome window, where a person signs in.
-#   sh bin/yt_login.sh <profile-folder>   the Playwright MCP profile of the projects_dir session, e.g.
+#   sh bin/yt_login.sh <profile-folder>   the Playwright MCP profile of the videos-folder session, e.g.
 #                                         ~/.cache/ms-playwright-mcp/mcp-chrome-<hash> (the newest one)
 # A PERSON signs in, in that window: the agent never types a password or a code. Close the window when done: the
 # Playwright browser cannot open the profile while this window has it.
 P=${1:?usage: sh bin/yt_login.sh <playwright profile folder>}
-[ -d "$P" ] || { echo "no such folder: $P (open the Playwright browser once from the projects_dir session first)"; exit 1; }
+[ -d "$P" ] || { echo "no such folder: $P (open the Playwright browser once from a session in the videos folder first)"; exit 1; }
 C=""
 for c in google-chrome-stable google-chrome chrome; do command -v "$c" >/dev/null 2>&1 && { C=$(command -v "$c"); break; }; done
 [ -z "$C" ] && [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] && C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"

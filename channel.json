@@ -1,6 +1,5 @@
 {
   "note": "The YouTube settings for step 12 (upload). The niche is fixed in SKILL.md (\"The channel niche\"), not here. Edit by hand.",
-  "projects_dir": "~/Projects/vid-test",
   "youtube": {
     "privacy": "private",
     "schedule": {

@@ -3,14 +3,14 @@
 The upload goes through YouTube Studio in the **Playwright MCP browser** (the Playwright plugin; its tools are named
 `mcp__plugin_playwright_playwright__browser_*`). That browser keeps a saved profile **per session folder**, signed in
 to the channel by a person once (`INSTALL.md` step 7). So every run is started from a session opened in
-`projects_dir` (`channel.json`, `~/Projects/vid-test` by default): from any other folder the browser has a different,
+this machine's **videos folder** (`SHORTS_VIDEOS`, set at install: `sh bin/machine.sh` prints it): from any other folder the browser has a different,
 signed-out profile, and it cannot read the video either (it only reads files inside the session's folder).
 
 ## Rules
 - **Only the DELIVERABLE file of this run.** Run `sh deliver.sh` in the project right before; upload the file it names.
 - **Never type a password, a code or anything into a Google sign-in page, and never solve a CAPTCHA.** A sign-in page,
   "Verify it's you", a CAPTCHA or a "browser not secure" page ends the upload: write the run report ("the Playwright
-  browser is signed out: open a session in <projects_dir> and sign in, INSTALL.md step 7"), keep `upload.json`, stop.
+  browser is signed out: open a session in <videos folder> and sign in, INSTALL.md step 7"), keep `upload.json`, stop.
 - **Touch nothing else on the channel**: no other video, setting, comment, playlist or channel page. Close a dialog
   you did not expect with its Close / Cancel button; never confirm something you did not set out to do.
 - **Find elements by their role and name in `browser_snapshot`, never by screen position.** Studio's layout changes;
@@ -22,7 +22,7 @@ signed-out profile, and it cannot read the video either (it only reads files ins
 ## Steps
 1. **Check the inputs.** `out/<slug>/upload.json` exists (SKILL.md step 12). Title ≤100 characters, description ≤5000,
    tags ≤500 characters in all. Studio rejects `<` and `>` anywhere in the title or description: take them out.
-   The session's folder is `projects_dir` and the video is inside it (the project lives there); if not: run report.
+   The session's folder is the videos folder and the video is inside it (the project lives there); if not: run report.
 2. **Open Studio.** `browser_navigate` to `https://studio.youtube.com`, then `browser_snapshot`. A sign-in or verify
    page here: stop (Rules). The dashboard shows the channel name: it should be the channel this skill uploads to.
 3. **Start the upload.** The **Create** button (top right) → **Upload videos**. In the dialog, click **Select files**;
@@ -53,7 +53,7 @@ signed-out profile, and it cannot read the video either (it only reads files ins
 | What you see | What to do |
 |---|---|
 | Sign-in, "Verify it's you", CAPTCHA, "This browser or app may not be secure" | Stop (Rules). A person signs in again (`INSTALL.md` step 7). |
-| The file chooser does not take the file ("access denied", outside roots) | The session is not in `projects_dir`, or the project is not inside it: run report. |
+| The file chooser does not take the file ("access denied", outside roots) | The session is not in the videos folder, or the project is not inside it: run report. |
 | The upload stalls at the same percentage for 10 minutes | Close the dialog, delete the stuck draft from Content only if it is this run's video with this title, start again once; a second stall: run report. |
 | "Daily upload limit reached" | Stop: run report; upload this short in the next run (the video and `upload.json` stay). |
 | `mcp__plugin_playwright_playwright__*` tools are missing | The Playwright plugin is not installed or not on: `INSTALL.md` step 7. Run report, stop. |
