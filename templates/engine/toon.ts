@@ -26,6 +26,8 @@ export type Outfit = {
   /** knitted ribbing at the hem (sweater vest) */ knit?: boolean;
   /** bib-and-brace overalls (jacket colour) over a shirt of this colour */ bib?: string;
   /** sheepskin collar of a flying jacket, this colour */ fleece?: string;
+  /** ice skates: a steel blade of this colour under each boot (about 6 % of the height below the sole: stage the card
+   *  that much above the ice, y ~0.03 m, so the blade stands on it) */ skates?: string;
 };
 export type P2 = [number, number];
 
@@ -483,6 +485,17 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     p.clip(body, () => p.band(R([[cx - wt, yb - 0.1 * HH], [cx + wt, yb - 0.1 * HH]]), "#c8323a", 0.07 * HH, 1.2 * u));
     p.poly(body, null, ow);
     for (const i of [0, 2, 4, 6]) { const [jx, jy] = R([[cx - wt + (2 * wt * i) / 6, yb - ht - 3 * u]])[0]; p.ell(jx, jy, 5 * u, 5 * u, i % 4 ? "#3fb7c9" : "#e2453c", 1.8 * u); }
+  } else if (o.hat === "beanie") { // a knitted wool beanie: domed crown, a folded ribbed cuff over the brow, a pompom on top
+    const yb = crown + 0.27 * HH, ht = 0.36 * HH, wb = 0.49 * W, col = o.cap ?? "#3a6a8a";
+    const dome: P2[] = []; for (let i = 0; i <= 16; i++) { const a = Math.PI * (i / 16); dome.push([cx + wb * Math.cos(a), yb - ht * Math.sin(a) ** 0.8]); }
+    const body = R([...sag(yb, wb).reverse(), ...dome.reverse()]);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, wb, 0.4);
+    p.clip(body, () => { for (let k = -3; k <= 3; k++) p.stroke(R([[cx + k * 0.13 * W, yb - 0.1 * HH], [cx + k * 0.1 * W, yb - ht * 0.85]]), 0.9 * u, shade(col, 0.82)); });
+    const cuff = R([...sag(yb + 0.02 * HH, wb + 2 * u).reverse(), ...sag(yb - 0.11 * HH, wb + 1 * u)]);
+    p.shadedFill(cuff, shade(col, 1.12), shade(col, 0.85), light, wb, 0.4);
+    p.clip(cuff, () => { for (let k = -6; k <= 6; k++) p.stroke(R([[cx + k * 0.075 * W, yb + 0.02 * HH], [cx + k * 0.075 * W, yb - 0.12 * HH]]), 0.8 * u, shade(col, 0.7)); });
+    p.poly(cuff, null, ow * 0.8); p.poly(body, null, ow);
+    const [px, py] = R([[cx, yb - ht - 0.05 * HH]])[0]; p.ell(px, py, 0.1 * W, 0.09 * W, o.trim ?? "#f4f1ea", ow * 0.7);
   } else if (o.hat === "kufi" || o.hat === "fez") {
     const fez = o.hat === "fez", yb = crown + 0.22 * HH, ht = (fez ? 0.42 : 0.3) * HH, wb = (fez ? 0.36 : 0.45) * W, wt = (fez ? 0.28 : 0.4) * W, col = o.cap ?? (fez ? "#b8322f" : "#f1ead8");
     const body = R([...sag(yb, wb).reverse(), [cx - wt, yb - ht], [cx + wt, yb - ht]]);
@@ -676,7 +689,7 @@ export type Arms = [P2[], P2[]];
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
 export type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan"
   | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster"
-  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "gift" | "cloth" | "comb" | "phone" | "mop" | "box" | "briefcase" | "pen" | "passport" | "padlock" | "padlock2" | "padlock3" | "none";
+  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "gift" | "cloth" | "comb" | "phone" | "mop" | "box" | "briefcase" | "pen" | "passport" | "padlock" | "padlock2" | "padlock3" | "stick" | "none";
 export type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];
 const GOLD = "#f6c531", GOLD_D = "#d99a1c";
 /** something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top */
@@ -900,6 +913,12 @@ export const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) 
       p.poly(rrect(hx - 6 * u, hy - 29 * u, hx + 6 * u, hy - 19 * u, 1.5 * u), "#ff8fa8", 0);
       for (const k of [0, 1, 2]) p.stroke([[hx - 5 * u, hy - 14 * u + k * 4 * u], [hx + (k === 1 ? 2 : 5) * u, hy - 14 * u + k * 4 * u]], 1.4 * u, "#ffffff"); break;
     }
+    case "stick": { // an ice-hockey stick: the shaft runs down past the hip to a flat blade on the ice, taped in black
+      const fy = Math.max(hy + 70 * u, 935), bx = hx + 26 * u, tx = hx - 8 * u, ty = hy - 30 * u;
+      p.band([[bx, fy - 8 * u], [tx, ty]], "#c98f52", 3.6 * u, 1.3 * u, "round");
+      p.poly([[bx - 4 * u, fy - 12 * u], [bx + 30 * u, fy - 4 * u], [bx + 32 * u, fy + 4 * u], [bx - 4 * u, fy + 2 * u]], "#2a2430", 1.6 * u);
+      p.stroke([[tx + 1 * u, ty + 6 * u], [tx + 4 * u, ty + 16 * u]], 4 * u, "#2a2430"); break;
+    }
     case "mop": { // a string mop, head on the floor, the stick leaning past the shoulder
       const fy = Math.max(hy + 60 * u, 925), bx = hx + 10 * u, tx = hx - 9 * u, ty = hy - 66 * u;
       p.band([[bx, fy - 20 * u], [tx, ty]], "#c98f52", 4.4 * u, 1.4 * u, "round");
@@ -970,7 +989,14 @@ export type FrontOpts = {
   breathe?: number;
 };
 
-const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
+const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string, blade?: string) => {
+  if (blade) { // a skate blade under the boot: two short posts and a long steel runner with an upturned toe
+    const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, nx = -uy * Math.sign(ux || 1), ny = Math.abs(ux), d = w * 1.25;
+    const A: P2 = [a[0] - ux * w * 0.4 + nx * d, a[1] - uy * w * 0.4 + ny * d], B: P2 = [b[0] + ux * w * 0.7 + nx * d, b[1] + uy * w * 0.7 + ny * d];
+    for (const k of [0.18, 0.8]) { const P: P2 = [a[0] + dx * k, a[1] + dy * k]; p.stroke([P, [P[0] + nx * d, P[1] + ny * d]], w * 0.32, INK); }
+    p.stroke([A, B, [B[0] + ux * w * 0.35 - nx * w * 0.45, B[1] + uy * w * 0.35 - ny * w * 0.45]], w * 0.42 + 3, INK);
+    p.stroke([A, B, [B[0] + ux * w * 0.35 - nx * w * 0.45, B[1] + uy * w * 0.35 - ny * w * 0.45]], w * 0.42, blade);
+  }
   if (col !== INK) p.stroke([a, b], w + 3, INK);
   p.stroke([a, b], w, col);
 };
@@ -987,7 +1013,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const torsoBot = (mode === "sit" ? sole - 0.2 * HH : mode === "kneel" ? sole - 0.36 * Bd.legs * HH : sole - Bd.legs * HH + bob) + br;
   const chin = torsoBot - Bd.torso * HH, hc = chin - H.b, crown = hc - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u;
-  const legCol = mix(o.pants, INK, 0.55), armCol = o.sleeves ? mix(o.sleeves, INK, 0.14) : mix(o.jacket, INK, 0.5), footCol = o.boots;
+  const legCol = mix(o.pants, INK, 0.55), armCol = o.sleeves ? mix(o.sleeves, INK, 0.14) : mix(o.jacket, INK, 0.5), footCol = o.boots, blade = o.skates;
   const legW = 5.8 * u, footW = 7.5 * u;
   // ---- legs + feet (not rotated) ----
   p.rot = null;
@@ -995,15 +1021,15 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     const fwd = facing < 0 ? -1 : 1, kS = -fwd, fS = fwd;
     const hk: P2 = [300 + kS * 14 * u, hipY], kk: P2 = [300 + kS * 30 * u, sole - 7 * u], heel: P2 = [300 + kS * 58 * u, sole - 9 * u];
     p.stroke([hk, kk, heel], legW, legCol);                                   // thigh down to the knee on the sand, shin back along it
-    footStroke(p, [heel[0] - kS * 2 * u, heel[1] - 1 * u], [heel[0] + kS * 9 * u, heel[1] - 11 * u], footW * 0.85, footCol); // toe tucked, sole up
+    footStroke(p, [heel[0] - kS * 2 * u, heel[1] - 1 * u], [heel[0] + kS * 9 * u, heel[1] - 11 * u], footW * 0.85, footCol, blade); // toe tucked, sole up
     const hp: P2 = [300 + fS * 14 * u, hipY], kp: P2 = [300 + fS * 60 * u, hipY - 0.16 * HH], fp: P2 = [300 + fS * 56 * u, sole - 4 * u];
     p.stroke([hp, kp, fp], legW, legCol);                                     // thigh up and out, shin straight down
-    footStroke(p, [fp[0] - fS * 3 * u, fp[1]], [fp[0] + fS * 14 * u, fp[1] + 0.5 * u], footW, footCol);
+    footStroke(p, [fp[0] - fS * 3 * u, fp[1]], [fp[0] + fS * 14 * u, fp[1] + 0.5 * u], footW, footCol, blade);
   } else if (mode === "sit") {
     for (const side of [-1, 1]) {
       const h: P2 = [300 + side * 15 * u, hipY], k: P2 = [300 + side * 36 * u, hipY + 0.2 * HH], f: P2 = [300 + side * 44 * u, sole - 8 * u];
       p.stroke(curve(h, k, f), legW, legCol);
-      footStroke(p, [f[0] - side * 2 * u, f[1]], [f[0] + side * 12 * u, f[1] - 5 * u], footW, footCol);
+      footStroke(p, [f[0] - side * 2 * u, f[1]], [f[0] + side * 12 * u, f[1] - 5 * u], footW, footCol, blade);
     }
   } else if (mode === "fall") {
     const legs: [P2, P2, P2][] = [
@@ -1012,13 +1038,13 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     ];
     legs.forEach(([h, k, f], i) => {
       p.stroke(curve(h, k, f), legW, legCol);
-      footStroke(p, f, [f[0] + (i ? 14 : -14) * u, f[1] + (i ? -6 : 4) * u], footW, footCol);
+      footStroke(p, f, [f[0] + (i ? 14 : -14) * u, f[1] + (i ? -6 : 4) * u], footW, footCol, blade);
     });
   } else if (o.dress) {
     for (const side of [-1, 1]) {
       const fx = 300 + side * 12 * u, fy = sole - 4 * u;
       p.stroke([[fx, sole - 0.4 * HH], [fx + side * u, fy]], legW, legCol);
-      footStroke(p, [fx - side * 3 * u, fy], [fx + side * 12 * u, fy + u], footW, footCol);
+      footStroke(p, [fx - side * 3 * u, fy], [fx + side * 12 * u, fy + u], footW, footCol, blade);
     }
   } else {
     const L = mode === "march" ? lift * 1.25 : mode === "stroll" ? lift * 0.55 : 0;
@@ -1027,7 +1053,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       const hx = 300 + side * 15 * u, fx = 300 + side * 22 * u, fy = sole - 4 * u - up;
       const k: P2 = [(hx + fx) / 2 + side * (1.5 * u + up * 0.16), (hipY + fy) / 2 - up * 0.08];
       p.stroke(curve([hx, hipY], k, [fx, fy]), legW, legCol);
-      footStroke(p, [fx - side * 3 * u, fy], [fx + side * 13 * u, fy + 0.5 * u], footW, footCol);
+      footStroke(p, [fx - side * 3 * u, fy], [fx + side * 13 * u, fy + 0.5 * u], footW, footCol, blade);
     }
   }
   // ---- upper body: rotates about the hips (tilt + a small weight-shift sway on every step) ----
@@ -1207,7 +1233,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   if (o.beard && o.beardLen) longBeard(p, 300 + 6 * u * facing, hc, H, o.beard, o.beardLen, light, u);
   else if (o.beard) { const bp = ellPts(300 + 6 * u * facing, hc + 0.86 * H.b, 0.6 * H.a, 0.36 * H.b, 0, 360, 0, 28); p.poly(bp, o.beard, 3.4 * u); }
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
-  const brim = !!o.hat && !["hair", "bun", "bob", "bonnet", "cap", "kufi", "wig", "curls", "pouf"].includes(o.hat);
+  const brim = !!o.hat && !["hair", "bun", "bob", "bonnet", "cap", "kufi", "beanie", "wig", "curls", "pouf"].includes(o.hat);
   faceFront(p, 300, hc + Math.max(0, Math.min(1, opts.pitch ?? 0)) * 0.15 * W, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", talk);
   if (o.glasses) { // round spectacles around the eyes: rims, bridge, temples to the head's edge, a glint
     const fx = 300 + 7 * u * facing, ex = (FACE[expr].eye[0] === "shock" ? 12 : 13) * u, r = 10.5 * u;
@@ -1260,7 +1286,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, sole = 975, ankY = sole - 4 * u;
   const thick = thickAngle(light), ow = 5 * u;
   const legLen = (Bd.legs + 0.12) * HH - 4 * u, l1 = legLen / 2, l2 = legLen / 2;
-  const nearCol = mix(o.pants, INK, 0.55), farCol = mix(o.pants, INK, 0.75), footCol = o.boots;
+  const nearCol = mix(o.pants, INK, 0.55), farCol = mix(o.pants, INK, 0.75), footCol = o.boots, blade = o.skates;
   type LegS = { ank: P2; pitch: number; near: boolean; knee?: P2 };
   const legs: LegS[] = [];
   let hipY = ankY - legLen * 0.995, lean = 0, nearFwd = 0;
@@ -1309,7 +1335,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
     p.stroke([hp0, knee, L.ank], 5.8 * u, L.near ? nearCol : farCol);
     const c = Math.cos(L.pitch), s = Math.sin(L.pitch);
     footStroke(p, [L.ank[0] - 3 * u * c, L.ank[1] - 3 * u * s], [L.ank[0] + 13 * u * c, L.ank[1] + 13 * u * s + 0.5 * u],
-      7.5 * u, L.near ? footCol : footCol === INK ? INK : shade(footCol, 0.82));
+      7.5 * u, L.near ? footCol : footCol === INK ? INK : shade(footCol, 0.82), blade);
   }
   // ---- upper body leans about the hip ----
   p.rot = lean ? [rad(lean), 300, hipY] : null;
