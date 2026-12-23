@@ -689,10 +689,28 @@ export type Arms = [P2[], P2[]];
 /** held prop; for the hammer the number is the strike 0 (raised) .. 1 (struck) */
 export type Item = "bar" | "coin" | "loaf" | "sack" | "sackEmpty" | "sandwich" | "candy" | "doll" | "quill" | "cake" | "brioche" | "coins" | "pike" | "fan"
   | "sword" | "shield" | "spear" | "cup" | "tail" | "tails" | "scissors" | "cage" | "poster"
-  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "gift" | "cloth" | "comb" | "phone" | "mop" | "box" | "briefcase" | "pen" | "passport" | "padlock" | "padlock2" | "padlock3" | "stick" | "none";
-export type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item] | ["raise", Item, number] | ["give", Item, number];
+  | "brush" | "brushBlack" | "brushWhite" | "brushGrey" | "wrench" | "cane" | "clipboard" | "mug" | "bucket" | "gift" | "cloth" | "comb" | "phone" | "mop" | "box" | "briefcase" | "pen" | "passport" | "padlock" | "padlock2" | "padlock3" | "stick" | "ketchup" | "ketchupOpen" | "ketchupNeck" | "onion" | "none";
+export type Prop = null | "icecream" | "shako" | ["hammer", number] | ["hold", Item, number?] | ["raise", Item, number] | ["give", Item, number];
 const GOLD = "#f6c531", GOLD_D = "#d99a1c";
 /** something in a hand at (hx, hy); drawn above / around the hand, the hand dot goes on top */
+/** a fat glass ketchup bottle, upright, centred on (cx, cy), h units tall (2.6 : 1): red sauce, cream label with a tomato, white
+ *  screw cap. air 0..1 = how much of the base end is empty (the bottle is upside down and has run out that far) */
+export const ketchupBottle = (p: Pen, cx: number, cy: number, h: number, o: { cap?: boolean; down?: boolean; air?: number; ol?: number } = {}) => {
+  const { cap = true, down = false, air = 0 } = o, s = down ? -1 : 1, ol = o.ol ?? h * 0.022, X = (x: number) => cx + x * h, Y = (y: number) => cy + s * y * h;
+  const half: P2[] = [[0.062, -0.4], [0.066, -0.27], [0.09, -0.2], [0.16, -0.1], [0.185, -0.02], [0.185, 0.42], [0.165, 0.48], [0.12, 0.5]];
+  const out: P2[] = [...half.map(([x, y]): P2 => [X(x), Y(y)]), ...half.slice().reverse().map(([x, y]): P2 => [X(-x), Y(y)])];
+  p.poly(out, "#d92a1e", 0);
+  p.clip(out, () => {
+    if (air > 0) { const a = 0.5 - 0.9 * air; p.poly([[X(-0.3), Y(0.6)], [X(0.3), Y(0.6)], [X(0.3), Y(a)], [X(0.08), Y(a - 0.03)], [X(-0.1), Y(a + 0.02)], [X(-0.3), Y(a - 0.02)]], "#f3c9bd", 0); }
+    p.poly([[X(0.08), Y(-0.5)], [X(0.3), Y(-0.5)], [X(0.3), Y(0.6)], [X(0.11), Y(0.6)]], "rgba(120,10,20,0.35)", 0);
+  });
+  p.poly([[X(-0.185), Y(0.06)], [X(0.185), Y(0.06)], [X(0.185), Y(0.35)], [X(-0.185), Y(0.35)]], "#fbf3dc", ol * 0.7);
+  p.ell(X(0), Y(0.21), 0.085 * h, 0.075 * h, "#e8463a", ol * 0.6); p.ell(X(0), Y(0.145), 0.045 * h, 0.018 * h, "#4f9a44", ol * 0.4);
+  p.stroke([[X(-0.135), Y(-0.03)], [X(-0.14), Y(0.02)]], h * 0.035, "rgba(255,255,255,0.8)"); p.stroke([[X(-0.03), Y(-0.36)], [X(-0.035), Y(-0.24)]], h * 0.025, "rgba(255,255,255,0.7)");
+  p.poly(out, null, ol);
+  if (cap) p.poly(rrect(X(-0.085), Math.min(Y(-0.5), Y(-0.37)), X(0.085), Math.max(Y(-0.5), Y(-0.37)), 0.02 * h), "#fbfaf4", ol);
+  else p.ell(X(0), Y(-0.4), 0.066 * h, 0.018 * h, "#8c1510", ol * 0.8);
+};
 export const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) => {
   u *= kind === "sackEmpty" ? 2.0 : 1.4; // props must read at phone size
   switch (kind) {
@@ -852,6 +870,12 @@ export const heldItem = (p: Pen, kind: Item, hx: number, hy: number, u: number) 
       p.poly([[x1 + 1.5 * u, y0 + 38 * u], [x1 + 4.5 * u, y0 + 38 * u], [x1 + 3 * u, y0 + 44 * u]], "#f0d6b0", 0.9 * u);
       break;
     }
+    case "ketchup": ketchupBottle(p, hx, hy, 66 * u, { ol: 1.7 * u }); break;                          // capped, gripped round the middle
+    case "ketchupOpen": ketchupBottle(p, hx, hy, 66 * u, { cap: false, ol: 1.7 * u }); break;           // the same with its cap off
+    case "ketchupNeck": ketchupBottle(p, hx, hy - 19 * u, 66 * u, { cap: false, down: true, ol: 1.7 * u }); break; // upside down, gripped by the neck
+    case "onion":
+      p.ell(hx, hy - 9 * u, 13 * u, 11.5 * u, "#e9c07a", 2 * u); p.arc(hx + 2 * u, hy - 9 * u, 6 * u, 10 * u, 100, 260, 1.2 * u, "#b98a45"); p.arc(hx, hy - 9 * u, 7 * u, 10 * u, -70, 70, 1.2 * u, "#b98a45");
+      p.stroke([[hx, hy - 20 * u], [hx + 2 * u, hy - 26 * u]], 3 * u, "#b98a45"); break;
     case "mug": { // white enamel tin mug with a blue rim, hand on the handle, a wisp of steam
       const x0 = hx - 28 * u, x1 = hx - 6 * u, y0 = hy - 24 * u, y1 = hy + 2 * u;
       p.arc(hx - 5 * u, hy - 11 * u, 8 * u, 8 * u, -80, 80, 6 * u);
@@ -981,6 +1005,8 @@ export type FrontOpts = {
   /** 0..1 looking down: the face slides down the head (the crown shows more, eyes drop under a brim) */ pitch?: number;
   /** both hands in front of the chest, 0 (together) .. 1 (wide apart): gripping or pulling one thing with both hands */
   grip?: number;
+  /** with a held item: the free hand reaches across and slaps the top of it, 0 (raised off it) .. 1 (hit); slapCol = the hand's colour (a sore red hand) */
+  slap?: number; slapCol?: string;
   /** canvas angle the key light comes FROM (painted crescent + thick outline side) */
   light?: number; facing?: -1 | 0 | 1; seed?: number;
   /** talking mouth level 0 (shut) .. 3 (wide) for this frame: talkAt(TALK, speaker, t) from engine/talk.ts; undefined = not talking */
@@ -1081,9 +1107,12 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   else if (opts.grip !== undefined) {
     // both hands held together in front of the chest (gripping one thing with both hands); grip 0..1 = hands apart
     const g = clamp(opts.grip, 0, 1);
-    for (const side of [-1, 1]) { const S = sh(side); arms.push({ pts: [S, [tcx + side * (1.12 * T.a + 6 * u), S[1] + 0.42 * HH], [tcx + side * (0.45 * T.a + 30 * u * g), S[1] + 0.36 * HH]], front: true }); }
+    for (const side of [-1, 1]) { const S = sh(side), dy = Array.isArray(prop) ? 0.34 * HH * Number(prop[2] ?? 0) : 0; arms.push({ pts: [S, [tcx + side * (1.12 * T.a + 6 * u), S[1] + 0.42 * HH + dy * 0.5], [tcx + side * (0.45 * T.a + 30 * u * g), S[1] + 0.36 * HH + dy]], front: true }); }
   } else {
-    if (opts.cheer !== undefined) { const S = sh(-1), w = opts.cheer; arms.push({ pts: [S, [tcx - 1.1 * T.a - 10 * u - 3 * u * w, S[1] - 0.22 * HH], [tcx - 1.18 * T.a - 16 * u + 10 * u * w, S[1] - 0.6 * HH]], front: false }); }
+    if (opts.slap !== undefined) { // the free arm crosses to the top of the held item (drawn over the body, the item in the other hand)
+      const S = sh(-1), k = Number((Array.isArray(prop) && prop[2]) || 0), ty = sh(1)[1] + 0.3 * HH - 0.22 * HH * k - 78 * u;
+      arms.push({ pts: [S, [tcx + 0.35 * T.a, S[1] + 0.12 * HH], [tcx + 1.2 * T.a + 12 * u + 34 * u * k, ty - 34 * u * (1 - opts.slap)]], front: true });
+    } else if (opts.cheer !== undefined) { const S = sh(-1), w = opts.cheer; arms.push({ pts: [S, [tcx - 1.1 * T.a - 10 * u - 3 * u * w, S[1] - 0.22 * HH], [tcx - 1.18 * T.a - 16 * u + 10 * u * w, S[1] - 0.6 * HH]], front: false }); }
     else arms.push({ pts: prop === "shako" ? hang(-1, 0) : hang(-1, -sw), front: false });
     if (rifle) {
       const G = lerp2(R0, R1, 0.1);
@@ -1199,7 +1228,14 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
     }
   }
   // in front of the body: hands holding props
-  for (const a of arms) if (a.front) {
+  const both = opts.grip !== undefined && Array.isArray(prop) && prop[0] !== "hammer"; // one item between two hands: arms, item, hands
+  if (both) {
+    const fa = arms.filter((a) => a.front); fa.forEach(drawArm);
+    heldItem(p, (prop as [string, Item])[1], (fa[0].pts[2][0] + fa[1].pts[2][0]) / 2, (fa[0].pts[2][1] + fa[1].pts[2][1]) / 2, u);
+    for (const a of fa) p.dot(a.pts[2][0], a.pts[2][1], 5.5 * u);
+  }
+  for (const a of arms) if (a.front && !both) {
+    if (opts.slap !== undefined && a === arms[0]) continue; // drawn last, over the item
     drawArm(a);
     const [hx, hy] = a.pts[2];
     if (prop === "icecream") {
@@ -1217,6 +1253,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
       p.dot(hx, hy, 5.5 * u);
     }
   }
+  if (opts.slap !== undefined && arms[0].front && !both) { drawArm(arms[0]); if (opts.slapCol) { const [hx, hy] = arms[0].pts[2]; p.dot(hx, hy, 10 * u); p.dot(hx, hy, 8 * u, opts.slapCol); } }
   if (prop === "shako") { // carried by the left hand
     const [hx, hy] = arms[0].pts[2];
     p.poly([[hx - 14 * u, hy + 3 * u], [hx + 14 * u, hy + 3 * u], [hx + 16 * u, hy + 30 * u], [hx - 16 * u, hy + 30 * u]], "#3a3d47", 2.2 * u);

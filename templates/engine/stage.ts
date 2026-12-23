@@ -163,7 +163,7 @@ export type Act = {
   /** walk / run cycle 0..1 (walkPhase) */ phase?: number;
   prop?: Prop; reach?: number; point?: number;
   /** pass the time in seconds to keep the body breathing (breath(t, who.i)); every actor should get it */ t?: number;
-  /** front / three-quarter extras */ headTilt?: number; tilt?: number; cheer?: number; wave?: number; grip?: number;
+  /** front / three-quarter extras */ headTilt?: number; tilt?: number; cheer?: number; wave?: number; grip?: number; /** the free hand slaps the held item (FrontOpts.slap) */ slap?: number; slapCol?: string;
   /** front / three-quarter: 0..1 looking down (the face slides down the head, eyes under the brim) */ pitch?: number;
 };
 export type View = "front" | "three" | "side";
@@ -204,7 +204,7 @@ export const actor = (out: Stage, cam: CamInfo, who: Who, x: number, y: number, 
     const fm: FrontOpts["mode"] = mode === "walk" ? "stroll" : mode === "run" ? "march" : mode;
     const prop: Prop = a.prop ?? (a.reach !== undefined || a.point !== undefined ? ["give", "none", a.point !== undefined ? 1 : a.reach!] : null);
     person(out, cam, who, x, y, z, { expr: a.expr, blink: a.blink, talk: a.talk, mode: fm, phase: a.phase, prop, breathe,
-      facing: view === "three" ? 1 : 0, look: view === "three" ? 1 : 0, headTilt: a.headTilt, tilt: a.tilt, cheer: a.cheer, wave: a.wave, grip: a.grip, pitch: a.pitch },
+      facing: view === "three" ? 1 : 0, look: view === "three" ? 1 : 0, headTilt: a.headTilt, tilt: a.tilt, cheer: a.cheer, wave: a.wave, grip: a.grip, slap: a.slap, slapCol: a.slapCol, pitch: a.pitch },
       scale, view === "three" && left, shadow);
   }
   return view;
