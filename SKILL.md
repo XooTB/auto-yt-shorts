@@ -144,7 +144,7 @@ reaches step 10 that they have not passed.
   `references/REVIEW.md`, `out/<slug>/review/`). The review runs as **find, fix once, verify**:
   - **Your own pass first** (first review only). Before any reviewer starts, fill `verdict_self.json` yourself with
     REVIEW.md on every line of the pack (set `"reviewer": "self"`), exactly as a reviewer would: `line_NN.jpg` and every
-    `line_NN_strip*.jpg`, at full size, writing what you see without the caption ("a round black tire") before you
+    `line_NN_key*.jpg` (the action words) and `line_NN_strip*.jpg`, at full size, writing what you see without the caption ("a round black tire") before you
     compare it with the words. **Judge all lines before you fix any**: write a fault down and look on. Then fix
     everything in one batch and rebuild once: the reviewers' first round is for what you could not see, not for what
     you could. `build.sh` refuses to start while a line of your own pass is open, in every round.

@@ -10,11 +10,13 @@ Writes out/<slug>/review/:
   line_NN_strip*.jpg  the whole line at 3 fps, from its first word to the next line (the last line: to the end of the
                 video), 12 frames of 360 x 640 per sheet, each marked with its frame and the word being said: what
                 happens between row 1's frames, and on the last word, is only here
+  line_NN_key*.jpg  one row per action word the plan's "What moves" column quotes (on "slap"): 6 frames 0.1 s apart from
+                just before the word, so a move faster than the strips' 0.33 s step is seen too
   brief.md      per line: the words, the times, its script row and its shot-plan row (from SCRIPT.md), and whether
                 it is a JUDGE line (a reviewer has no verdict on it as it looks now) or carried (both judged this look)
   pack.json     the video (sha1, size), the review round, and per line its frames and its "rev": the round in which
                 the line last changed (frames, words, script or plan row). sigs.npz: small copies of the 7 frames and of the
-                strip's frames inside the line.
+                strip's and action words' frames inside the line.
   verdict_self.json  the builder's own pass with REVIEW.md, before the reviewers (SKILL.md step 9)
   verdict_a.json, verdict_b.json  the forms two independent reviewers fill (defects + notes per line)
   answers.json  the builder's written answers ({"answers": {...}}): key "<line>/dispute" for a line where one reviewer
@@ -94,13 +96,30 @@ for L in lines:
     s, e = ws[0]["s"], ws[-1]["e"]; mid = int(round((s + e) / 2 * fps))
     spans[L["id"]] = (int(s * fps), int(e * fps))
     sampled[L["id"]] = [int(round((s + (e - s) * k) * fps)) for k in (0.10, 0.37, 0.63, 0.90)], [mid - 3, mid, mid + 3]
-single = {f for a, b in sampled.values() for f in a + b}; got = {}
+# the action words: every word or phrase the plan row's "What moves" column puts in quotes, at 0.1 s steps from just before it
+norm = lambda t: re.sub(r"[^a-z0-9']", "", t.lower().replace("\u2019", "'")).strip("'")
+last_frame = int(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video], capture_output=True, text=True, check=True).stdout) * fps) - 2
+keys, unsaid = {i: [] for i in spans}, []
+for n, L in enumerate(lines, 1):
+    if L["id"] not in spans: continue
+    ws = [w for w in words if w.get("line") == L["id"]]; toks = [norm(w["w"]) for w in ws]
+    moves = next((v for k, v in plan.get(n, {}).items() if k.startswith("What moves")), "")
+    for q in re.findall(r'["\u201c]([^"\u201c\u201d]+)["\u201d]', moves):
+        for phrase in re.split(r"\.\.\.|\u2026", q):
+            p = [t for t in map(norm, phrase.split()) if t]
+            if not p: continue
+            at = next((k for k in range(len(toks) - len(p) + 1) if toks[k:k + len(p)] == p), None)
+            if at is None: unsaid.append((L["id"], phrase.strip())); continue
+            f0 = int(round(ws[at]["s"] * fps)) - 3
+            row = [min(max(0, f0 + 3 * k), last_frame) for k in range(6)]
+            if row not in [r for _, r in keys[L["id"]]]: keys[L["id"]].append((phrase.strip(), row))
+single = {f for a, b in sampled.values() for f in a + b} | {f for k in keys.values() for _, r in k for f in r}; got = {}
 starts = sorted(a for a, _ in spans.values())
 until = {i: next((b for b in starts if b > a), 10 ** 9) for i, (a, _) in spans.items()}
 first = {i: 0 if a == starts[0] else a for i, (a, _) in spans.items()}
 def said(f): return next((w["w"] for w in words if w["s"] * fps <= f <= w["e"] * fps), "")
 for old in os.listdir(out):
-    if re.fullmatch(r"line_\d+_strip\d*\.jpg", old): os.remove(os.path.join(out, old))
+    if re.fullmatch(r"line_\d+_(strip|key)\d*\.jpg", old): os.remove(os.path.join(out, old))
 number = {L["id"]: n for n, L in enumerate(lines, 1)}
 strips, strip_sig = {i: [] for i in spans}, {i: [] for i in spans}
 def flush(i, cells):
@@ -138,9 +157,20 @@ for n, L in enumerate(lines, 1):
     d.text((6, H + 34), f"MOTION: frames {motion} (0.1 s apart): wheels must turn, walkers' feet move, a moving thing changes place", fill="yellow")
     for i, f in enumerate(motion): g = got[f]; grabs.append(g); sheet.paste(g, (i * W, H + 56))
     img = os.path.join(out, f"line_{n:02d}.jpg"); sheet.save(img, quality=88)
+    key = keys[L["id"]]; inside = []
+    for part in range(0, len(key), 3):      # 3 rows a sheet: more and the reader shrinks the frames
+        block = key[part:part + 3]
+        sheet = Image.new("RGB", (W * 6, (H + 20) * len(block)), "black"); d = ImageDraw.Draw(sheet)
+        for y, (phrase, row) in enumerate(block):
+            for x, f in enumerate(row):
+                d.text((x * W + 6, y * (H + 20) + 4), f"{f}  {said(f)}" + (f"   <- plan: on \"{phrase}\"" if x == 0 else ""), fill="yellow")
+                sheet.paste(got[f], (x * W, y * (H + 20) + 20))
+                if f <= spans[L["id"]][1]: inside.append(np.asarray(got[f].resize((SIG_W, SIG_H), Image.BOX)))
+        name = f"line_{n:02d}_key{part // 3 + 1}.jpg"
+        sheet.save(os.path.join(out, name), quality=85); strips[L["id"]].insert(part // 3, name)
     sr, pr = script.get(n, {}), plan.get(n, {})
     text = hashlib.sha1(json.dumps([L.get("text"), L.get("speaker"), sr, pr], sort_keys=True).encode()).hexdigest()
-    sig = np.stack([np.asarray(g.resize((SIG_W, SIG_H), Image.BOX)) for g in grabs] + strip_sig[L["id"]])
+    sig = np.stack([np.asarray(g.resize((SIG_W, SIG_H), Image.BOX)) for g in grabs] + strip_sig[L["id"]] + inside)
     sigs[L["id"]] = sig
     P = (prev or {}).get("lines", {}).get(L["id"])
     if os.environ.get("REVIEW_DEBUG") and prev_sigs.get(L["id"]) is not None and prev_sigs[L["id"]].shape == sig.shape:
@@ -185,13 +215,13 @@ for name in ("verdict_self.json", "verdict_a.json", "verdict_b.json"):
 judge = [i for i in new if forms["verdict_a.json"][i]["defects"] is None or forms["verdict_b.json"][i]["defects"] is None]
 self_open = [i for i in new if forms["verdict_self.json"][i]["defects"] is None]
 def rel(n): return f"line_{n:02d}.jpg"
-brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion). Then its strip sheets: the whole line at 3 fps, each frame marked with its number and the word being said.",
+brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion). Then its action words (`line_NN_key*.jpg`: 6 frames 0.1 s apart around each word the plan puts an action on) and its strip sheets: the whole line at 3 fps, each frame marked with its number and the word being said.",
          "Judge every line marked **JUDGE** with references/REVIEW.md. Plan columns below are what must be on screen.", "",
          f"Review round {rnd}. **Judge these lines:** {', '.join(f'{i} ({rel(new[i]['n'])})' for i in judge) or 'none'}: the lines whose entry in your verdict file is empty.",
          f"Already judged by both reviewers on these same frames, words and plan row (leave them as they are): {', '.join(i for i in new if i not in judge) or 'none'}.", ""]
 for n, L, s, e, frames, motion, img, sr, pr in rows:
     tag = "**JUDGE**" if L["id"] in judge else f"carried (unchanged since round {new[L['id']]['rev']}, judged by both reviewers): do not re-judge"
-    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`, strip {', '.join(f'`{s}`' for s in strips[L['id']])}: {tag}", "",
+    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`, then {', '.join(f'`{s}`' for s in strips[L['id']])}: {tag}", "",
               f"- Words: {L['text']}" + (f"  (character line, speaker **{L['speaker']}**: on screen, mouth moving, front or three-quarter)" if L.get("speaker") else ""),
               *(f"- {k}: {v}" for k, v in sr.items() if k not in ("#", "Line")),
               *(f"- Plan, {k}: {v}" for k, v in pr.items() if k != "#"), ""]
@@ -211,6 +241,7 @@ print(f"review pack, round {rnd}: {len(new)} lines -> {out}/ (brief.md, line_NN.
 print(f"  changed since round {last}: {', '.join(changed) or 'none'}")
 print(f"  reviewers judge (no verdict yet on this look): {', '.join(judge) or 'none'}")
 print(f"  your own pass covers: {', '.join(self_open) or 'none'}")
+if unsaid: print("  WARN the plan's \"What moves\" quotes words its line does not say (no action frames for them): " + "; ".join(f"{i} \"{q}\"" for i, q in unsaid))
 unanswered = [(i, k, kinds) for i, k, kinds in open_defects if f"{i}/dispute" not in keep]
 if unanswered:
     print("  WARN unchanged lines that still carry a reviewer's defect, neither fixed nor answered: " +

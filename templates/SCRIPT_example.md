@@ -42,6 +42,7 @@ Mood: comic, tense, sneaky, snide, eerie, grand, sad, warm, triumphant, chaotic 
 
 ## Shot plan
 SKILL.md "Picture rules". One row per script line; written with the script. Never the same composition twice in a row.
+"What moves": put the word an action lands on in quotes, exactly as the line says it (the slap on "slap"): the review pack cuts 0.1 s frames around each quoted word.
 - Main prop: <the one object the story leans on; how it looks; the lines it appears in>
 - Light per section: <e.g. lines 1-6 day, 7-10 storm, 11-15 golden: follows the mood map>
 | # | Place: near / middle / far | On screen (each character: faces what, does what; props) | What moves (on which word) | Camera (angle, height, size) |

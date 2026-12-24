@@ -5,14 +5,15 @@ job is to find what is wrong. A line passes only on concrete answers; "looks fin
 
 You get: `out/<slug>/review/brief.md` (per script line: the words, the beat, and the shot-plan row saying what must be
 on screen) and one image per line, `line_NN.jpg`: row 1, four frames of the video across that line, left to right in
-time; row 2 (MOTION), three frames 0.1 s apart from the middle of the line. Each line also has strip sheets,
+time; row 2 (MOTION), three frames 0.1 s apart from the middle of the line. Where the plan puts an action on a word,
+`line_NN_key*.jpg` has a row for that word: six frames 0.1 s apart from just before it. Each line also has strip sheets,
 `line_NN_strip1.jpg`, `_strip2.jpg` ...: the whole line at 3 frames a second, read left to right, top to bottom, each
 frame marked with its number and the word being said. You are one of two independent reviewers: fill ONLY the
 verdict file you were given (`verdict_a.json` or `verdict_b.json` in `out/<slug>/review/`) and do not open the other
 (nor `verdict_self.json`, the builder's own pass with this same brief).
 
 **Judge the lines brief.md marks JUDGE**: those whose entry in your verdict file is empty (`"defects": null`). Read
-each of their images yourself, `line_NN.jpg` and then every strip sheet, one at a time, at full size. In the first round that is every line; after a rebuild
+each of their images yourself, `line_NN.jpg`, `line_NN_key*.jpg` if there is one, and then every strip sheet, one at a time, at full size. In the first round that is every line; after a rebuild
 it is the lines that changed since a reviewer last judged them. A line marked "carried" was already judged by both
 reviewers on identical frames: do not open its image. Leave every entry that is already filled exactly as it is
 (keep every line's `"rev"`).
@@ -36,7 +37,8 @@ reviewers on identical frames: do not open its image. Leave every entry that is 
 2. **Action.** The plan's "What moves" (and any action verb in the words: falls, breaks, hits, folds, flies, opens ...)
    must visibly change across the line. Say what changes and at which strip frame. A still pose with the
    result already in place fails. The strips show what row 1 cannot: an action between its frames, a payoff on the last
-   word, a thing that comes off, lets go or leaves a hand. Check it there before you write that you could not see it.
+   word, a thing that comes off, lets go or leaves a hand. `line_NN_key*.jpg` shows a fast one (a slap, a snap, a burst)
+   landing on its word. Check them before you write that you could not see it.
 3. **Broken?** Look at every figure and object, frame by frame:
    - a body cut, sunk into or swallowed by the set; something floating; one thing passing through another;
    - a face cut by the frame edge or by scenery; a face under the captions;

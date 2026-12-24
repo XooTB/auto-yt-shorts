@@ -35,7 +35,7 @@ if not todo and not form.get("reviewer"): todo.append('"reviewer" is empty: set 
 if todo:
     print(f"OWN PASS NOT FINISHED: {len(todo)} open in {rd}/verdict_self.json, so this build is refused.")
     print("  " + "; ".join(todo))
-    print("  Look at line_NN.jpg and every line_NN_strip*.jpg of each open line, write its verdict (references/REVIEW.md),")
+    print("  Look at line_NN.jpg, line_NN_key*.jpg and every line_NN_strip*.jpg of each open line, write its verdict (references/REVIEW.md),")
     print("  then fix EVERY defect you listed in one batch, check the fixes on stills, and build once.")
     sys.exit(1)
 found = [i for i in pack["lines"] if got[i]["defects"]]
