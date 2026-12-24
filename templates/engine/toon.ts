@@ -314,38 +314,75 @@ const talkMouth = (p: Pen, kind: MouthK, lvl: number, mx: number, my: number, u:
   else dmouth(p, x, my - 2.5 * u, 11 * u * k, 10.5 * u, u, true);
 };
 
+/** forehead under each hat: how far its lower edge sits above the eye line, in u (measured on 6 heads, Dec 2026). Hats
+ *  not listed (bonnet) and hair leave the brows where they are: on hair they are drawn over the fringe. */
+const HAT_ROOM: Record<string, number> = { beanie: 15.2, bush: 7.2, cap: 9.7, conical: 11, crown: 18.6, fez: 21.5, flyer: 19.5, galea: 7.1, kufi: 21.5,
+  peaked: 10, picture: 8, pith: 3.6, pouf: 13.9, shako: 15.3, slouch: 7.3, tophat: 18.7, toque: 17.6, tricorne: 9.5, turban: 16.6 };
+/** a hat's lower edge above the eyes at x (u from the head's middle); it tilts with the head. dn = how far the face looks down */
+const roomUnder = (o: Outfit, H: Blob, seed: number, dn = 0) => {
+  const E = o.hat ? HAT_ROOM[o.hat] : undefined;
+  if (E === undefined) return (_x: number) => Infinity;
+  const slope = Math.tan(H.rot + rad(4 * (rnd(seed, 20) - 0.5)));
+  return (x: number) => E * (H.b / H.a / 0.94) + dn - slope * x;
+};
+/** one brow, kept on the skin: it slides down to sit just under the hat, flattens when that is not enough, and is
+ *  hidden by the brim when there is no forehead left (a brow never lies on a hat). x, ey = the eye; room in u */
+const brow = (p: Pen, kind: EyeK, x: number, ey: number, u: number, sx: number, dir: number, up: number, dA: number, dB: number, room: number, draw = true): boolean => {
+  const big = kind === "shock" || kind === "shockHalf", top = room - 2.2;                       // under the hat's ink line
+  const eyeTop = big ? 13 : kind === "squeeze" ? 7 : kind === "happy" || kind === "dot" ? 5.5 : 3.5;
+  if (big) {
+    const hi = Math.min(up + 11, top), lift = Math.min(3, hi - eyeTop - 3.4);
+    if (lift < 0) return false;
+    if (draw) p.arc(x, ey - (hi - 2 - lift) * u, 9 * u * sx, lift * u, 200, 340, (lift < 3 ? 3.4 : 4) * u);
+    return true;
+  }
+  const peak = up + Math.max(2.5 - dA, 1.25 - dB), drop = Math.max(0, peak - top), foot = up - drop + Math.min(-2.5 - dA, -1.25 - dB);
+  let k = 1, base = up - drop;
+  if (foot < eyeTop) { // no room for the whole gesture: flatten it between the eye and the hat
+    const need = peak - (up + Math.min(-2.5 - dA, -1.25 - dB)); k = (top - eyeTop) / need;
+    if (k < 0.55) return false;
+    base = top - Math.max(2.5 - dA, 1.25 - dB) * k;
+  }
+  if (draw) taper(p, [x - dir * 8.5 * u * sx, ey - (base - dA * k) * u], [x + dir * 8.5 * u * sx, ey - (base - dB * k) * u], 5 * k * u, 2.5 * k * u);
+  return true;
+};
+/** the wide shocked eyes need more forehead than most hats leave: the whole face sits this much lower (u) */
+const shockDrop = (expr: Expr, room: number) => (FACE[expr].eye[0] === "shock" && room < 26 ? Math.min(6, 26 - room) : 0);
+
 /** face v3 (front / 3-4). u = 1 % of the head path width W. Front: eyes 26u apart on the centre line, brows 20u up,
  *  mouth 20u down. Three-quarter (facing +-1): everything slides 18u toward the facing side, so it reads as turned at
  *  close-up size (v2 slid 7u and read as front-on: Dec 2026); the far eye and brow are foreshortened (72 % wide) and
  *  closer in, the mouth narrower. No blush, no catchlights. */
 const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing: number, look: number, lid: number, brim: boolean,
-  skin: string, moustache?: string, stout = false, talk?: number) => {
-  const u = W / 100, F = FACE[expr], fx = cx + 18 * u * facing;
+  skin: string, moustache?: string, stout = false, talk?: number, room: (x: number) => number = () => Infinity) => {
+  const u = W / 100, F = FACE[expr], fx = cx + 18 * u * facing, dn = shockDrop(expr, room(18 * facing));
+  cy += dn * u;
   const ex = (F.eye[0] === "shock" ? 12 : 13) * u, ey = cy;
-  for (const side of [-1, 1]) {
-    const far = facing !== 0 && side !== facing, sx = far ? 0.72 : 1;
-    const x = fx + side * ex * (far ? 0.8 : 1);
+  const each = [-1, 1].map((side) => {
+    const far = facing !== 0 && side !== facing, sx = far ? 0.72 : 1, x = fx + side * ex * (far ? 0.8 : 1);
     const kind = eyeKind(F.eye[(facing ? side === facing : side > 0) ? 1 : 0], lid);
-    eye(p, kind, x, ey, u, side, look, skin, sx);
-    const [dI, dO] = F.brow, by = ey - (brim ? 17 : 20) * u;
-    if (kind === "shock" || kind === "shockHalf") p.arc(x, by - 6 * u, 9 * u * sx, 3 * u, 200, 340, 4 * u);
-    else taper(p, [x - side * 8.5 * u * sx, by + dI * u], [x + side * 8.5 * u * sx, by + dO * u], 5 * u, 2.5 * u);
-  }
+    const b = (draw: boolean) => brow(p, kind, x, ey, u, sx, side, brim ? 17 : 20, F.brow[0], F.brow[1], Math.min(room((x - cx) / u - 8), room((x - cx) / u + 8)) + dn, draw);
+    return { side, sx, x, kind, b };
+  });
+  const brows = each.every((e) => e.b(false)); // both or none
+  for (const e of each) { eye(p, e.kind, e.x, ey, u, e.side, look, skin, e.sx); if (brows) e.b(true); }
   const mx = cx + 19 * u * facing, my = cy + 20 * u, mk = facing ? 0.82 : 1;
   if (talk === undefined) mouth(p, F.mouth, mx, my, u, mk); else talkMouth(p, F.mouth, talk, mx, my, u, mk);
+  const wide = F.eye[0] === "shock" ? 2.5 : 0; // clear of the wide eyes' lower rim
   if (moustache) for (const s of [-1, 1])
-    taper(p, [mx + s * 1.5 * u, cy + 12.5 * u], [mx + s * (stout ? 19 : 15) * u, cy + (stout ? 10.5 : 15) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
+    taper(p, [mx + s * 1.5 * u, cy + (12.5 + wide) * u], [mx + s * (stout ? 19 : 15) * u, cy + ((stout ? 10.5 : 15) + wide * (stout ? 1.6 : 1)) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
   if (expr === "nervous") p.ell(cx + 40 * u * (facing || 1), cy - 22 * u, 3 * u, 5 * u, "#9fd4ff", 2 * u);
 };
 
 /** profile face (facing screen-right): one eye, brow, nose tick, mouth near the front edge; no skin bump nose, no ear */
-const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, moustache?: string, stout = false, talk?: number) => {
-  const u = W / 100, F = FACE[expr], ex = hx + 27 * u, ey = hy;
+const faceSide = (p: Pen, hx: number, hy: number, W: number, expr: Expr, lid: number, brim: boolean, skin: string, moustache?: string, stout = false, talk?: number,
+  room: (x: number) => number = () => Infinity) => {
+  const u = W / 100, F = FACE[expr], ex = hx + 27 * u, dn = shockDrop(expr, room(27));
+  hy += dn * u; const ey = hy;
   const kind = eyeKind(F.eye[1], lid);
   eye(p, kind, ex, ey, u, 1, 0.6, skin);
-  const by = ey - (brim ? 17 : 20) * u, [dI, dO] = F.brow;
-  if (kind === "shock" || kind === "shockHalf") p.arc(ex, by - 6 * u, 9 * u, 3 * u, 200, 340, 4 * u);
-  else taper(p, [ex + 8 * u, by + dI * u], [ex - 7 * u, by - u + dO * u], 5 * u, 2.5 * u);
+  // drawn from the front edge back, so its inner end is on the right
+  brow(p, kind, ex + 0.5 * u, ey, u, 0.88, -1, brim ? 17 : 20, F.brow[0], F.brow[1] - 1, Math.min(room(19), room(35)) + dn);
   p.stroke([[hx + 44 * u, hy + 4 * u], [hx + 47.5 * u, hy + 9 * u], [hx + 43 * u, hy + 10 * u]], 3 * u);
   if (talk === undefined) mouth(p, F.mouth, hx + 33 * u, hy + 21 * u, u, 0.62); else talkMouth(p, F.mouth, talk, hx + 33 * u, hy + 21 * u, u, 0.62);
   if (moustache) taper(p, [hx + 41 * u, hy + 13.5 * u], [hx + 25 * u, hy + (stout ? 11.5 : 16) * u], stout ? 5.5 * u : 4.5 * u, 1.6 * u, moustache);
@@ -456,7 +493,7 @@ const hatOn = (p: Pen, o: Outfit, hp: P2[], H: Blob, cx: number, hc: number, lig
     }
     if (hairy) {
       const s = side ? -1 : facing || 1;
-      p.stroke([[cx + s * 10 * u, cut - 30 * u], [cx + s * 2 * u, cut - 12 * u]], 1.2 * u);
+      p.stroke([[cx + s * 10 * u, hc - 42 * u], [cx + s * 5 * u, hc - 31 * u]], 1.2 * u); // ends above the highest brow (they crossed)
     }
     if (o.hat === "cap") {
       const deg = (a * 180) / Math.PI;
@@ -1271,17 +1308,21 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   else if (o.beard) { const bp = ellPts(300 + 6 * u * facing, hc + 0.86 * H.b, 0.6 * H.a, 0.36 * H.b, 0, 360, 0, 28); p.poly(bp, o.beard, 3.4 * u); }
   hatOn(p, o, hp, H, 300, hc, light, seed, facing, false);
   const brim = !!o.hat && !["hair", "bun", "bob", "bonnet", "cap", "kufi", "beanie", "wig", "curls", "pouf"].includes(o.hat);
-  faceFront(p, 300, hc + Math.max(0, Math.min(1, opts.pitch ?? 0)) * 0.15 * W, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", talk);
-  if (o.glasses) { // round spectacles around the eyes: rims, bridge, temples to the head's edge, a glint
-    const fx = 300 + 7 * u * facing, ex = (FACE[expr].eye[0] === "shock" ? 12 : 13) * u, r = 10.5 * u;
-    for (const sd of [-1, 1]) {
-      const x = fx + sd * ex;
-      p.ell(x, hc, r, r * 0.95, "rgba(225,240,250,0.18)", 0);
-      p.arc(x, hc, r, r * 0.95, 0, 360, 2.6 * u, o.glasses);
-      p.arc(x - 1 * u, hc - 1 * u, r * 0.62, r * 0.6, 200, 250, 1.4 * u, "#ffffff");
-      p.stroke([[x + sd * r, hc - 2 * u], [300 + sd * 0.49 * W + 3 * u * facing, hc - 4 * u]], 1.8 * u, o.glasses);
+  const pitch = Math.max(0, Math.min(1, opts.pitch ?? 0)), room = roomUnder(o, H, seed, 15 * pitch);
+  faceFront(p, 300, hc + pitch * 0.15 * W, W, expr, facing, look, lid, brim, skin, o.moustache, o.build === "stout", talk, room);
+  if (o.glasses) { // round spectacles on the eyes, wherever the face is: rims, bridge, temples to the head's edge, a glint
+    const fx = 300 + 18 * u * facing, shock = FACE[expr].eye[0] === "shock", ex = (shock ? 12 : 13) * u, r = (shock ? 12.5 : 10.5) * u;
+    const gy = hc + pitch * 0.15 * W + shockDrop(expr, room(18 * facing)) * u;
+    const L = [-1, 1].map((sd) => { const far = facing !== 0 && sd !== facing; return { sd, x: fx + sd * ex * (far ? 0.8 : 1), rx: r * (far ? 0.76 : 1) }; });
+    for (const { sd, x, rx } of L) {
+      p.ell(x, gy, rx, r * 0.95, "rgba(225,240,250,0.18)", 0);
+      p.arc(x, gy, rx, r * 0.95, 0, 360, 2.6 * u, o.glasses);
+      p.arc(x - 1 * u, gy - 1 * u, rx * 0.62, r * 0.6, 200, 250, 1.4 * u, "#ffffff");
+      const edge = 300 + sd * 0.49 * W;
+      if (sd * (edge - (x + sd * rx)) > 2 * u) p.stroke([[x + sd * rx, gy - 2 * u], [edge, gy - 4 * u]], 1.8 * u, o.glasses);
     }
-    p.arc(fx, hc - 1 * u, ex - r, 3 * u, 190, 350, 2 * u, o.glasses);
+    const b0 = L[0].x + L[0].rx, b1 = L[1].x - L[1].rx;
+    if (b1 > b0) p.arc((b0 + b1) / 2, gy - 1 * u, (b1 - b0) / 2, 3 * u, 190, 350, 2 * u, o.glasses);
   }
   p.rot = null;
 };
@@ -1464,7 +1505,7 @@ export const bodySide = (p: Pen, o: Outfit, opts: SideOpts) => {
   else if (o.beard) { const bp = ellPts(hx + 26 * u, hc + 0.8 * H.b, 0.42 * H.a, 0.36 * H.b, 0, 360, 0, 28); p.poly(bp, o.beard, 3.4 * u); }
   hatOn(p, o, hp, H, hx, hc, light, seed, 1, true);
   const brim = !!o.hat && o.hat !== "hair" && o.hat !== "bun" && o.hat !== "bob" && o.hat !== "bonnet" && o.hat !== "cap";
-  faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout", opts.talk);
+  faceSide(p, hx, hc, W, expr, lid, brim, skin, o.moustache, o.build === "stout", opts.talk, roomUnder(o, H, seed));
   if (o.glasses) { // one round lens in profile + the temple arm back to the ear
     const ex = hx + 27 * u, r = 10 * u;
     p.ell(ex, hc, r * 0.8, r * 0.95, "rgba(225,240,250,0.18)", 0);
