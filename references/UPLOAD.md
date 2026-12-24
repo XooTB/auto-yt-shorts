@@ -61,6 +61,6 @@ signed-out profile, and it cannot read the video either (it only reads files ins
 | The file chooser does not take the file ("access denied", outside roots) | The session is not in the videos folder, or the project is not inside it: run report. |
 | The upload stalls at the same percentage for 10 minutes | Close the dialog, delete the stuck draft from Content only if it is this run's video with this title, start again once; a second stall: run report. |
 | "Daily upload limit reached" | Stop: run report; upload this short in the next run (the video, `upload.json` and its reserved date stay; `reserve` gives a new date if that one has passed). |
-| The upload went through but scheduling did not (saved as Private) | Do not run `done`. Run report with the link: a person sets the date `schedule.py` printed in Studio, then runs `done`. |
+| The upload went through but scheduling did not (saved as Private) | Do not run `done`. Run report with the link: the next run (`bin/next.py` names this short) or a person sets the date `schedule.py` printed in Studio, then runs `done`. |
 | `mcp__plugin_playwright_playwright__*` tools are missing | The Playwright plugin is not installed or not on: `INSTALL.md` step 7. Run report, stop. |
 | The browser says the profile is in use | A Chrome window from `bin/yt_login.sh` is still open on the profile: run report ("close that Chrome window"), stop. |

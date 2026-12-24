@@ -40,6 +40,7 @@ if [ "${SKIP_DRIFT:-0}" != 1 ] && [ $EXAMPLE = 0 ]; then   # template tests (--e
   [ -n "$drift" ] && { echo "engine files changed in a project after the template and never brought back to templates/engine (references/MAINTAIN.md):$drift"; echo "merge them into templates/engine (style check, api_doc, commit), or rerun with SKIP_DRIFT=1 if the user chose to drop them"; exit 1; }
 fi
 case $SLUG in *[!a-z0-9_]*|"") echo "slug: lowercase letters, digits, _ only"; exit 1;; esac
+[ $EXAMPLE = 1 ] || [ "${SKIP_DRIFT:-0}" = 1 ] || python3 "$K/bin/next.py" start "$DIR"   # unfinished until uploads.log has it (bin/next.py)
 mkdir -p "$DIR/src/videos/$SLUG/engine" "$DIR/audio" "$DIR/voice" "$DIR/scripts" "$DIR/public" "$DIR/out"
 cp "$T"/project/package.json "$T"/project/package-lock.json "$T"/project/tsconfig.json "$T"/project/build.sh "$T"/project/deliver.sh "$T"/project/short.json "$T"/project/.gitignore "$DIR/"
 cp "$T"/project/src/index.ts "$T"/project/src/Root.tsx "$T"/project/src/Sheet.tsx "$DIR/src/"
@@ -72,5 +73,6 @@ else
   echo "node_modules: installed with npm ci"
 fi
 [ $EXAMPLE = 1 ] || [ "${SKIP_DRIFT:-0}" = 1 ] || (cd "$DIR" && pwd) >> "$K/.projects"   # machine-local list of shorts for the drift check above
+[ $EXAMPLE = 1 ] || [ "${SKIP_DRIFT:-0}" = 1 ] || python3 "$K/bin/next.py" made "$DIR"
 echo "new short: $DIR (composition $COMP, story in src/videos/$SLUG/)"
 [ $EXAMPLE = 1 ] || echo "write fresh: SCRIPT.md, voice/lines.json, src/videos/$SLUG/{story,sets,scenes,roles}.ts, audio/{score,fx}.py (starters in starter/; engine API in src/videos/$SLUG/engine/API.md)"

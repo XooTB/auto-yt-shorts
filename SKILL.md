@@ -74,6 +74,21 @@ write it in the run report and fix the gate in the skill (step 11), so the next 
 
 ## Runbook
 
+**Every run starts here: `python3 bin/next.py`.** `NEW`: make a new short, steps 0-12. `RESUME <project>`: an earlier
+run stopped midway; finish that short and do not start another. `BUSY`: another session is on it; end the run.
+
+**Resuming.** Work in that project, never start it again from zero and never redo a step whose gate passes. Read its
+SCRIPT.md, `out/<slug>/RUN_REPORT.md` if there is one, then the files of the step `next.py` names: that step is a guess
+from which files exist, and the last one may be half-written. Run the gates in order from the script lint up to that step; the
+first one that fails is where you go on.
+- Step 0: the setup itself was cut off and nothing is written yet: rename the folder to `<project>.cut-off`, then
+  `new_short.sh` again with the same folder and slug (topic from its short.json).
+- Steps 9-10: an unfinished build is simply run again. Verdicts and answers in `out/<slug>/review/` stay valid for lines
+  that did not change; a reviewer's half-filled verdict is given to a fresh reviewer.
+- Step 11: `git status` in the skill first; the learnings of that short may be written and not committed.
+- Step 12: the video may already be on YouTube. Look for its title on Studio's Content page before uploading
+  (UPLOAD.md "Never upload twice"); if it is there, finish that one: set its schedule, then `schedule.py done`.
+
 **0. Project.** The session must be open in this machine's videos folder, `SHORTS_VIDEOS` (`sh bin/machine.sh`
 prints it; the upload browser's sign-in and file access belong to that folder, `references/UPLOAD.md`); not set:
 `sh bin/machine.sh --videos` sets the default and the run report says where. Session open somewhere else: say so at
