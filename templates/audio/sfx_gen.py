@@ -4,6 +4,8 @@
 # pushes, hammer hits, strolling steps. Story-only sounds live in the story's own fx.py (or a module next to it):
 # the bridge short's marching column, deck flex, chain groans, bolt snaps and swing squeaks are in
 # examples/bridge/audio/sfx_bridge.py, as an example of building story sounds on these primitives.
+import os
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy import signal
 from dsp import (SR, TAU, ns, tt, rng, lp, hp, bp, reson, resbank, peq, colored, smooth_noise, ramp, fades, shape,
@@ -215,20 +217,33 @@ BWS = np.array([85.0, 110.0, 160.0, 220.0])
 
 
 def vox(f0, forms, amp, r, scale=1.0, tilt=1.15, breath=0.12, fmax=5500.0, jitter=0.012):
-    """additive source-filter voice: f0 (n,), forms (n, 4) formant tracks, amp (n,) -> mono"""
+    """additive source-filter voice: f0 (n,), forms (n, 4) formant tracks, amp (n,) -> mono
+    (computed in blocks that fit the CPU cache, a few at once: the same arithmetic in the same order as over the whole
+    length, so the result is the same to the bit; a crowd of these was 90 % of the ketchup short's effects time)"""
     n = len(f0)
     jit = 1 + jitter * smooth_noise(n, r, 18.0)
     ph = phase(f0 * jit)
     y = np.zeros(n)
     K = int(fmax / max(f0.min(), 60))
     Fm = forms * scale
-    for k in range(1, K + 1):
-        fk = k * f0
-        H = np.ones(n)
-        for i in range(4):
-            Fi = Fm[:, i]
-            H *= Fi ** 2 / np.sqrt((Fi ** 2 - fk ** 2) ** 2 + (fk * BWS[i] * (1 + 0.3 * (scale - 1))) ** 2)
-        y += H * k ** (-tilt) * np.sin(k * ph + r.uniform(0, TAU)) * (fk < fmax)
+    off = [r.uniform(0, TAU) for _ in range(K)]
+    B = 16384
+
+    def block(a):
+        out = y[a:a + B]; f, p = f0[a:a + B], ph[a:a + B]
+        F2 = [Fm[a:a + B, i] ** 2 for i in range(4)]
+        H, u, v = np.empty(len(out)), np.empty(len(out)), np.empty(len(out))
+        for k in range(1, K + 1):
+            fk = k * f; fk2 = fk ** 2; H.fill(1.0)
+            for i in range(4):        # H *= F^2 / sqrt((F^2 - fk^2)^2 + (fk * bandwidth)^2)
+                np.subtract(F2[i], fk2, out=u); np.multiply(u, u, out=u)
+                np.multiply(fk, BWS[i], out=v); np.multiply(v, 1 + 0.3 * (scale - 1), out=v); np.multiply(v, v, out=v)
+                np.add(u, v, out=u); np.sqrt(u, out=u); np.divide(F2[i], u, out=u); np.multiply(H, u, out=H)
+            np.multiply(k, p, out=v); np.add(v, off[k - 1], out=v); np.sin(v, out=v)
+            np.multiply(H, k ** (-tilt), out=H); np.multiply(H, v, out=H); np.multiply(H, fk < fmax, out=H)
+            np.add(out, H, out=out)
+
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as ex: list(ex.map(block, range(0, n, B)))
     asp = peq(bp(r.standard_normal(n), 500, 5000, 1), float(np.mean(Fm[:, 1])), 8, 1.5)
     y = y / (np.std(y) + 1e-9) + breath * asp / (np.std(asp) + 1e-9)
     return y * amp
