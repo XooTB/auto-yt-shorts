@@ -3,7 +3,8 @@
   "youtube": {
     "privacy": "private",
     "schedule": {
-      "mode": "none",
+      "mode": "auto",
+      "every_days": 2,
       "publish_hour_local": 17,
       "timezone": "UTC"
     },

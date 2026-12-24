@@ -1,6 +1,6 @@
 ---
 name: auto-yt-shorts
-description: Autonomous YouTube Shorts agent. With no human input it picks a topic in the channel's niche (The Hidden Science of Everyday Life), researches it, writes and checks the script, builds the short, renders the final and uploads it to the channel. Make a quick-paced, entertaining vertical cartoon story short (no fixed length) in the "2D characters in a colourful 3D world" style (flat bean-head cartoon cards with ink outlines, painted 3D town/world with black ink lines, saturated sky, depth-of-field backgrounds, gliding cameras, voice narration, synthesized SFX + an original sampled score whose groove fits each story), rendered with three.js inside Remotion. Proven on "The Bridge That Fell for a Song" (2026-10-31). Use when asked to "make the next short", "run the channel", "use the auto-yt-shorts skill", or by a scheduled task that makes and uploads a short on its own.
+description: Autonomous YouTube Shorts agent. With no human input it picks a topic in the channel's niche (The Hidden Science of Everyday Life), researches it, writes and checks the script, builds the short, renders the final, uploads it to the channel and schedules it to go public (one short every other day). Make a quick-paced, entertaining vertical cartoon story short (no fixed length) in the "2D characters in a colourful 3D world" style (flat bean-head cartoon cards with ink outlines, painted 3D town/world with black ink lines, saturated sky, depth-of-field backgrounds, gliding cameras, voice narration, synthesized SFX + an original sampled score whose groove fits each story), rendered with three.js inside Remotion. Proven on "The Bridge That Fell for a Song" (2026-10-31). Use when asked to "make the next short", "run the channel", "use the auto-yt-shorts skill", or by a scheduled task that makes and uploads a short on its own.
 ---
 
 # Autonomous cartoon 3D short (three.js + Remotion)
@@ -192,15 +192,16 @@ reaches step 10 that they have not passed.
 - Write `out/<slug>/upload.json` from SCRIPT.md and `channel.json` (the YouTube settings): `title` (≤70 characters, the hook's curiosity as a
   question or a surprising claim, no clickbait the video does not pay off), `description` (two sentences of hook, then
   "Sources:" with every source from SCRIPT.md, then `description_footer`), `tags` (`base_tags` plus 5-10 from the
-  topic), `category_id`, `default_language`, `made_for_kids`, `contains_synthetic_media`, `privacy`, and `publish_at`
-  (ISO 8601 UTC) when `schedule.mode` is `daily`: the next `publish_hour_local` in `schedule.timezone` with no other
-  short already scheduled (`uploads.log` records each one).
+  topic), `category_id`, `default_language`, `made_for_kids`, `contains_synthetic_media`, `privacy`.
+- **Every short is scheduled, one every other day** (`channel.json` `schedule`). `python3 bin/schedule.py reserve
+  out/<slug>/upload.json` right before the upload picks the date from the local tracker `schedule.txt` and writes it as
+  `publish_at`; `schedule.py done <slug> <link>` records it after. Never pick a date yourself, never look one up on YouTube.
 - **Upload it yourself, straight after step 11**: follow `references/UPLOAD.md` in the **Playwright MCP browser** (the
   `mcp__plugin_playwright_playwright__browser_*` tools; its saved profile for the videos folder is signed in to the channel). Never type a password or a code,
   never solve a CAPTCHA, never touch another video: a sign-in or "verify it's you" page ends the run with the run
   report, `upload.json` and the video kept for the next run.
-- **Done when** Studio shows the video with this title and the visibility from `upload.json`, and `uploads.log` has its
-  line. Commit the skill and end the run with the video link.
+- **Done when** Studio shows the video with this title and the date `schedule.py` gave (**Scheduled**), and `schedule.py
+  done` has recorded it. Commit the skill and end the run with the video link.
 
 ## Changing this skill
 - A new lesson becomes a gate check (a script that exits 1) when it can be checked, or one line in `learnings/`.
