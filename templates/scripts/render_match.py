@@ -16,6 +16,7 @@ Exit code 1 when any frame mismatches.
 import hashlib, json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageFilter
+from video_frames import read
 
 W, H = 270, 480
 CAP = (0.62, 0.80)      # the caption band, masked out (captions are the same in both, but their edges shimmer)
@@ -41,11 +42,6 @@ def sha1(path):
 def status(d, video, ok, n, bad):
     json.dump({"ok": ok, "video": video, "sha1": sha1(video), "frames": n, "mismatch": bad}, open(os.path.join(d, "status.json"), "w"))
 
-def grab(video, f):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf", f"select=eq(n\\,{f}),scale={W}:{H}", "-frames:v", "1",
-                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
-    return Image.frombytes("RGB", (W, H), raw)
-
 def prep(im):
     g = np.asarray(im.convert("L").resize((W, H)).filter(ImageFilter.GaussianBlur(2)), dtype=np.float32)
     g[int(CAP[0] * H):int(CAP[1] * H)] = 0
@@ -60,10 +56,11 @@ def main():
         subprocess.run(["node", "scripts/stills.mjs", os.path.join(d, "m_"), ",".join(map(str, fr)), "0.25"], check=True,
                        env={**os.environ, "PROPS": os.environ.get("PROPS", "{}")})
     bad, missing = [], 0
+    shown = dict(read(video, fr, W, H))
     for f in fr:
         p = os.path.join(d, f"m_{f}.jpg")
         if not os.path.exists(p): print(f"MISSING still {p}"); missing += 1; continue
-        v, s = grab(video, f), Image.open(p).convert("RGB").resize((W, H))
+        v, s = shown[f], Image.open(p).convert("RGB").resize((W, H))
         dd = np.abs(prep(v) - prep(s))
         share = float((dd > 25).mean() * 100)
         flag = share > LIMIT

@@ -28,6 +28,7 @@ deliver.sh blocks a line when BOTH reviewers list a defect on it, and when a dis
 import hashlib, json, os, re, shutil, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw
+from video_frames import read
 
 W, H = 360, 640
 cfg = json.load(open("short.json"))
@@ -46,20 +47,7 @@ def fps_of(path):
                        capture_output=True, text=True, check=True).stdout.strip()
     a, b = r.split("/"); return float(a) / float(b)
 
-def grab(path, f):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"select=eq(n\\,{f}),scale={W}:{H}", "-frames:v", "1",
-                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
-    return Image.frombytes("RGB", (W, H), raw)
-
 STEP, COLS, PER = 10, 6, 12      # strips: every 10th frame (3 fps at 30), 6 x 2 frames a sheet (shown at ~330 px each)
-def every(path, step):
-    """yields (frame, image) for every step-th frame, in one decode of the whole video"""
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"select=not(mod(n\\,{step})),scale={W}:{H}", "-fps_mode", "passthrough",
-                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
-    n = 0
-    while len(raw := p.stdout.read(W * H * 3)) == W * H * 3:
-        yield n * step, Image.frombytes("RGB", (W, H), raw); n += 1
-    if p.wait() != 0: sys.exit(f"review_pack: ffmpeg could not read {path}")
 
 def table(md, header_start):
     """rows of the first markdown table whose header starts with header_start, keyed by the # column"""
@@ -99,10 +87,14 @@ prev_sigs = dict(np.load(sp)) if prev and os.path.exists(sp) else {}
 if prev and prev.get("size") != size: prev_sigs = {}   # new size (the 2K final after the draft): every line is judged fresh
 
 # the strips: every line whole, so no fault can sit between the sampled frames
-spans = {}
+spans, sampled = {}, {}      # sampled: the 4 frames across the line and the 3 motion frames at its middle
 for L in lines:
     ws = [w for w in words if w.get("line") == L["id"]]
-    if ws: spans[L["id"]] = (int(ws[0]["s"] * fps), int(ws[-1]["e"] * fps))
+    if not ws: continue
+    s, e = ws[0]["s"], ws[-1]["e"]; mid = int(round((s + e) / 2 * fps))
+    spans[L["id"]] = (int(s * fps), int(e * fps))
+    sampled[L["id"]] = [int(round((s + (e - s) * k) * fps)) for k in (0.10, 0.37, 0.63, 0.90)], [mid - 3, mid, mid + 3]
+single = {f for a, b in sampled.values() for f in a + b}; got = {}
 starts = sorted(a for a, _ in spans.values())
 until = {i: next((b for b in starts if b > a), 10 ** 9) for i, (a, _) in spans.items()}
 first = {i: 0 if a == starts[0] else a for i, (a, _) in spans.items()}
@@ -119,7 +111,9 @@ def flush(i, cells):
     name = f"line_{number[i]:02d}_strip{len(strips[i]) + 1}.jpg"
     sheet.save(os.path.join(out, name), quality=85); strips[i].append(name)
 cells = {i: [] for i in spans}
-for f, im in every(video, STEP):
+for f, im in read(video, single, W, H, STEP):      # one decode for the sampled frames and the strips
+    if f in single: got[f] = im
+    if f % STEP: continue
     i = next((i for i in spans if first[i] <= f < until[i]), None)
     if i is None: continue
     cells[i].append((f, im))
@@ -135,15 +129,14 @@ for n, L in enumerate(lines, 1):
     ws = [w for w in words if w.get("line") == L["id"]]
     if not ws: print(f"no words for line {L['id']}"); continue
     s, e = ws[0]["s"], ws[-1]["e"]
-    frames = [int(round((s + (e - s) * k) * fps)) for k in (0.10, 0.37, 0.63, 0.90)]
-    mid = int(round((s + e) / 2 * fps)); motion = [mid - 3, mid, mid + 3]
+    frames, motion = sampled[L["id"]]
     sheet = Image.new("RGB", (W * 4, 2 * H + 56), "black")
     d = ImageDraw.Draw(sheet)
     d.text((6, 6), f"line {n} ({L['id']}{', speaker ' + L['speaker'] if L.get('speaker') else ''})  {s:.2f}-{e:.2f} s  frames {frames}", fill="white")
     grabs = []
-    for i, f in enumerate(frames): g = grab(video, f); grabs.append(g); sheet.paste(g, (i * W, 28))
+    for i, f in enumerate(frames): g = got[f]; grabs.append(g); sheet.paste(g, (i * W, 28))
     d.text((6, H + 34), f"MOTION: frames {motion} (0.1 s apart): wheels must turn, walkers' feet move, a moving thing changes place", fill="yellow")
-    for i, f in enumerate(motion): g = grab(video, f); grabs.append(g); sheet.paste(g, (i * W, H + 56))
+    for i, f in enumerate(motion): g = got[f]; grabs.append(g); sheet.paste(g, (i * W, H + 56))
     img = os.path.join(out, f"line_{n:02d}.jpg"); sheet.save(img, quality=88)
     sr, pr = script.get(n, {}), plan.get(n, {})
     text = hashlib.sha1(json.dumps([L.get("text"), L.get("speaker"), sr, pr], sort_keys=True).encode()).hexdigest()
