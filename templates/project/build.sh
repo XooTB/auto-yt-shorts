@@ -13,7 +13,7 @@ set -e
 cd "$(dirname "$0")"
 . scripts/machine.sh
 cfg() { node -p "require('./short.json').$1"; }
-SLUG=$(cfg slug); COMP=$(cfg comp); OUTPUT=$(cfg output)
+SLUG=$(cfg slug); OUTPUT=$(cfg output)
 SCALE=${SCALE:-$(cfg "finalScale || 4 / 3")}   # short.json finalScale: 1 = 1080x1920 (1K), 4/3 = 1440x2560 (2K); no key = 2K
 # Remotion bundles copy public/ into the temp folder and never delete it: keep them in a folder of this project only
 TMPDIR=${REMOTION_TMP:+$REMOTION_TMP/$SLUG}; TMPDIR=${TMPDIR:-$PWD/out/remotion-tmp}
@@ -28,7 +28,8 @@ if ! node scripts/framing.mjs > "out/$SLUG/framing.txt"; then
 fi
 "$PY" audio/mixdown.py
 mkdir -p public && cp audio/mix.wav public/mix.wav   # Studio preview plays this copy (Studio ignores symlinks)
-npx remotion render src/index.ts "$COMP" "out/$SLUG/video.mp4" --codec h264 --crf 16 --scale "$SCALE" --gl="$GL" --concurrency "$WORKERS" --log=error
+export BUNDLE="$TMPDIR/bundle"   # one bundle for the video and the render-match stills
+node scripts/render.mjs "out/$SLUG/video.mp4" "$SCALE"
 ffmpeg -v error -y -i "out/$SLUG/video.mp4" -i audio/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -movflags +faststart "$OUTPUT"
 node scripts/shots.mjs
 "$PY" scripts/short_qa.py "$OUTPUT" "out/$SLUG/qa" "out/$SLUG/shots.json"

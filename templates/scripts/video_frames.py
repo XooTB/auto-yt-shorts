@@ -10,7 +10,10 @@ def read(path, want, w, h, step=0):
     """yields (frame, w x h RGB image) in order, for every frame in `want` and, with step, every step-th frame.
     Raises when a wanted frame is past the end of the video."""
     want = sorted(set(want))
-    pick = "+".join(([f"not(mod(n\\,{step}))"] if step else []) + [f"eq(n\\,{f})" for f in want])
+    terms = ([f"not(mod(n\\,{step}))"] if step else []) + [f"eq(n\\,{f})" for f in want]
+    # paired up as a balanced tree: a plain a+b+c+... nests one level per term and ffmpeg refuses more than 100 levels
+    while len(terms) > 1: terms = [f"({'+'.join(terms[i:i + 2])})" for i in range(0, len(terms), 2)]
+    pick = "".join(terms)
     if not pick: return
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"select={pick},scale={w}:{h}", "-fps_mode", "passthrough",
                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
