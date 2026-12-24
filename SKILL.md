@@ -50,6 +50,7 @@ experiments.
 |---|---|---|
 | Script | `python3 bin/script_lint.py SCRIPT.md` | any FAIL; every WARN needs a written reason |
 | Voice | `scripts/py voice/make_voice.py` | a line the speech check cannot match to the script |
+| Own pass | in `sh build.sh` (`scripts/py scripts/own_pass.py`) | a rebuild while a line of the current draft has no verdict of yours in `verdict_self.json` |
 | State | `node scripts/state_lint.mjs` | module-level variables in story files (they break the render, not the stills) |
 | Framing | `node scripts/framing.mjs` | the cast (`CAST`) or a shot's planned `subjects`: missing, cut, too close, in big profile, under the captions, idle, front-on; character lines; landmarks in haze; shot sizes off the plan. Extras are notes only |
 | Render match | in `sh build.sh` | the video not showing what fresh stills of the same frames show |
@@ -135,16 +136,18 @@ from story.ts: after any timing change re-run the sound. (PIPELINE.md step 8, `r
 
 **9. Draft and independent review.** The reviewers are the only eyes on the film before it goes public: nothing
 reaches step 10 that they have not passed.
-- Your own pass first: the plan sheet (one still per line next to its shot-plan row) and the action strips (3 fps
-  across EVERY line with a moving thing, not only the main moment), judged on frames at least 360 px wide
-  (PIPELINE.md step 9). For each frame write what you see without the caption ("a round black tire"), then compare it
-  with the words. Fix what you find before rendering.
-- `SCALE=0.5 DRAFT=1 sh build.sh` (the framing gate must pass even though DRAFT lets it render), then read every QA
-  contact sheet, then the **independent review** on the draft exactly as in step 10 (two fresh sub-agents A and B,
+- Before the first draft, on stills: the plan sheet (one still per line next to its shot-plan row) and the main moment's
+  action strip, judged on frames at least 360 px wide (PIPELINE.md step 9). Fix what you find. The other lines' strips
+  come with the draft, cut from the video for every line.
+- `SCALE=0.5 DRAFT=1 sh build.sh` (a framing blocker stops a draft too: fix it, it takes a second to check), then read
+  every QA contact sheet, then the **independent review** on the draft exactly as in step 10 (two fresh sub-agents A and B,
   `references/REVIEW.md`, `out/<slug>/review/`). The review runs as **find, fix once, verify**:
   - **Your own pass first** (first review only). Before any reviewer starts, fill `verdict_self.json` yourself with
-    REVIEW.md on every line of the pack (set `"reviewer": "self"`), exactly as a reviewer would. Fix what it finds and
-    rebuild: the reviewers' first round is for what you could not see, not for what you could.
+    REVIEW.md on every line of the pack (set `"reviewer": "self"`), exactly as a reviewer would: `line_NN.jpg` and every
+    `line_NN_strip*.jpg`, at full size, writing what you see without the caption ("a round black tire") before you
+    compare it with the words. **Judge all lines before you fix any**: write a fault down and look on. Then fix
+    everything in one batch and rebuild once: the reviewers' first round is for what you could not see, not for what
+    you could. `build.sh` refuses to start while a line of your own pass is open, in every round.
   - **Find:** two fresh reviewers on the JUDGE lines. **Fix every defect either of them lists** (not only the ones
     both list), all in one batch, unless the frames show it is not one: then answer it in answers.json
     (`"<line>/dispute"`). A defect only one reviewer saw and nobody fixed came back as a blocker 2-6 rounds later in
@@ -152,6 +155,7 @@ reaches step 10 that they have not passed.
   - **Check each fix on stills before the rebuild**, against the defect it answers ("is the arm visible now?"). The
     same defect failing twice on a line means the pose cannot be drawn: change the staging and its plan row (a
     three-quarter toward the thing, an insert, a step instead of a lean), do not try a third pose.
+  - **An answer that says the film does something is checked on that line's strip first**, not on what you meant to build.
   - **Bring the plan rows up to date** with every staging change before the rebuild: reviewers judge against them.
   - **Verify:** the rebuild makes a new pack. JUDGE lines are the lines a reviewer has no verdict on as they look
     now (changed in this rebuild, or in an earlier one no reviewer saw); the pack keeps every other line's verdicts

@@ -5,12 +5,14 @@ job is to find what is wrong. A line passes only on concrete answers; "looks fin
 
 You get: `out/<slug>/review/brief.md` (per script line: the words, the beat, and the shot-plan row saying what must be
 on screen) and one image per line, `line_NN.jpg`: row 1, four frames of the video across that line, left to right in
-time; row 2 (MOTION), three frames 0.1 s apart from the middle of the line. You are one of two independent reviewers: fill ONLY the
+time; row 2 (MOTION), three frames 0.1 s apart from the middle of the line. Each line also has strip sheets,
+`line_NN_strip1.jpg`, `_strip2.jpg` ...: the whole line at 3 frames a second, read left to right, top to bottom, each
+frame marked with its number and the word being said. You are one of two independent reviewers: fill ONLY the
 verdict file you were given (`verdict_a.json` or `verdict_b.json` in `out/<slug>/review/`) and do not open the other
 (nor `verdict_self.json`, the builder's own pass with this same brief).
 
 **Judge the lines brief.md marks JUDGE**: those whose entry in your verdict file is empty (`"defects": null`). Read
-each of their images yourself, one at a time, at full size. In the first round that is every line; after a rebuild
+each of their images yourself, `line_NN.jpg` and then every strip sheet, one at a time, at full size. In the first round that is every line; after a rebuild
 it is the lines that changed since a reviewer last judged them. A line marked "carried" was already judged by both
 reviewers on identical frames: do not open its image. Leave every entry that is already filled exactly as it is
 (keep every line's `"rev"`).
@@ -32,8 +34,9 @@ reviewers on identical frames: do not open its image. Leave every entry that is 
    say where it is in the frames ("the mint car: left half, frames 1-4"). Anything the plan names that you cannot
    find in the frames fails the line. An empty set (no characters, no subject) where the plan names one fails.
 2. **Action.** The plan's "What moves" (and any action verb in the words: falls, breaks, hits, folds, flies, opens ...)
-   must visibly change across the four frames. Say what changes between frame 1 and frame 4. A still pose with the
-   result already in place fails.
+   must visibly change across the line. Say what changes and at which strip frame. A still pose with the
+   result already in place fails. The strips show what row 1 cannot: an action between its frames, a payoff on the last
+   word, a thing that comes off, lets go or leaves a hand. Check it there before you write that you could not see it.
 3. **Broken?** Look at every figure and object, frame by frame:
    - a body cut, sunk into or swallowed by the set; something floating; one thing passing through another;
    - a face cut by the frame edge or by scenery; a face under the captions;
@@ -68,7 +71,7 @@ A **defect** is a concrete fault a viewer would call broken or missing. Only the
 | WRONG_POSE | a figure's pose contradicts the words or the plan: standing or mid-stride where it kneels, sits or lies; arms empty where it holds something; facing away from what it works on |
 | SLIDING | a moving vehicle whose wheels do not turn across the motion frames, a walker whose feet do not move, a "spinning" thing that is still |
 | UNCLEAR | a shot whose subject cannot be told apart: two objects overlapping into one shape, a crossfade double image held over the line's key word, an extreme close-up that reads as an abstract shape (a grey disc) for most of the line |
-| NO_ACTION | the "What moves" action (or the action verb in the words) does not happen across the four frames |
+| NO_ACTION | the "What moves" action (or the action verb in the words) does not happen anywhere in the line (row 1 and the strips) |
 | FACE_CUT | a named character's face cut by the frame edge or by scenery |
 | UNDER_CAPTIONS | a named character's face under the caption text |
 | FLOATING | an object with no holder or support, one that drifts away from the hands, or a body sunk into / swallowed by the set |
@@ -85,7 +88,7 @@ When unsure whether something is a defect, ask: "would a viewer see this as brok
 Only the first is a defect. A defect must name the frames it is in.
 
 For each line id in your verdict file set `"plan"`, `"action"`, `"broken"`, `"motion"` (what turns or moves between the motion frames, and the main prop described without the caption) (each a short concrete answer, "none" only
-if you looked at every figure), `"defects"`: a list of `{"kind": <a kind above>, "frames": [1-4, ...], "what": <one
+if you looked at every figure), `"defects"`: a list of `{"kind": <a kind above>, "frames": [1-4, or the frame numbers marked on the strip, ...], "what": <one
 sentence>}` (an empty list when there are none) and `"notes"` (taste and degree, with fixes). Set `"reviewer"` to the
 name you were given. Do not soften a defect into a note to be kind, and do not raise a note into a defect to be strict.
 

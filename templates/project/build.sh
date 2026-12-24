@@ -3,7 +3,10 @@
 # settings (Python, GL backend, workers, temp folder) from the machine config (scripts/machine.sh).
 #   sh build.sh            the full build at short.json finalScale (1 = 1080x1920, 4/3 = 1440x2560), 30 fps
 #   VOICE=1 sh build.sh    regenerate the narration first (then re-check the word times in story.ts)
-#   SCALE=0.5 DRAFT=1 sh build.sh  quick half-size draft (renders even with framing blockers; never deliverable)
+#   SCALE=0.5 DRAFT=1 sh build.sh  half-size draft for the review (never deliverable); stops on the same gates as the final
+#   FRAMING=look ...       render in spite of framing blockers, only to look at a blocked shot in motion (never deliverable)
+# It refuses to start while your own pass on the current draft is unfinished (own_pass.py): find every fault of a draft,
+# fix them in one batch, build once.
 # It stops on a story file that keeps module-level state (state_lint) and on a render that does not show what the
 # stills show (render_match): both mean the stills you checked are not the video you made.
 set -e
@@ -15,12 +18,13 @@ SCALE=${SCALE:-$(cfg "finalScale || 4 / 3")}   # short.json finalScale: 1 = 1080
 # Remotion bundles copy public/ into the temp folder and never delete it: keep them in a folder of this project only
 TMPDIR=${REMOTION_TMP:+$REMOTION_TMP/$SLUG}; TMPDIR=${TMPDIR:-$PWD/out/remotion-tmp}
 export TMPDIR TEMP="$TMPDIR" TMP="$TMPDIR"; mkdir -p "$TMPDIR" "out/$SLUG"
+"$PY" scripts/own_pass.py
 if [ "${VOICE:-0}" = "1" ] || [ ! -f voice/voice.wav ]; then "$PY" voice/make_voice.py; fi
 node scripts/state_lint.mjs
-# the framing gate stops the build on a blocker (out/$SLUG/framing.txt, BLOCK lines); DRAFT=1 renders anyway, to look at
+# the framing gate stops every build, drafts too, on a blocker (out/$SLUG/framing.txt, BLOCK lines): it takes a second, a build many minutes
 if ! node scripts/framing.mjs > "out/$SLUG/framing.txt"; then
   grep -E "BLOCK|GATE" "out/$SLUG/framing.txt"
-  if [ "${DRAFT:-0}" = "1" ]; then echo "framing gate failed: DRAFT=1, rendering anyway (this build cannot be delivered)"; else exit 1; fi
+  if [ "${FRAMING:-}" = "look" ]; then echo "framing gate failed: FRAMING=look, rendering anyway (this build cannot be delivered)"; else exit 1; fi
 fi
 "$PY" audio/mixdown.py
 mkdir -p public && cp audio/mix.wav public/mix.wav   # Studio preview plays this copy (Studio ignores symlinks)

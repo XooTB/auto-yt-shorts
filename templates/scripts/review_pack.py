@@ -7,10 +7,14 @@ Writes out/<slug>/review/:
                 row 1: 4 frames across the line (10 / 37 / 63 / 90 %);
                 row 2 (MOTION): 3 frames 3 apart (0.1 s) at the line's middle, so what turns, rolls, walks or
                 flaps can be seen moving (stills of spread-out moments never show a wheel that does not turn)
+  line_NN_strip*.jpg  the whole line at 3 fps, from its first word to the next line (the last line: to the end of the
+                video), 12 frames of 360 x 640 per sheet, each marked with its frame and the word being said: what
+                happens between row 1's frames, and on the last word, is only here
   brief.md      per line: the words, the times, its script row and its shot-plan row (from SCRIPT.md), and whether
                 it is a JUDGE line (a reviewer has no verdict on it as it looks now) or carried (both judged this look)
   pack.json     the video (sha1, size), the review round, and per line its frames and its "rev": the round in which
-                the line last changed (frames, words, script or plan row). sigs.npz: small copies of the 7 frames.
+                the line last changed (frames, words, script or plan row). sigs.npz: small copies of the 7 frames and of the
+                strip's frames inside the line.
   verdict_self.json  the builder's own pass with REVIEW.md, before the reviewers (SKILL.md step 9)
   verdict_a.json, verdict_b.json  the forms two independent reviewers fill (defects + notes per line)
   answers.json  the builder's written answers ({"answers": {...}}): key "<line>/dispute" for a line where one reviewer
@@ -47,6 +51,16 @@ def grab(path, f):
                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
     return Image.frombytes("RGB", (W, H), raw)
 
+STEP, COLS, PER = 10, 6, 12      # strips: every 10th frame (3 fps at 30), 6 x 2 frames a sheet (shown at ~330 px each)
+def every(path, step):
+    """yields (frame, image) for every step-th frame, in one decode of the whole video"""
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"select=not(mod(n\\,{step})),scale={W}:{H}", "-fps_mode", "passthrough",
+                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+    n = 0
+    while len(raw := p.stdout.read(W * H * 3)) == W * H * 3:
+        yield n * step, Image.frombytes("RGB", (W, H), raw); n += 1
+    if p.wait() != 0: sys.exit(f"review_pack: ffmpeg could not read {path}")
+
 def table(md, header_start):
     """rows of the first markdown table whose header starts with header_start, keyed by the # column"""
     lines = md.splitlines(); rows = {}; head = None
@@ -66,7 +80,7 @@ md = open("SCRIPT.md").read() if os.path.exists("SCRIPT.md") else ""
 script = table(md, "| # | Beat")
 plan = table(md, "| # | Place")
 fps = fps_of(video)
-# A line counts as unchanged when every one of its 7 frames matches the last pack's copy within encoder noise: on
+# A line counts as unchanged when every one of its 7 frames and its strip frames matches the last pack's copy within encoder noise: on
 # 90 x 160 copies (each pixel the mean of a 4 x 4 block of the 360 x 640 grab) fewer than CHANGED_PX pixels differ by
 # more than NOISE in any channel. Calibrated on the starter (Dec 2026): see learnings/workflow.md.
 SIG_W, SIG_H, NOISE, CHANGED_PX = 90, 160, 16, 4
@@ -83,6 +97,37 @@ pp = os.path.join(out, "pack.json"); sp = os.path.join(out, "sigs.npz")
 prev = json.load(open(pp)) if os.path.exists(pp) else None
 prev_sigs = dict(np.load(sp)) if prev and os.path.exists(sp) else {}
 if prev and prev.get("size") != size: prev_sigs = {}   # new size (the 2K final after the draft): every line is judged fresh
+
+# the strips: every line whole, so no fault can sit between the sampled frames
+spans = {}
+for L in lines:
+    ws = [w for w in words if w.get("line") == L["id"]]
+    if ws: spans[L["id"]] = (int(ws[0]["s"] * fps), int(ws[-1]["e"] * fps))
+starts = sorted(a for a, _ in spans.values())
+until = {i: next((b for b in starts if b > a), 10 ** 9) for i, (a, _) in spans.items()}
+first = {i: 0 if a == starts[0] else a for i, (a, _) in spans.items()}
+def said(f): return next((w["w"] for w in words if w["s"] * fps <= f <= w["e"] * fps), "")
+for old in os.listdir(out):
+    if re.fullmatch(r"line_\d+_strip\d*\.jpg", old): os.remove(os.path.join(out, old))
+number = {L["id"]: n for n, L in enumerate(lines, 1)}
+strips, strip_sig = {i: [] for i in spans}, {i: [] for i in spans}
+def flush(i, cells):
+    sheet = Image.new("RGB", (W * COLS, (H + 20) * -(-len(cells) // COLS)), "black"); d = ImageDraw.Draw(sheet)
+    for k, (f, im) in enumerate(cells):
+        x, y = k % COLS * W, k // COLS * (H + 20)
+        d.text((x + 6, y + 4), f"{f}  {said(f)}", fill="yellow"); sheet.paste(im, (x, y + 20))
+    name = f"line_{number[i]:02d}_strip{len(strips[i]) + 1}.jpg"
+    sheet.save(os.path.join(out, name), quality=85); strips[i].append(name)
+cells = {i: [] for i in spans}
+for f, im in every(video, STEP):
+    i = next((i for i in spans if first[i] <= f < until[i]), None)
+    if i is None: continue
+    cells[i].append((f, im))
+    # the look of the line itself: not the gap after its last word, where the next shot may already be fading in
+    if f <= spans[i][1]: strip_sig[i].append(np.asarray(im.resize((SIG_W, SIG_H), Image.BOX)))
+    if len(cells[i]) == PER: flush(i, cells[i]); cells[i] = []
+for i, c in cells.items():
+    if c: flush(i, c)
 
 new, sigs, changed, carried = {}, {}, [], []
 rows = []
@@ -102,7 +147,7 @@ for n, L in enumerate(lines, 1):
     img = os.path.join(out, f"line_{n:02d}.jpg"); sheet.save(img, quality=88)
     sr, pr = script.get(n, {}), plan.get(n, {})
     text = hashlib.sha1(json.dumps([L.get("text"), L.get("speaker"), sr, pr], sort_keys=True).encode()).hexdigest()
-    sig = np.stack([np.asarray(g.resize((SIG_W, SIG_H), Image.BOX)) for g in grabs])
+    sig = np.stack([np.asarray(g.resize((SIG_W, SIG_H), Image.BOX)) for g in grabs] + strip_sig[L["id"]])
     sigs[L["id"]] = sig
     P = (prev or {}).get("lines", {}).get(L["id"])
     if os.environ.get("REVIEW_DEBUG") and prev_sigs.get(L["id"]) is not None and prev_sigs[L["id"]].shape == sig.shape:
@@ -147,13 +192,13 @@ for name in ("verdict_self.json", "verdict_a.json", "verdict_b.json"):
 judge = [i for i in new if forms["verdict_a.json"][i]["defects"] is None or forms["verdict_b.json"][i]["defects"] is None]
 self_open = [i for i in new if forms["verdict_self.json"][i]["defects"] is None]
 def rel(n): return f"line_{n:02d}.jpg"
-brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion).",
+brief = [f"# Review brief: {cfg['title']}", "", f"Video: `{video}` ({fps:.0f} fps). One image per line: row 1, 4 frames across the line; row 2, 3 frames 0.1 s apart (motion). Then its strip sheets: the whole line at 3 fps, each frame marked with its number and the word being said.",
          "Judge every line marked **JUDGE** with references/REVIEW.md. Plan columns below are what must be on screen.", "",
          f"Review round {rnd}. **Judge these lines:** {', '.join(f'{i} ({rel(new[i]['n'])})' for i in judge) or 'none'}: the lines whose entry in your verdict file is empty.",
          f"Already judged by both reviewers on these same frames, words and plan row (leave them as they are): {', '.join(i for i in new if i not in judge) or 'none'}.", ""]
 for n, L, s, e, frames, motion, img, sr, pr in rows:
     tag = "**JUDGE**" if L["id"] in judge else f"carried (unchanged since round {new[L['id']]['rev']}, judged by both reviewers): do not re-judge"
-    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`: {tag}", "",
+    brief += [f"## Line {n} ({L['id']}) {s:.2f}-{e:.2f} s, frames {frames[0]}-{frames[-1]} (motion {motion}): `{img}`, strip {', '.join(f'`{s}`' for s in strips[L['id']])}: {tag}", "",
               f"- Words: {L['text']}" + (f"  (character line, speaker **{L['speaker']}**: on screen, mouth moving, front or three-quarter)" if L.get("speaker") else ""),
               *(f"- {k}: {v}" for k, v in sr.items() if k not in ("#", "Line")),
               *(f"- Plan, {k}: {v}" for k, v in pr.items() if k != "#"), ""]
